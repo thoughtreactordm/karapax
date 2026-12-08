@@ -1,32 +1,33 @@
-import { DockviewApi } from '../api/component.api';
-import { Direction } from '../gridview/baseComponentGridview';
-import { IGridView } from '../gridview/gridview';
-import { IContentRenderer, ITabRenderer, IWatermarkRenderer } from './types';
-import { Parameters } from '../panel/types';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { DockviewMessages } from './accessibilityMessages';
+import type { DockviewApi } from '../api/component.api';
+import type { Direction } from '../gridview/baseComponentGridview';
+import type { IGridView } from '../gridview/gridview';
+import type { IContentRenderer, ITabRenderer, IWatermarkRenderer } from './types';
+import type { Parameters } from '../panel/types';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { DockviewMessages } from './accessibilityMessages';
 export type { DockviewMessages } from './accessibilityMessages';
-import { PanelTransfer } from '../dnd/dataTransfer';
-import { IDisposable } from '../lifecycle';
-import { Box } from '../types';
-import { DroptargetOverlayModel, Position } from '../dnd/droptarget';
-import { GroupOptions } from './dockviewGroupPanelModel';
-import { DockviewGroupDropLocation } from './events';
-import { IDockviewPanel } from './dockviewPanel';
-import { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
-import {
+import type { PanelTransfer } from '../dnd/dataTransfer';
+import type { IDisposable } from '../lifecycle';
+import type { Box } from '../types';
+import type { DroptargetOverlayModel, Position } from '../dnd/droptarget';
+import type { GroupOptions } from './dockviewGroupPanelModel';
+import type { DockviewGroupDropLocation } from './events';
+import type { IDockviewPanel } from './dockviewPanel';
+import type { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
+import type {
     IGroupDragGhostRenderer,
     IGroupHeaderProps,
     ITabGroupChipRenderer,
 } from './framework';
-import { FloatingGroupOptions } from './dockviewComponent';
-import { Constraints } from '../gridview/gridviewPanel';
-import { AcceptableEvent, IAcceptableEvent } from '../events';
-import { DockviewTheme } from './theme';
-import { ITabGroup } from './tabGroup';
-import { CspNonceProvider } from '../dom';
-export { CspNonceProvider };
-import { DockviewTabGroupColorEntry } from './tabGroupAccent';
+import type { FloatingGroupOptions } from './dockviewComponent';
+import type { Constraints } from '../gridview/gridviewPanel';
+import type { IAcceptableEvent } from '../events';
+import { AcceptableEvent } from '../events';
+import type { DockviewTheme } from './theme';
+import type { ITabGroup } from './tabGroup';
+import type { CspNonceProvider } from '../dom';
+export type { CspNonceProvider };
+import type { DockviewTabGroupColorEntry } from './tabGroupAccent';
 
 export interface IHeaderActionsRenderer extends IDisposable {
     readonly element: HTMLElement;

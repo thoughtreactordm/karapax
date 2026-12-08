@@ -1,6 +1,6 @@
-import { IDisposable } from '../lifecycle';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { EdgeGroupPosition } from './dockviewShell';
+import type { IDisposable } from '../lifecycle';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { EdgeGroupPosition } from './dockviewShell';
 import { defineModule } from './modules';
 
 /**

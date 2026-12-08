@@ -9,11 +9,12 @@ import {
     toggleClass,
     disableIframePointEvents,
 } from '../dom';
-import { Event, Emitter } from '../events';
+import type { Event} from '../events';
+import { Emitter } from '../events';
 import { pushToStart, pushToEnd, firstIndex } from '../array';
 import { range, clamp } from '../math';
 import { ViewItem } from './viewItem';
-import { IDisposable } from '../lifecycle';
+import type { IDisposable } from '../lifecycle';
 
 export enum Orientation {
     HORIZONTAL = 'HORIZONTAL',

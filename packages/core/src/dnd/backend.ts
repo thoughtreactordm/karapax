@@ -1,10 +1,12 @@
 import { addDisposableListener } from '../events';
+import type {
+    IDisposable} from '../lifecycle';
 import {
     CompositeDisposable,
-    IDisposable,
     MutableDisposable,
 } from '../lifecycle';
-import { Droptarget, DroptargetOptions, IDropTarget } from './droptarget';
+import type { DroptargetOptions, IDropTarget } from './droptarget';
+import { Droptarget } from './droptarget';
 import { addGhostImage } from './ghost';
 import { PointerDropTarget } from './pointer/pointerDropTarget';
 import { PointerDragSource } from './pointer/pointerDragSource';

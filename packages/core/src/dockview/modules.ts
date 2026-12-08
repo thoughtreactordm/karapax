@@ -9,15 +9,15 @@
  * authoring API (`defineModule`, the service contracts) remains internal.
  */
 
-import { IDisposable } from '../lifecycle';
-import { IFloatingGroupService } from './floatingGroupService';
-import { IPopoutWindowService } from './popoutWindowService';
-import { IWatermarkService } from './watermarkService';
-import { IEdgeGroupService } from './edgeGroupService';
-import { IRootDropTargetService } from './rootDropTargetService';
-import { IHeaderActionsService } from './headerActionsService';
-import { ILiveRegionService } from './liveRegionService';
-import {
+import type { IDisposable } from '../lifecycle';
+import type { IFloatingGroupService } from './floatingGroupService';
+import type { IPopoutWindowService } from './popoutWindowService';
+import type { IWatermarkService } from './watermarkService';
+import type { IEdgeGroupService } from './edgeGroupService';
+import type { IRootDropTargetService } from './rootDropTargetService';
+import type { IHeaderActionsService } from './headerActionsService';
+import type { ILiveRegionService } from './liveRegionService';
+import type {
     IAccessibilityService,
     IAdvancedDnDService,
     IContextMenuService,
@@ -121,7 +121,7 @@ export function assertModule<T>(
     }
     _warnedMissingModule.add(key);
     const where = context ? ` for ${context}` : '';
-    // eslint-disable-next-line no-console
+     
     console.error(
         `dockview: module "${moduleName}" is not registered${where}.`
     );

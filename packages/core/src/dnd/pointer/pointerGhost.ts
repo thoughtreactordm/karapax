@@ -1,4 +1,4 @@
-import { IDisposable } from '../../lifecycle';
+import type { IDisposable } from '../../lifecycle';
 
 export interface PointerGhostOptions {
     element: HTMLElement;

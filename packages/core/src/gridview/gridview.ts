@@ -3,19 +3,22 @@
  * https://github.com/microsoft/vscode/tree/main/src/vs/base/browser/ui/grid
  *--------------------------------------------------------------------------------------------*/
 
-import {
+import type {
     ISplitviewStyles,
-    LayoutPriority,
+    LayoutPriority} from '../splitview/splitview';
+import {
     Orientation,
     Sizing,
 } from '../splitview/splitview';
 import { tail } from '../array';
 import { LeafNode } from './leafNode';
 import { BranchNode } from './branchNode';
-import { Node } from './types';
-import { Emitter, Event } from '../events';
-import { IDisposable, MutableDisposable } from '../lifecycle';
-import { Position } from '../dnd/droptarget';
+import type { Node } from './types';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { IDisposable} from '../lifecycle';
+import { MutableDisposable } from '../lifecycle';
+import type { Position } from '../dnd/droptarget';
 
 function findLeaf(candiateNode: Node, last: boolean): LeafNode {
     if (candiateNode instanceof LeafNode) {

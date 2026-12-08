@@ -1,15 +1,15 @@
 import { getPanelData } from '../../../dnd/dataTransfer';
-import {
+import type {
     DroptargetEvent,
     IDropTarget,
     Position,
     WillShowOverlayEvent,
 } from '../../../dnd/droptarget';
 import { html5Backend, pointerBackend } from '../../../dnd/backend';
-import { DockviewComponent } from '../../dockviewComponent';
+import type { DockviewComponent } from '../../dockviewComponent';
 import { addDisposableListener, Emitter, Event } from '../../../events';
 import { CompositeDisposable, Disposable } from '../../../lifecycle';
-import { DockviewGroupPanel } from '../../dockviewGroupPanel';
+import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
 import { quasiPreventDefault } from '../../../dom';
 import { GroupDragSource } from './groupDragSource';
 

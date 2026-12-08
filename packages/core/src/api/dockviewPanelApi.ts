@@ -1,15 +1,17 @@
-import { Emitter, Event } from '../events';
-import { GridviewPanelApiImpl, GridviewPanelApi } from './gridviewPanelApi';
-import { DockviewGroupPanel } from '../dockview/dockviewGroupPanel';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { GridviewPanelApi } from './gridviewPanelApi';
+import { GridviewPanelApiImpl } from './gridviewPanelApi';
+import type { DockviewGroupPanel } from '../dockview/dockviewGroupPanel';
 import { CompositeDisposable, MutableDisposable } from '../lifecycle';
-import { DockviewPanel } from '../dockview/dockviewPanel';
-import { DockviewComponent } from '../dockview/dockviewComponent';
-import { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
-import {
+import type { DockviewPanel } from '../dockview/dockviewPanel';
+import type { DockviewComponent } from '../dockview/dockviewComponent';
+import type { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
+import type {
     DockviewGroupMoveParams,
     DockviewGroupPanelLocationChangeEvent,
 } from './dockviewGroupPanelApi';
-import { DockviewGroupLocation } from '../dockview/dockviewGroupPanelModel';
+import type { DockviewGroupLocation } from '../dockview/dockviewGroupPanelModel';
 
 export interface TitleEvent {
     readonly title: string;

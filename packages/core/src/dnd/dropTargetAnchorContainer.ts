@@ -1,5 +1,5 @@
 import { CompositeDisposable, Disposable } from '../lifecycle';
-import { DropTargetTargetModel } from './droptarget';
+import type { DropTargetTargetModel } from './droptarget';
 
 export class DropTargetAnchorContainer extends CompositeDisposable {
     private _model:

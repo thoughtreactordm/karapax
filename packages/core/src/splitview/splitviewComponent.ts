@@ -1,20 +1,23 @@
+import type {
+    IDisposable} from '../lifecycle';
 import {
     CompositeDisposable,
-    IDisposable,
     MutableDisposable,
 } from '../lifecycle';
-import {
+import type {
     IView,
     LayoutPriority,
+    SplitViewOptions} from './splitview';
+import {
     Orientation,
     Sizing,
-    Splitview,
-    SplitViewOptions,
+    Splitview
 } from './splitview';
-import { SplitviewComponentOptions } from './options';
-import { BaseComponentOptions, Parameters } from '../panel/types';
-import { Emitter, Event } from '../events';
-import { SplitviewPanel, ISplitviewPanel } from './splitviewPanel';
+import type { SplitviewComponentOptions } from './options';
+import type { BaseComponentOptions, Parameters } from '../panel/types';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { SplitviewPanel, ISplitviewPanel } from './splitviewPanel';
 import { Resizable } from '../resizable';
 import { Classnames } from '../dom';
 
@@ -414,7 +417,7 @@ export class SplitviewComponent
         }
     }
 
-    dispose(): void {
+    override dispose(): void {
         for (const disposable of this._panels.values()) {
             disposable.dispose();
         }

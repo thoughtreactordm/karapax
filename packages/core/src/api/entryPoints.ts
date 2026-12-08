@@ -1,16 +1,17 @@
+import type {
+    DockviewApi} from '../api/component.api';
 import {
-    DockviewApi,
     GridviewApi,
     PaneviewApi,
     SplitviewApi,
 } from '../api/component.api';
 import { DockviewComponent } from '../dockview/dockviewComponent';
-import { DockviewComponentOptions } from '../dockview/options';
+import type { DockviewComponentOptions } from '../dockview/options';
 import { GridviewComponent } from '../gridview/gridviewComponent';
-import { GridviewComponentOptions } from '../gridview/options';
-import { PaneviewComponentOptions } from '../paneview/options';
+import type { GridviewComponentOptions } from '../gridview/options';
+import type { PaneviewComponentOptions } from '../paneview/options';
 import { PaneviewComponent } from '../paneview/paneviewComponent';
-import { SplitviewComponentOptions } from '../splitview/options';
+import type { SplitviewComponentOptions } from '../splitview/options';
 import { SplitviewComponent } from '../splitview/splitviewComponent';
 
 export function createDockview(

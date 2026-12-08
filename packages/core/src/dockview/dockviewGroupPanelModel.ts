@@ -1,56 +1,64 @@
 import { DockviewApi } from '../api/component.api';
-import { getPanelData, PanelTransfer } from '../dnd/dataTransfer';
-import { Droptarget, Position } from '../dnd/droptarget';
-import { DockviewComponent, DockviewOrigin } from './dockviewComponent';
+import type { PanelTransfer } from '../dnd/dataTransfer';
+import { getPanelData } from '../dnd/dataTransfer';
+import type { Droptarget, Position } from '../dnd/droptarget';
+import type { DockviewComponent, DockviewOrigin } from './dockviewComponent';
 import { addClasses, isAncestor, removeClasses, toggleClass } from '../dom';
+import type {
+    Event} from '../events';
 import {
     addDisposableListener,
     DockviewEvent,
-    Emitter,
-    Event,
+    Emitter
 } from '../events';
+import type {
+    DockviewGroupDropLocation} from './events';
 import {
-    DockviewGroupDropLocation,
     DockviewWillShowOverlayLocationEvent,
 } from './events';
-import { IViewSize } from '../gridview/gridview';
-import { CompositeDisposable, IDisposable } from '../lifecycle';
-import {
+import type { IViewSize } from '../gridview/gridview';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
+import type {
     IPanel,
     PanelInitParameters,
     PanelUpdateEvent,
     Parameters,
 } from '../panel/types';
+import type {
+    IContentContainer} from './components/panel/content';
 import {
-    ContentContainer,
-    IContentContainer,
+    ContentContainer
 } from './components/panel/content';
-import {
+import type {
     GroupDragEvent,
     ITabsContainer,
-    TabDragEvent,
+    TabDragEvent} from './components/titlebar/tabsContainer';
+import {
     TabsContainer,
 } from './components/titlebar/tabsContainer';
-import { IWatermarkRenderer } from './types';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { IDockviewPanel } from './dockviewPanel';
-import {
+import type { IWatermarkRenderer } from './types';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { IDockviewPanel } from './dockviewPanel';
+import type {
     DockviewDndOverlayEvent,
-    DockviewUnhandledDragOverEvent,
     DockviewHeaderDirection,
-    DockviewHeaderPosition,
-} from './options';
-import { OverlayRenderContainer } from '../overlay/overlayRenderContainer';
-import { TitleEvent } from '../api/dockviewPanelApi';
-import { Constraints } from '../gridview/gridviewPanel';
-import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
+    DockviewHeaderPosition} from './options';
 import {
-    TabGroup,
+    DockviewUnhandledDragOverEvent
+} from './options';
+import type { OverlayRenderContainer } from '../overlay/overlayRenderContainer';
+import type { TitleEvent } from '../api/dockviewPanelApi';
+import type { Constraints } from '../gridview/gridviewPanel';
+import type { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
+import type {
     ITabGroup,
     SerializedTabGroup,
-    TabGroupOptions,
+    TabGroupOptions} from './tabGroup';
+import {
+    TabGroup
 } from './tabGroup';
-import { EdgeGroupPosition } from './dockviewShell';
+import type { EdgeGroupPosition } from './dockviewShell';
 
 interface GroupMoveEvent {
     groupId: string;
@@ -1815,7 +1823,7 @@ export class DockviewGroupPanelModel
         this.tabsContainer.updateDragAndDropState();
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         super.dispose();
 
         this.watermark?.element.remove();

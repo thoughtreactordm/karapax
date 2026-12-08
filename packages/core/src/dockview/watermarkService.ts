@@ -1,9 +1,10 @@
-import { CompositeDisposable, IDisposable } from '../lifecycle';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
 import { addTestId } from '../dom';
 import { Event } from '../events';
-import { IWatermarkRenderer } from './types';
-import { DockviewApi } from '../api/component.api';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { IWatermarkRenderer } from './types';
+import type { DockviewApi } from '../api/component.api';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
 import { defineModule } from './modules';
 
 export interface IWatermarkHost {

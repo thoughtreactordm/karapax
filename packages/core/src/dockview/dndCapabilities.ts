@@ -1,4 +1,4 @@
-import { DockviewOptions } from './options';
+import type { DockviewOptions } from './options';
 
 /**
  * Internal mapping of the user-facing `dndStrategy` option into the

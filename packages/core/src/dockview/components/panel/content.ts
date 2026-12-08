@@ -1,16 +1,19 @@
+import type {
+    IDisposable} from '../../../lifecycle';
 import {
     CompositeDisposable,
     Disposable,
-    IDisposable,
     MutableDisposable,
 } from '../../../lifecycle';
-import { Emitter, Event } from '../../../events';
+import type { Event } from '../../../events';
+import { Emitter } from '../../../events';
 import { trackFocus } from '../../../dom';
-import { IDockviewPanel } from '../../dockviewPanel';
-import { DockviewComponent } from '../../dockviewComponent';
-import { Droptarget, IDropTarget, Position } from '../../../dnd/droptarget';
+import type { IDockviewPanel } from '../../dockviewPanel';
+import type { DockviewComponent } from '../../dockviewComponent';
+import type { IDropTarget, Position } from '../../../dnd/droptarget';
+import { Droptarget } from '../../../dnd/droptarget';
 import { pointerBackend } from '../../../dnd/backend';
-import { DockviewGroupPanelModel } from '../../dockviewGroupPanelModel';
+import type { DockviewGroupPanelModel } from '../../dockviewGroupPanelModel';
 import { getPanelData } from '../../../dnd/dataTransfer';
 
 let _contentId = 0;
@@ -257,7 +260,7 @@ export class ContentContainer
         this.panel = undefined;
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         this.disposable.dispose();
         super.dispose();
     }

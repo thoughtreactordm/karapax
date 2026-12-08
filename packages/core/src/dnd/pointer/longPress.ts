@@ -1,5 +1,6 @@
 import { addDisposableListener } from '../../events';
-import { CompositeDisposable, IDisposable } from '../../lifecycle';
+import type { IDisposable } from '../../lifecycle';
+import { CompositeDisposable } from '../../lifecycle';
 
 export interface LongPressOptions {
     /** Default 500ms. */
@@ -178,7 +179,7 @@ export class LongPressDetector extends CompositeDisposable {
         this._cancelListener = undefined;
     }
 
-    dispose(): void {
+    override dispose(): void {
         this._cancelPending();
         super.dispose();
     }

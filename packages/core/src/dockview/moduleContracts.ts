@@ -4,27 +4,27 @@
  * decoupled from core and independently testable / removable. Keep this file
  * implementation-free.
  */
-import { IDisposable } from '../lifecycle';
-import { Event } from '../events';
-import { DroptargetOverlayModel, Position } from '../dnd/droptarget';
-import { IDragGhostSpec } from '../dnd/backend';
-import { DockviewApi } from '../api/component.api';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { IDockviewPanel } from './dockviewPanel';
-import { ITabGroup } from './tabGroup';
-import { TabGroupColorPalette } from './tabGroupAccent';
-import { PopupService } from './components/popupService';
-import { DockviewComponentOptions } from './options';
-import {
+import type { IDisposable } from '../lifecycle';
+import type { Event } from '../events';
+import type { DroptargetOverlayModel, Position } from '../dnd/droptarget';
+import type { IDragGhostSpec } from '../dnd/backend';
+import type { DockviewApi } from '../api/component.api';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { IDockviewPanel } from './dockviewPanel';
+import type { ITabGroup } from './tabGroup';
+import type { TabGroupColorPalette } from './tabGroupAccent';
+import type { PopupService } from './components/popupService';
+import type { DockviewComponentOptions } from './options';
+import type {
     DockviewLayoutMutationEvent,
     GroupNavigationDirection,
 } from './dockviewComponent';
-import { DockviewWillDropEvent } from './dockviewGroupPanelModel';
-import {
+import type { DockviewWillDropEvent } from './dockviewGroupPanelModel';
+import type {
     GroupDragEvent,
     TabDragEvent,
 } from './components/titlebar/tabsContainer';
-import {
+import type {
     DockviewGroupDropLocation,
     DockviewTabGroupChangeEvent,
     DockviewTabGroupPanelChangeEvent,

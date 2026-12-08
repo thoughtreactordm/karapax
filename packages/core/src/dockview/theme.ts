@@ -1,4 +1,4 @@
-import { TabAnimation } from './options';
+import type { TabAnimation } from './options';
 
 export type DockviewTabGroupIndicator = 'wrap' | 'none';
 

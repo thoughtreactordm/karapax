@@ -1,14 +1,15 @@
-import { CompositeDisposable, IDisposable } from '../lifecycle';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
 import { remove } from '../array';
 import { watchElementResize } from '../dom';
-import { Gridview, ISerializedLeafNode } from '../gridview/gridview';
-import { Overlay } from '../overlay/overlay';
+import type { Gridview, ISerializedLeafNode } from '../gridview/gridview';
+import type { Overlay } from '../overlay/overlay';
 import { DEFAULT_FLOATING_GROUP_OVERFLOW_SIZE } from '../constants';
 import { DockviewFloatingGroupPanel } from './dockviewFloatingGroupPanel';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { DockviewOptions } from './options';
-import { SerializedFloatingGroup } from './dockviewComponent';
-import { GroupPanelViewState } from './dockviewGroupPanelModel';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { DockviewOptions } from './options';
+import type { SerializedFloatingGroup } from './dockviewComponent';
+import type { GroupPanelViewState } from './dockviewGroupPanelModel';
 import { defineModule } from './modules';
 
 /**

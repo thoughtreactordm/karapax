@@ -1,7 +1,8 @@
-import { GroupviewPanelState } from './types';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { DockviewPanel, IDockviewPanel } from './dockviewPanel';
-import { DockviewComponent } from './dockviewComponent';
+import type { GroupviewPanelState } from './types';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { IDockviewPanel } from './dockviewPanel';
+import { DockviewPanel } from './dockviewPanel';
+import type { DockviewComponent } from './dockviewComponent';
 import { DockviewPanelModel } from './dockviewPanelModel';
 import { DockviewApi } from '../api/component.api';
 

@@ -1,14 +1,15 @@
 import { DragAndDropObserver } from '../dnd/dnd';
-import { Droptarget } from '../dnd/droptarget';
+import type { Droptarget } from '../dnd/droptarget';
 import { getDomNodePagePosition, toggleClass } from '../dom';
+import type {
+    IDisposable} from '../lifecycle';
 import {
     CompositeDisposable,
     Disposable,
-    IDisposable,
     MutableDisposable,
 } from '../lifecycle';
-import { IDockviewPanel } from '../dockview/dockviewPanel';
-import { DockviewComponent } from '../dockview/dockviewComponent';
+import type { IDockviewPanel } from '../dockview/dockviewPanel';
+import type { DockviewComponent } from '../dockview/dockviewComponent';
 
 class PositionCache {
     private readonly cache = new Map<

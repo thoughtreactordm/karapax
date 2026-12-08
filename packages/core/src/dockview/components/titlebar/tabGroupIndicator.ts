@@ -1,10 +1,11 @@
-import { IValueDisposable } from '../../../lifecycle';
-import { DockviewHeaderDirection, DockviewHeaderPosition } from '../../options';
-import { Tab } from '../tab/tab';
-import { ITabGroup } from '../../tabGroup';
+import type { IValueDisposable } from '../../../lifecycle';
+import type { DockviewHeaderDirection, DockviewHeaderPosition } from '../../options';
+import type { Tab } from '../tab/tab';
+import type { ITabGroup } from '../../tabGroup';
+import type {
+    TabGroupColorPalette} from '../../tabGroupAccent';
 import {
-    resolveTabGroupAccent,
-    TabGroupColorPalette,
+    resolveTabGroupAccent
 } from '../../tabGroupAccent';
 
 export interface TabGroupIndicatorContext {

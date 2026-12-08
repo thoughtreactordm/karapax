@@ -1,8 +1,9 @@
-import { PaneTransfer } from '../dnd/dataTransfer';
-import { Position } from '../dnd/droptarget';
-import { CreateComponentOptions } from '../dockview/options';
-import { AcceptableEvent, IAcceptableEvent } from '../events';
-import { IPanePart, IPaneviewPanel } from './paneviewPanel';
+import type { PaneTransfer } from '../dnd/dataTransfer';
+import type { Position } from '../dnd/droptarget';
+import type { CreateComponentOptions } from '../dockview/options';
+import type { IAcceptableEvent } from '../events';
+import { AcceptableEvent } from '../events';
+import type { IPanePart, IPaneviewPanel } from './paneviewPanel';
 
 export interface PaneviewOptions {
     disableAutoResizing?: boolean;

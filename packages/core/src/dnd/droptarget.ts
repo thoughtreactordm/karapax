@@ -1,7 +1,9 @@
-import { DockviewEvent, Emitter, Event } from '../events';
-import { CompositeDisposable, IDisposable } from '../lifecycle';
+import type { Event } from '../events';
+import { DockviewEvent, Emitter } from '../events';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
 import { DragAndDropObserver } from './dnd';
-import { Direction } from '../gridview/baseComponentGridview';
+import type { Direction } from '../gridview/baseComponentGridview';
 import {
     createOverlayElements,
     renderAnchoredOverlay,
@@ -334,7 +336,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
         this.options.overlayModel = model;
     }
 
-    dispose(): void {
+    override dispose(): void {
         this.removeDropTarget();
         super.dispose();
     }

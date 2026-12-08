@@ -1,22 +1,26 @@
 import { PaneviewApi } from '../api/component.api';
-import { Emitter, Event } from '../events';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type {
+    IDisposable} from '../lifecycle';
 import {
     CompositeDisposable,
-    IDisposable,
     MutableDisposable,
 } from '../lifecycle';
-import { LayoutPriority, Orientation, Sizing } from '../splitview/splitview';
-import { PaneviewComponentOptions, PaneviewDndOverlayEvent } from './options';
+import type { LayoutPriority} from '../splitview/splitview';
+import { Orientation, Sizing } from '../splitview/splitview';
+import type { PaneviewComponentOptions, PaneviewDndOverlayEvent } from './options';
 import { Paneview } from './paneview';
-import { IPanePart, PaneviewPanel, IPaneviewPanel } from './paneviewPanel';
+import type { IPanePart, PaneviewPanel, IPaneviewPanel } from './paneviewPanel';
+import type {
+    PaneviewDidDropEvent} from './draggablePaneviewPanel';
 import {
-    DraggablePaneviewPanel,
-    PaneviewDidDropEvent,
+    DraggablePaneviewPanel
 } from './draggablePaneviewPanel';
 import { DefaultHeader } from './defaultPaneviewHeader';
 import { sequentialNumberGenerator } from '../math';
 import { Resizable } from '../resizable';
-import { Parameters } from '../panel/types';
+import type { Parameters } from '../panel/types';
 import { Classnames } from '../dom';
 
 const nextLayoutId = sequentialNumberGenerator();
@@ -483,7 +487,7 @@ export class PaneviewComponent extends Resizable implements IPaneviewComponent {
         }
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         super.dispose();
 
         for (const [_, value] of this._viewDisposables.entries()) {

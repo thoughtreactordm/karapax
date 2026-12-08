@@ -1,7 +1,9 @@
-import { addStyles, CspNonceProvider } from './dom';
+import type { CspNonceProvider } from './dom';
+import { addStyles } from './dom';
 import { Emitter, addDisposableListener } from './events';
-import { CompositeDisposable, Disposable, IDisposable } from './lifecycle';
-import { Box } from './types';
+import type { IDisposable } from './lifecycle';
+import { CompositeDisposable, Disposable } from './lifecycle';
+import type { Box } from './types';
 
 export type PopoutWindowOptions = {
     url: string;

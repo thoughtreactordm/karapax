@@ -1,4 +1,5 @@
-import { Disposable, IDisposable } from './lifecycle';
+import type { IDisposable } from './lifecycle';
+import { Disposable } from './lifecycle';
 
 export interface Event<T> {
     (listener: (e: T) => any): IDisposable;

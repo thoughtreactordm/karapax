@@ -1,8 +1,8 @@
-import { Overlay } from '../overlay/overlay';
+import type { Overlay } from '../overlay/overlay';
 import { CompositeDisposable } from '../lifecycle';
-import { Gridview } from '../gridview/gridview';
-import { AnchoredBox } from '../types';
-import { DockviewGroupPanel, IDockviewGroupPanel } from './dockviewGroupPanel';
+import type { Gridview } from '../gridview/gridview';
+import type { AnchoredBox } from '../types';
+import type { DockviewGroupPanel, IDockviewGroupPanel } from './dockviewGroupPanel';
 
 export interface IDockviewFloatingGroupPanel {
     readonly group: IDockviewGroupPanel;

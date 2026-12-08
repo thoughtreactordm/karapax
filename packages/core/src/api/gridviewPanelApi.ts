@@ -1,7 +1,9 @@
-import { Emitter, Event } from '../events';
-import { IPanel } from '../panel/types';
-import { FunctionOrValue } from '../types';
-import { PanelApiImpl, PanelApi } from './panelApi';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { IPanel } from '../panel/types';
+import type { FunctionOrValue } from '../types';
+import type { PanelApi } from './panelApi';
+import { PanelApiImpl } from './panelApi';
 
 export interface GridConstraintChangeEvent {
     readonly minimumWidth?: number;

@@ -1,6 +1,8 @@
-import { Emitter, Event } from '../events';
-import { PaneviewPanel } from '../paneview/paneviewPanel';
-import { SplitviewPanelApi, SplitviewPanelApiImpl } from './splitviewPanelApi';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { PaneviewPanel } from '../paneview/paneviewPanel';
+import type { SplitviewPanelApi} from './splitviewPanelApi';
+import { SplitviewPanelApiImpl } from './splitviewPanelApi';
 
 export interface ExpansionEvent {
     readonly isExpanded: boolean;

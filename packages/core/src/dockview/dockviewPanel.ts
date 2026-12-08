@@ -1,17 +1,19 @@
-import { DockviewApi } from '../api/component.api';
+import type { DockviewApi } from '../api/component.api';
+import type {
+    DockviewPanelApi} from '../api/dockviewPanelApi';
 import {
-    DockviewPanelApi,
     DockviewPanelApiImpl,
 } from '../api/dockviewPanelApi';
-import { GroupviewPanelState, IGroupPanelInitParameters } from './types';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { CompositeDisposable, IDisposable } from '../lifecycle';
-import { IPanel, PanelUpdateEvent, Parameters } from '../panel/types';
-import { IDockviewPanelModel } from './dockviewPanelModel';
-import { DockviewComponent } from './dockviewComponent';
-import { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
+import type { GroupviewPanelState, IGroupPanelInitParameters } from './types';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
+import type { IPanel, PanelUpdateEvent, Parameters } from '../panel/types';
+import type { IDockviewPanelModel } from './dockviewPanelModel';
+import type { DockviewComponent } from './dockviewComponent';
+import type { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
 import { WillFocusEvent } from '../api/panelApi';
-import { Constraints } from '../gridview/gridviewPanel';
+import type { Constraints } from '../gridview/gridviewPanel';
 
 export interface IDockviewPanel extends IDisposable, IPanel {
     readonly view: IDockviewPanelModel;
@@ -282,7 +284,7 @@ export class DockviewPanel
         this.view.layout(width, height);
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         this.api.dispose();
         this.view.dispose();
     }

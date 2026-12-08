@@ -1,13 +1,14 @@
-import { CompositeDisposable, IDisposable } from '../lifecycle';
-import { Event } from '../events';
-import { IDockviewPanel } from './dockviewPanel';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import {
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
+import type { Event } from '../events';
+import type { IDockviewPanel } from './dockviewPanel';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type {
     DockviewLayoutMutationEvent,
     DockviewLayoutMutationKind,
     DockviewMaximizedGroupChangeEvent,
 } from './dockviewComponent';
-import { DockviewComponentOptions, LiveRegionEvent } from './options';
+import type { DockviewComponentOptions, LiveRegionEvent } from './options';
 import { resolveMessages } from './accessibilityMessages';
 import { defineModule } from './modules';
 

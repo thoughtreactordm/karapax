@@ -1,5 +1,5 @@
 import { CompositeDisposable } from '../lifecycle';
-import { DockviewComponent } from './dockviewComponent';
+import type { DockviewComponent } from './dockviewComponent';
 
 export class StrictEventsSequencing extends CompositeDisposable {
     constructor(private readonly accessor: DockviewComponent) {

@@ -1,10 +1,10 @@
-import { DockviewPanelApi } from '../api/dockviewPanelApi';
-import { PanelInitParameters, IPanel } from '../panel/types';
-import { DockviewApi } from '../api/component.api';
-import { Optional } from '../types';
-import { IDockviewGroupPanel } from './dockviewGroupPanel';
-import { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
-import { TabLocation } from './framework';
+import type { DockviewPanelApi } from '../api/dockviewPanelApi';
+import type { PanelInitParameters, IPanel } from '../panel/types';
+import type { DockviewApi } from '../api/component.api';
+import type { Optional } from '../types';
+import type { IDockviewGroupPanel } from './dockviewGroupPanel';
+import type { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
+import type { TabLocation } from './framework';
 
 export interface HeaderPartInitParameters {
     title: string;

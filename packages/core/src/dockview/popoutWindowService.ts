@@ -1,14 +1,15 @@
-import { IDisposable } from '../lifecycle';
-import { Emitter, Event } from '../events';
+import type { IDisposable } from '../lifecycle';
+import type { Event } from '../events';
+import { Emitter } from '../events';
 import { remove } from '../array';
-import { PopupService } from './components/popupService';
-import { PopoutWindow } from '../popoutWindow';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { SerializedPopoutGroup } from './dockviewComponent';
-import { GroupPanelViewState } from './dockviewGroupPanelModel';
-import { Gridview, ISerializedLeafNode } from '../gridview/gridview';
-import { OverlayRenderContainer } from '../overlay/overlayRenderContainer';
-import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
+import type { PopupService } from './components/popupService';
+import type { PopoutWindow } from '../popoutWindow';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { SerializedPopoutGroup } from './dockviewComponent';
+import type { GroupPanelViewState } from './dockviewGroupPanelModel';
+import type { Gridview, ISerializedLeafNode } from '../gridview/gridview';
+import type { OverlayRenderContainer } from '../overlay/overlayRenderContainer';
+import type { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { defineModule } from './modules';
 
 export interface PopoutGroupEntry {

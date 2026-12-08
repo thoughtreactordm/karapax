@@ -3,19 +3,21 @@
  * https://github.com/microsoft/vscode/tree/main/src/vs/base/browser/ui/grid
  *--------------------------------------------------------------------------------------------*/
 
-import {
+import type {
     IView,
+    Sizing,
+    ISplitviewStyles} from '../splitview/splitview';
+import {
     Splitview,
     Orientation,
-    Sizing,
-    LayoutPriority,
-    ISplitviewStyles,
+    LayoutPriority
 } from '../splitview/splitview';
 import { Emitter, Event } from '../events';
-import { INodeDescriptor } from './gridview';
+import type { INodeDescriptor } from './gridview';
 import { LeafNode } from './leafNode';
-import { Node } from './types';
-import { CompositeDisposable, IDisposable, Disposable } from '../lifecycle';
+import type { Node } from './types';
+import type { IDisposable} from '../lifecycle';
+import { CompositeDisposable, Disposable } from '../lifecycle';
 
 export class BranchNode extends CompositeDisposable implements IView {
     readonly element: HTMLElement;
@@ -362,7 +364,7 @@ export class BranchNode extends CompositeDisposable implements IView {
         );
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         this._childrenDisposable.dispose();
         this.splitview.dispose();
         this.children.forEach((child) => child.dispose());

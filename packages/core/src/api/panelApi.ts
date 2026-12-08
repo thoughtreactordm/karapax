@@ -1,6 +1,7 @@
-import { DockviewEvent, Emitter, Event } from '../events';
+import type { Event } from '../events';
+import { DockviewEvent, Emitter } from '../events';
 import { CompositeDisposable, MutableDisposable } from '../lifecycle';
-import { IPanel, Parameters } from '../panel/types';
+import type { IPanel, Parameters } from '../panel/types';
 
 export interface FocusEvent {
     readonly isFocused: boolean;

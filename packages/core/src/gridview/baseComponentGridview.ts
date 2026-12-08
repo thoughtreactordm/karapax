@@ -1,11 +1,14 @@
 import { Emitter, Event, AsapEvent } from '../events';
-import { getGridLocation, Gridview, IGridView } from './gridview';
-import { Position } from '../dnd/droptarget';
-import { Disposable, IDisposable, IValueDisposable } from '../lifecycle';
+import type { IGridView } from './gridview';
+import { getGridLocation, Gridview } from './gridview';
+import type { Position } from '../dnd/droptarget';
+import type { IDisposable, IValueDisposable } from '../lifecycle';
+import { Disposable } from '../lifecycle';
 import { sequentialNumberGenerator } from '../math';
-import { ISplitviewStyles, Orientation, Sizing } from '../splitview/splitview';
-import { IPanel } from '../panel/types';
-import { MovementOptions2 } from '../dockview/options';
+import type { ISplitviewStyles, Orientation} from '../splitview/splitview';
+import { Sizing } from '../splitview/splitview';
+import type { IPanel } from '../panel/types';
+import type { MovementOptions2 } from '../dockview/options';
 import { Resizable } from '../resizable';
 import { Classnames } from '../dom';
 
@@ -383,7 +386,7 @@ export abstract class BaseGrid<T extends IGridPanelView>
         this.gridview.layout(width, height);
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         this._onDidActiveChange.dispose();
         this._onDidAdd.dispose();
         this._onDidRemove.dispose();

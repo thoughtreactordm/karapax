@@ -1,30 +1,33 @@
+import type {
+    SerializedGridObject,
+    SerializedGridview} from './gridview';
 import {
     getRelativeLocation,
-    SerializedGridObject,
-    getGridLocation,
-    SerializedGridview,
+    getGridLocation
 } from './gridview';
 import { tail, sequenceEquals } from '../array';
 import { CompositeDisposable } from '../lifecycle';
-import { IPanelDeserializer } from '../dockview/deserializer';
-import { GridviewComponentOptions } from './options';
-import {
-    BaseGrid,
+import type { IPanelDeserializer } from '../dockview/deserializer';
+import type { GridviewComponentOptions } from './options';
+import type {
     Direction,
     IBaseGrid,
-    IGridPanelView,
+    IGridPanelView} from './baseComponentGridview';
+import {
+    BaseGrid,
     toTarget,
 } from './baseComponentGridview';
-import {
+import type {
     GridviewPanel,
     GridviewInitParameters,
     GridPanelViewState,
     IGridviewPanel,
 } from './gridviewPanel';
-import { BaseComponentOptions, Parameters } from '../panel/types';
-import { Orientation, Sizing } from '../splitview/splitview';
-import { Emitter, Event } from '../events';
-import { Position } from '../dnd/droptarget';
+import type { BaseComponentOptions, Parameters } from '../panel/types';
+import type { Orientation, Sizing } from '../splitview/splitview';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { Position } from '../dnd/droptarget';
 
 export interface SerializedGridviewComponent {
     grid: SerializedGridview<GridPanelViewState>;
@@ -182,7 +185,7 @@ export class GridviewComponent
         };
     }
 
-    setVisible(panel: GridviewPanel, visible: boolean): void {
+    override setVisible(panel: GridviewPanel, visible: boolean): void {
         this.gridview.setViewVisible(getGridLocation(panel.element), visible);
     }
 
@@ -442,11 +445,11 @@ export class GridviewComponent
         this.doAddGroup(targetGroup, location);
     }
 
-    removeGroup(group: GridviewPanel): void {
+    override removeGroup(group: GridviewPanel): void {
         super.removeGroup(group);
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         super.dispose();
 
         this._onDidLayoutfromJSON.dispose();

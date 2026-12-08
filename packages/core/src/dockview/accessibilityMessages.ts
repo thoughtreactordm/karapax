@@ -1,4 +1,4 @@
-import { Position } from '../dnd/droptarget';
+import type { Position } from '../dnd/droptarget';
 
 /**
  * The full set of localisable strings dockview speaks to assistive technology:

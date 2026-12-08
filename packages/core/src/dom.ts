@@ -1,9 +1,11 @@
+import type {
+    Event as DockviewEvent} from './events';
 import {
-    Event as DockviewEvent,
     Emitter,
     addDisposableListener,
 } from './events';
-import { IDisposable, CompositeDisposable } from './lifecycle';
+import type { IDisposable} from './lifecycle';
+import { CompositeDisposable } from './lifecycle';
 
 export interface OverflowEvent {
     hasScrollX: boolean;

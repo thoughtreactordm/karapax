@@ -1,24 +1,26 @@
-import { Emitter, Event } from '../../events';
+import type { Event } from '../../events';
+import { Emitter } from '../../events';
 import { CompositeDisposable } from '../../lifecycle';
 import {
     createOverlayElements,
     renderAnchoredOverlay,
     renderInPlaceOverlay,
 } from '../dropOverlay';
-import {
-    calculateQuadrantAsPercentage,
-    calculateQuadrantAsPixels,
+import type {
     CanDisplayOverlay,
     DropTargetTargetModel,
     DroptargetEvent,
     DroptargetOverlayModel,
     IDropTarget,
     MeasuredValue,
-    Position,
+    Position} from '../droptarget';
+import {
+    calculateQuadrantAsPercentage,
+    calculateQuadrantAsPixels,
     WillShowOverlayEvent,
 } from '../droptarget';
 import { PointerDragController } from './pointerDragController';
-import { IPointerDropTargetHandle, PointerDragEvent } from './types';
+import type { IPointerDropTargetHandle, PointerDragEvent } from './types';
 
 const DEFAULT_ACTIVATION_SIZE: MeasuredValue = {
     value: 20,
@@ -100,7 +102,7 @@ export class PointerDropTarget
         this.options.overlayModel = model;
     }
 
-    dispose(): void {
+    override dispose(): void {
         this._removeOverlay();
         super.dispose();
     }

@@ -1,12 +1,15 @@
-import { PanelViewInitParameters } from './options';
+import type { PanelViewInitParameters } from './options';
+import type {
+    BasePanelViewExported} from '../gridview/basePanelView';
 import {
-    BasePanelView,
-    BasePanelViewExported,
+    BasePanelView
 } from '../gridview/basePanelView';
 import { SplitviewPanelApiImpl } from '../api/splitviewPanelApi';
-import { LayoutPriority, Orientation } from './splitview';
-import { FunctionOrValue } from '../types';
-import { Emitter, Event } from '../events';
+import type { LayoutPriority} from './splitview';
+import { Orientation } from './splitview';
+import type { FunctionOrValue } from '../types';
+import type { Event } from '../events';
+import { Emitter } from '../events';
 
 export interface ISplitviewPanel extends BasePanelViewExported<SplitviewPanelApiImpl> {
     readonly priority: LayoutPriority | undefined;
@@ -126,7 +129,7 @@ export abstract class SplitviewPanel
         this.api._onDidActiveChange.fire({ isActive });
     }
 
-    layout(size: number, orthogonalSize: number): void {
+    override layout(size: number, orthogonalSize: number): void {
         const [width, height] =
             this.orientation === Orientation.HORIZONTAL
                 ? [size, orthogonalSize]
@@ -134,7 +137,7 @@ export abstract class SplitviewPanel
         super.layout(width, height);
     }
 
-    init(parameters: PanelViewInitParameters): void {
+    override init(parameters: PanelViewInitParameters): void {
         super.init(parameters);
 
         this._priority = parameters.priority;
@@ -150,7 +153,7 @@ export abstract class SplitviewPanel
         }
     }
 
-    toJSON() {
+    override toJSON() {
         const maximum = (value: number) =>
             value === Number.MAX_SAFE_INTEGER ||
             value === Number.POSITIVE_INFINITY

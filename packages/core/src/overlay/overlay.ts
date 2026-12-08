@@ -3,14 +3,15 @@ import {
     quasiDefaultPrevented,
     toggleClass,
 } from '../dom';
-import { Emitter, Event, addDisposableListener } from '../events';
+import type { Event} from '../events';
+import { Emitter, addDisposableListener } from '../events';
 import {
     CompositeDisposable,
     Disposable,
     MutableDisposable,
 } from '../lifecycle';
 import { clamp } from '../math';
-import { AnchoredBox, Box } from '../types';
+import type { AnchoredBox, Box } from '../types';
 
 /**
  * Context handed to {@link OverlayOptions.transformDragPosition} each

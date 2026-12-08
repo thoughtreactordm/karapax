@@ -1,4 +1,4 @@
-import {
+import type {
     DockviewActivePanelChangeEvent,
     DockviewLayoutMutationEvent,
     DockviewMaximizedGroupChangeEvent,
@@ -12,66 +12,66 @@ import {
     PopoutGroupChangeSizeEvent,
     SerializedDockview,
 } from '../dockview/dockviewComponent';
-import {
+import type {
     AddGroupOptions,
     AddPanelOptions,
     DockviewComponentOptions,
     DockviewDndOverlayEvent,
     MovementOptions,
 } from '../dockview/options';
-import { Parameters } from '../panel/types';
-import { Direction } from '../gridview/baseComponentGridview';
-import {
+import type { Parameters } from '../panel/types';
+import type { Direction } from '../gridview/baseComponentGridview';
+import type {
     AddGridviewComponentOptions,
     IGridviewComponent,
     SerializedGridviewComponent,
 } from '../gridview/gridviewComponent';
-import { IGridviewPanel } from '../gridview/gridviewPanel';
+import type { IGridviewPanel } from '../gridview/gridviewPanel';
 
-import {
+import type {
     AddPaneviewComponentOptions,
     SerializedPaneview,
     IPaneviewComponent,
 } from '../paneview/paneviewComponent';
-import { IPaneviewPanel } from '../paneview/paneviewPanel';
-import {
+import type { IPaneviewPanel } from '../paneview/paneviewPanel';
+import type {
     AddSplitviewComponentOptions,
     ISplitviewComponent,
     SerializedSplitview,
 } from '../splitview/splitviewComponent';
-import { IView, Orientation, Sizing } from '../splitview/splitview';
-import { ISplitviewPanel } from '../splitview/splitviewPanel';
-import {
+import type { IView, Orientation, Sizing } from '../splitview/splitview';
+import type { ISplitviewPanel } from '../splitview/splitviewPanel';
+import type {
     DockviewGroupPanel,
     IDockviewGroupPanel,
 } from '../dockview/dockviewGroupPanel';
-import { Event } from '../events';
-import { IDockviewPanel } from '../dockview/dockviewPanel';
-import { PaneviewDidDropEvent } from '../paneview/draggablePaneviewPanel';
-import {
+import type { Event } from '../events';
+import type { IDockviewPanel } from '../dockview/dockviewPanel';
+import type { PaneviewDidDropEvent } from '../paneview/draggablePaneviewPanel';
+import type {
     GroupDragEvent,
     TabDragEvent,
 } from '../dockview/components/titlebar/tabsContainer';
-import {
+import type {
     DockviewDidDropEvent,
     DockviewWillDropEvent,
 } from '../dockview/dockviewGroupPanelModel';
-import {
+import type {
     DockviewWillShowOverlayLocationEvent,
     DockviewTabGroupChangeEvent,
     DockviewTabGroupCollapsedChangeEvent,
     DockviewTabGroupPanelChangeEvent,
 } from '../dockview/events';
-import { ITabGroup } from '../dockview/tabGroup';
-import { DockviewTabGroupColorEntry } from '../dockview/tabGroupAccent';
-import {
+import type { ITabGroup } from '../dockview/tabGroup';
+import type { DockviewTabGroupColorEntry } from '../dockview/tabGroupAccent';
+import type {
     PaneviewComponentOptions,
     PaneviewDndOverlayEvent,
 } from '../paneview/options';
-import { SplitviewComponentOptions } from '../splitview/options';
-import { GridviewComponentOptions } from '../gridview/options';
-import { EdgeGroupPosition, EdgeGroupOptions } from '../dockview/dockviewShell';
-import { DockviewGroupPanelApi } from './dockviewGroupPanelApi';
+import type { SplitviewComponentOptions } from '../splitview/options';
+import type { GridviewComponentOptions } from '../gridview/options';
+import type { EdgeGroupPosition, EdgeGroupOptions } from '../dockview/dockviewShell';
+import type { DockviewGroupPanelApi } from './dockviewGroupPanelApi';
 
 export interface CommonApi<T = any> {
     readonly height: number;

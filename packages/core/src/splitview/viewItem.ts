@@ -1,6 +1,6 @@
-import { IDisposable } from '../lifecycle';
+import type { IDisposable } from '../lifecycle';
 import { clamp } from '../math';
-import { IView, LayoutPriority } from './splitview';
+import type { IView, LayoutPriority } from './splitview';
 
 export class ViewItem {
     private _size: number;

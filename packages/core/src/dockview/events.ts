@@ -1,10 +1,10 @@
-import { Position, WillShowOverlayEvent } from '../dnd/droptarget';
-import { PanelTransfer } from '../dnd/dataTransfer';
-import { DockviewApi } from '../api/component.api';
-import { IDockviewPanel } from './dockviewPanel';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { IDockviewEvent } from '../events';
-import { ITabGroup } from './tabGroup';
+import type { Position, WillShowOverlayEvent } from '../dnd/droptarget';
+import type { PanelTransfer } from '../dnd/dataTransfer';
+import type { DockviewApi } from '../api/component.api';
+import type { IDockviewPanel } from './dockviewPanel';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { IDockviewEvent } from '../events';
+import type { ITabGroup } from './tabGroup';
 
 export type DockviewGroupDropLocation =
     | 'tab'

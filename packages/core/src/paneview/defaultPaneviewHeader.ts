@@ -1,8 +1,8 @@
 import { addDisposableListener } from '../events';
-import { PaneviewPanelApiImpl } from '../api/paneviewPanelApi';
+import type { PaneviewPanelApiImpl } from '../api/paneviewPanelApi';
 import { CompositeDisposable, MutableDisposable } from '../lifecycle';
-import { PanelUpdateEvent } from '../panel/types';
-import { IPanePart, PanePanelInitParameter } from './paneviewPanel';
+import type { PanelUpdateEvent } from '../panel/types';
+import type { IPanePart, PanePanelInitParameter } from './paneviewPanel';
 import { toggleClass } from '../dom';
 import { createChevronRightButton, createExpandMoreButton } from '../svg';
 
@@ -78,7 +78,7 @@ export class DefaultHeader extends CompositeDisposable implements IPanePart {
         //
     }
 
-    dispose(): void {
+    override dispose(): void {
         this.disposable.dispose();
         super.dispose();
     }

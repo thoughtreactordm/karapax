@@ -1,4 +1,4 @@
-import { DockviewModule } from './modules';
+import type { DockviewModule } from './modules';
 import { FloatingGroupModule } from './floatingGroupService';
 import { PopoutWindowModule } from './popoutWindowService';
 import { WatermarkModule } from './watermarkService';

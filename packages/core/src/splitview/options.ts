@@ -1,8 +1,8 @@
-import { PanelInitParameters } from '../panel/types';
-import { SplitViewOptions, LayoutPriority } from './splitview';
-import { SplitviewPanel } from './splitviewPanel';
-import { SplitviewComponent } from './splitviewComponent';
-import { CreateComponentOptions } from '../dockview/options';
+import type { PanelInitParameters } from '../panel/types';
+import type { SplitViewOptions, LayoutPriority } from './splitview';
+import type { SplitviewPanel } from './splitviewPanel';
+import type { SplitviewComponent } from './splitviewComponent';
+import type { CreateComponentOptions } from '../dockview/options';
 
 export interface PanelViewInitParameters extends PanelInitParameters {
     minimumSize?: number;

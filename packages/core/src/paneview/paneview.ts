@@ -1,13 +1,16 @@
+import type {
+    ISplitViewDescriptor,
+    Sizing} from '../splitview/splitview';
 import {
     Splitview,
-    Orientation,
-    ISplitViewDescriptor,
-    Sizing,
+    Orientation
 } from '../splitview/splitview';
-import { CompositeDisposable, IDisposable } from '../lifecycle';
-import { Emitter, Event } from '../events';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable } from '../lifecycle';
+import type { Event } from '../events';
+import { Emitter } from '../events';
 import { addClasses, removeClasses } from '../dom';
-import { PaneviewPanel } from './paneviewPanel';
+import type { PaneviewPanel } from './paneviewPanel';
 
 interface PaneItem {
     pane: PaneviewPanel;
@@ -198,7 +201,7 @@ export class Paneview extends CompositeDisposable implements IDisposable {
         }, 200);
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         super.dispose();
 
         if (this.animationTimer) {

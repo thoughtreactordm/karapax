@@ -2,21 +2,22 @@ import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../dnd/dataTransfer';
-import {
+import type {
     DragSourceOptions,
-    html5Backend,
     IDragGhostSpec,
-    IDragSource,
+    IDragSource} from '../../../dnd/backend';
+import {
+    html5Backend,
     pointerBackend,
 } from '../../../dnd/backend';
-import { DockviewComponent } from '../../dockviewComponent';
+import type { DockviewComponent } from '../../dockviewComponent';
 import { Emitter } from '../../../events';
 import {
     CompositeDisposable,
     Disposable,
     MutableDisposable,
 } from '../../../lifecycle';
-import { DockviewGroupPanel } from '../../dockviewGroupPanel';
+import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
 import { toggleClass } from '../../../dom';
 import { resolveDndCapabilities } from '../../dndCapabilities';
 

@@ -1,6 +1,6 @@
-import { GridviewPanel } from './gridviewPanel';
-import { Orientation } from '../splitview/splitview';
-import { CreateComponentOptions } from '../dockview/options';
+import type { GridviewPanel } from './gridviewPanel';
+import type { Orientation } from '../splitview/splitview';
+import type { CreateComponentOptions } from '../dockview/options';
 
 export interface GridviewOptions {
     disableAutoResizing?: boolean;

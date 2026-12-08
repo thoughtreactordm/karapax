@@ -1,12 +1,14 @@
+import type {
+    IDisposable} from '../../../lifecycle';
 import {
-    IDisposable,
     CompositeDisposable,
     Disposable,
     MutableDisposable,
 } from '../../../lifecycle';
-import { addDisposableListener, Emitter, Event } from '../../../events';
-import { Tab } from '../tab/tab';
-import { DockviewGroupPanel } from '../../dockviewGroupPanel';
+import type { Event } from '../../../events';
+import { addDisposableListener, Emitter } from '../../../events';
+import type { Tab } from '../tab/tab';
+import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
 import { VoidContainer } from './voidContainer';
 import {
     addClasses,
@@ -14,16 +16,17 @@ import {
     removeClasses,
     toggleClass,
 } from '../../../dom';
-import { IDockviewPanel } from '../../dockviewPanel';
-import { DockviewComponent } from '../../dockviewComponent';
+import type { IDockviewPanel } from '../../dockviewPanel';
+import type { DockviewComponent } from '../../dockviewComponent';
 import { DockviewWillShowOverlayLocationEvent } from '../../events';
 import { getPanelData } from '../../../dnd/dataTransfer';
 import { Tabs } from './tabs';
+import type {
+    DropdownElement} from './tabOverflowControl';
 import {
-    createDropdownElementHandle,
-    DropdownElement,
+    createDropdownElementHandle
 } from './tabOverflowControl';
-import { DockviewHeaderDirection } from '../../options';
+import type { DockviewHeaderDirection } from '../../options';
 import { applyTabGroupAccent } from '../../tabGroupAccent';
 
 export interface TabDropIndexEvent {

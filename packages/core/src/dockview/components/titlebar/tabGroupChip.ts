@@ -1,13 +1,15 @@
-import { addDisposableListener, Emitter, Event } from '../../../events';
+import type { Event } from '../../../events';
+import { addDisposableListener, Emitter } from '../../../events';
 import { CompositeDisposable } from '../../../lifecycle';
 import { toggleClass } from '../../../dom';
-import { ITabGroup } from '../../tabGroup';
+import type { ITabGroup } from '../../tabGroup';
+import type {
+    TabGroupColorPalette} from '../../tabGroupAccent';
 import {
-    applyTabGroupAccent,
-    TabGroupColorPalette,
+    applyTabGroupAccent
 } from '../../tabGroupAccent';
-import { ITabGroupChipRenderer } from '../../framework';
-import { DockviewApi } from '../../../api/component.api';
+import type { ITabGroupChipRenderer } from '../../framework';
+import type { DockviewApi } from '../../../api/component.api';
 import { LongPressDetector } from '../../../dnd/pointer/longPress';
 
 /**

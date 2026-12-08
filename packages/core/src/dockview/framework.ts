@@ -1,12 +1,12 @@
-import { DockviewApi } from '../api/component.api';
-import { DockviewGroupPanelApi } from '../api/dockviewGroupPanelApi';
-import { DockviewPanelApi } from '../api/dockviewPanelApi';
-import { PanelParameters } from '../framwork';
-import { DockviewGroupPanel, IDockviewGroupPanel } from './dockviewGroupPanel';
-import { DockviewGroupLocation } from './dockviewGroupPanelModel';
-import { IDockviewPanel } from './dockviewPanel';
-import { DockviewHeaderPosition } from './options';
-import { ITabGroup } from './tabGroup';
+import type { DockviewApi } from '../api/component.api';
+import type { DockviewGroupPanelApi } from '../api/dockviewGroupPanelApi';
+import type { DockviewPanelApi } from '../api/dockviewPanelApi';
+import type { PanelParameters } from '../framwork';
+import type { DockviewGroupPanel, IDockviewGroupPanel } from './dockviewGroupPanel';
+import type { DockviewGroupLocation } from './dockviewGroupPanelModel';
+import type { IDockviewPanel } from './dockviewPanel';
+import type { DockviewHeaderPosition } from './options';
+import type { ITabGroup } from './tabGroup';
 
 export interface IGroupPanelBaseProps<
     T extends { [index: string]: any } = any,

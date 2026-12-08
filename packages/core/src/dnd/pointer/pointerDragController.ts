@@ -1,8 +1,10 @@
 import { disableIframePointEvents } from '../../dom';
-import { addDisposableListener, Emitter, Event } from '../../events';
-import { CompositeDisposable, IDisposable } from '../../lifecycle';
-import { PointerGhost } from './pointerGhost';
-import { IPointerDropTargetHandle, PointerDragEvent } from './types';
+import type { Event } from '../../events';
+import { addDisposableListener, Emitter } from '../../events';
+import type { IDisposable } from '../../lifecycle';
+import { CompositeDisposable } from '../../lifecycle';
+import type { PointerGhost } from './pointerGhost';
+import type { IPointerDropTargetHandle, PointerDragEvent } from './types';
 
 export interface ActiveDrag {
     readonly pointerId: number;

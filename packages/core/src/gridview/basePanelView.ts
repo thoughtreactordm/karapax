@@ -1,13 +1,14 @@
 import { trackFocus } from '../dom';
 import { CompositeDisposable } from '../lifecycle';
-import {
+import type {
     IFrameworkPart,
     PanelUpdateEvent,
     PanelInitParameters,
     IPanel,
     Parameters,
 } from '../panel/types';
-import { PanelApi, PanelApiImpl, WillFocusEvent } from '../api/panelApi';
+import type { PanelApi, PanelApiImpl} from '../api/panelApi';
+import { WillFocusEvent } from '../api/panelApi';
 
 export interface BasePanelViewState {
     readonly id: string;
@@ -145,7 +146,7 @@ export abstract class BasePanelView<T extends PanelApiImpl>
         };
     }
 
-    dispose(): void {
+    override dispose(): void {
         this.api.dispose();
         this.part?.dispose();
 

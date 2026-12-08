@@ -1,12 +1,13 @@
+import type {
+    IDisposable} from '../lifecycle';
 import {
     CompositeDisposable,
-    IDisposable,
     MutableDisposable,
 } from '../lifecycle';
-import { Event } from '../events';
-import { DockviewComponentOptions, IHeaderActionsRenderer } from './options';
-import { DockviewGroupPanel } from './dockviewGroupPanel';
-import { DockviewApi } from '../api/component.api';
+import type { Event } from '../events';
+import type { DockviewComponentOptions, IHeaderActionsRenderer } from './options';
+import type { DockviewGroupPanel } from './dockviewGroupPanel';
+import type { DockviewApi } from '../api/component.api';
 import { defineModule } from './modules';
 
 export interface IHeaderActionsHost {

@@ -1,6 +1,6 @@
-import { IDisposable } from '../lifecycle';
+import type { IDisposable } from '../lifecycle';
 import { Event } from '../events';
-import {
+import type {
     DroptargetEvent,
     DroptargetOverlayModel,
     DropTargetTargetModel,
@@ -10,7 +10,7 @@ import {
 } from '../dnd/droptarget';
 import { html5Backend, pointerBackend } from '../dnd/backend';
 import { getPanelData } from '../dnd/dataTransfer';
-import { DockviewComponentOptions } from './options';
+import type { DockviewComponentOptions } from './options';
 import { defineModule } from './modules';
 
 const DEFAULT_ROOT_OVERLAY_MODEL: DroptargetOverlayModel = {

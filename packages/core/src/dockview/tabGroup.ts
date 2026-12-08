@@ -1,4 +1,5 @@
-import { Emitter, Event } from '../events';
+import type { Event } from '../events';
+import { Emitter } from '../events';
 import { CompositeDisposable } from '../lifecycle';
 
 /**

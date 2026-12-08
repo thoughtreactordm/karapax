@@ -1,8 +1,9 @@
 import { addDisposableListener } from '../../events';
-import { CompositeDisposable, IDisposable } from '../../lifecycle';
+import type { IDisposable } from '../../lifecycle';
+import { CompositeDisposable } from '../../lifecycle';
 import { PointerDragController } from './pointerDragController';
-import { PointerGhost } from './pointerGhost';
-import { PointerDragEvent } from './types';
+import type { PointerGhost } from './pointerGhost';
+import type { PointerDragEvent } from './types';
 
 export interface PointerDragSourceOptions {
     /** Populate transfer data; returned disposer clears it on drag end. */
@@ -246,7 +247,7 @@ export class PointerDragSource extends CompositeDisposable {
         });
     }
 
-    dispose(): void {
+    override dispose(): void {
         this._cancelPending();
         super.dispose();
     }

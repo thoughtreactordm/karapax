@@ -1,13 +1,13 @@
 import { DefaultTab } from './components/tab/defaultTab';
-import {
+import type {
     GroupPanelPartInitParameters,
     IContentRenderer,
     ITabRenderer,
 } from './types';
-import { IDisposable } from '../lifecycle';
-import { IDockviewComponent } from './dockviewComponent';
-import { PanelUpdateEvent } from '../panel/types';
-import { TabLocation } from './framework';
+import type { IDisposable } from '../lifecycle';
+import type { IDockviewComponent } from './dockviewComponent';
+import type { PanelUpdateEvent } from '../panel/types';
+import type { TabLocation } from './framework';
 
 export interface IDockviewPanelModel extends IDisposable {
     readonly contentComponent: string;

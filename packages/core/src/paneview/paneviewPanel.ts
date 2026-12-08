@@ -1,21 +1,24 @@
-import { PaneviewApi } from '../api/component.api';
+import type { PaneviewApi } from '../api/component.api';
 import { PaneviewPanelApiImpl } from '../api/paneviewPanelApi';
 import { addClasses, removeClasses } from '../dom';
-import { addDisposableListener, Emitter, Event } from '../events';
-import {
-    BasePanelView,
+import type { Event } from '../events';
+import { addDisposableListener, Emitter } from '../events';
+import type {
     BasePanelViewExported,
-    BasePanelViewState,
-} from '../gridview/basePanelView';
-import { IDisposable } from '../lifecycle';
+    BasePanelViewState} from '../gridview/basePanelView';
 import {
+    BasePanelView
+} from '../gridview/basePanelView';
+import type { IDisposable } from '../lifecycle';
+import type {
     IFrameworkPart,
     PanelInitParameters,
     PanelUpdateEvent,
     Parameters,
 } from '../panel/types';
-import { IView, Orientation } from '../splitview/splitview';
-import { PaneviewComponent } from './paneviewComponent';
+import type { IView} from '../splitview/splitview';
+import { Orientation } from '../splitview/splitview';
+import type { PaneviewComponent } from './paneviewComponent';
 
 export interface PanePanelViewState extends BasePanelViewState {
     headerComponent?: string;
@@ -265,7 +268,7 @@ export abstract class PaneviewPanel
         this._onDidChangeExpansionState.fire(expanded);
     }
 
-    layout(size: number, orthogonalSize: number): void {
+    override layout(size: number, orthogonalSize: number): void {
         this._size = size;
         this._orthogonalSize = orthogonalSize;
         const [width, height] =
@@ -275,7 +278,7 @@ export abstract class PaneviewPanel
         super.layout(width, height);
     }
 
-    init(parameters: PanePanelInitParameter): void {
+    override init(parameters: PanePanelInitParameter): void {
         super.init(parameters);
 
         if (typeof parameters.minimumBodySize === 'number') {
@@ -299,7 +302,7 @@ export abstract class PaneviewPanel
         }
     }
 
-    toJSON(): PanePanelViewState {
+    override toJSON(): PanePanelViewState {
         const params = this._params as PanePanelInitParameter;
         return {
             ...super.toJSON(),

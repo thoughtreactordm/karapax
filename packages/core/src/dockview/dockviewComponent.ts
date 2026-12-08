@@ -1,64 +1,72 @@
+import type {
+    SerializedGridObject,
+    ISerializedLeafNode,
+    SerializedGridview} from '../gridview/gridview';
 import {
     getRelativeLocation,
-    SerializedGridObject,
     getGridLocation,
-    ISerializedLeafNode,
     orthogonal,
-    Gridview,
-    SerializedGridview,
+    Gridview
 } from '../gridview/gridview';
-import {
-    directionToPosition,
+import type {
     DroptargetOverlayModel,
-    Position,
+    Position} from '../dnd/droptarget';
+import {
+    directionToPosition
 } from '../dnd/droptarget';
 import { tail, sequenceEquals } from '../array';
-import { DockviewPanel, IDockviewPanel } from './dockviewPanel';
-import { CompositeDisposable, Disposable, IDisposable } from '../lifecycle';
+import type { IDockviewPanel } from './dockviewPanel';
+import { DockviewPanel } from './dockviewPanel';
+import type { IDisposable } from '../lifecycle';
+import { CompositeDisposable, Disposable } from '../lifecycle';
 import { Event, Emitter, addDisposableListener } from '../events';
 import { Watermark } from './components/watermark/watermark';
-import { IWatermarkRenderer, GroupviewPanelState } from './types';
+import type { IWatermarkRenderer, GroupviewPanelState } from './types';
 import { sequentialNumberGenerator } from '../math';
 import { DefaultDockviewDeserialzier } from './deserializer';
-import {
+import type {
     AddGroupOptions,
     AddPanelOptions,
     DockviewComponentOptions,
     DockviewDndOverlayEvent,
     DockviewOptions,
+    MovementOptions,
+    DockviewHeaderPosition} from './options';
+import {
     DockviewUnhandledDragOverEvent,
     isGroupOptionsWithGroup,
     isGroupOptionsWithPanel,
     isPanelOptionsWithGroup,
-    isPanelOptionsWithPanel,
-    MovementOptions,
-    DockviewHeaderPosition,
+    isPanelOptionsWithPanel
 } from './options';
+import type {
+    Direction,
+    IBaseGrid} from '../gridview/baseComponentGridview';
 import {
     BaseGrid,
-    Direction,
-    IBaseGrid,
     toTarget,
 } from '../gridview/baseComponentGridview';
 import { DockviewApi } from '../api/component.api';
 import { Orientation, Sizing } from '../splitview/splitview';
-import {
+import type {
     GroupOptions,
-    GroupPanelViewState,
+    GroupPanelViewState} from './dockviewGroupPanelModel';
+import {
     DockviewDidDropEvent,
     DockviewWillDropEvent,
 } from './dockviewGroupPanelModel';
-import {
-    DockviewWillShowOverlayLocationEvent,
+import type {
     DockviewTabGroupChangeEvent,
     DockviewTabGroupCollapsedChangeEvent,
     DockviewTabGroupPanelChangeEvent,
-    DockviewGroupDropLocation,
+    DockviewGroupDropLocation} from './events';
+import {
+    DockviewWillShowOverlayLocationEvent
 } from './events';
 import { DockviewGroupPanel } from './dockviewGroupPanel';
 import { DockviewPanelModel } from './dockviewPanelModel';
 import { getPanelData } from '../dnd/dataTransfer';
-import { Parameters } from '../panel/types';
+import type { Parameters } from '../panel/types';
 import { Overlay } from '../overlay/overlay';
 import {
     Classnames,
@@ -67,61 +75,65 @@ import {
     onDidWindowMoveEnd,
     toggleClass,
 } from '../dom';
-import { DockviewFloatingGroupPanel } from './dockviewFloatingGroupPanel';
-import {
+import type { DockviewFloatingGroupPanel } from './dockviewFloatingGroupPanel';
+import type {
     GroupDragEvent,
     TabDragEvent,
 } from './components/titlebar/tabsContainer';
 import { FloatingTitleBar } from './components/titlebar/floatingTitleBar';
+import type {
+    DockviewModule} from './modules';
 import {
     assertModule,
-    DockviewModule,
     getRegisteredModules,
     isDockviewPackageLoaded,
     ModuleRegistry,
 } from './modules';
 import { AllModules } from './allModules';
-import { IFloatingGroupHost } from './floatingGroupService';
-import { IPopoutWindowHost } from './popoutWindowService';
-import { IWatermarkHost } from './watermarkService';
-import { IEdgeGroupServiceHost } from './edgeGroupService';
-import {
+import type { IFloatingGroupHost } from './floatingGroupService';
+import type { IPopoutWindowHost } from './popoutWindowService';
+import type { IWatermarkHost } from './watermarkService';
+import type { IEdgeGroupServiceHost } from './edgeGroupService';
+import type {
     IAccessibilityHost,
     IAdvancedDnDHost,
     IContextMenuHost,
     IContextMenuService,
     ITabGroupChipsHost,
 } from './moduleContracts';
-import { IHeaderActionsHost } from './headerActionsService';
-import { AnchoredBox, AnchorPosition, Box } from '../types';
+import type { IHeaderActionsHost } from './headerActionsService';
+import type { AnchoredBox, AnchorPosition, Box } from '../types';
 import {
     DEFAULT_FLOATING_GROUP_OVERFLOW_SIZE,
     DEFAULT_FLOATING_GROUP_POSITION,
     DESERIALIZATION_POPOUT_DELAY_MS,
 } from '../constants';
+import type {
+    DockviewPanelRenderer} from '../overlay/overlayRenderContainer';
 import {
-    DockviewPanelRenderer,
     OverlayRenderContainer,
 } from '../overlay/overlayRenderContainer';
 import { PopoutWindow } from '../popoutWindow';
 import { StrictEventsSequencing } from './strictEventsSequencing';
 import { PopupService } from './components/popupService';
-import { IRootDropTargetHost } from './rootDropTargetService';
-import { ILiveRegionHost } from './liveRegionService';
-import { IDragGhostSpec } from '../dnd/backend';
+import type { IRootDropTargetHost } from './rootDropTargetService';
+import type { ILiveRegionHost } from './liveRegionService';
+import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { themeAbyss } from './theme';
-import {
+import type {
     EdgeGroupPosition,
     EdgeGroupOptions,
     SerializedEdgeGroups,
-    ShellManager,
-    IEdgeGroupHost,
+    IEdgeGroupHost} from './dockviewShell';
+import {
+    ShellManager
 } from './dockviewShell';
-import { DockviewGroupPanelApi } from '../api/dockviewGroupPanelApi';
+import type { DockviewGroupPanelApi } from '../api/dockviewGroupPanelApi';
+import type {
+    DockviewTabGroupColorEntry} from './tabGroupAccent';
 import {
     DEFAULT_TAB_GROUP_COLORS,
-    DockviewTabGroupColorEntry,
     TabGroupColorPalette,
 } from './tabGroupAccent';
 
@@ -2481,7 +2493,7 @@ export class DockviewComponent
         this.doSetGroupAndPanelActive(panel.group);
     }
 
-    moveToNext(options: MovementOptions = {}): void {
+    override moveToNext(options: MovementOptions = {}): void {
         if (!options.group) {
             if (!this.activeGroup) {
                 return;
@@ -2504,7 +2516,7 @@ export class DockviewComponent
         this.doSetGroupAndPanelActive(next);
     }
 
-    moveToPrevious(options: MovementOptions = {}): void {
+    override moveToPrevious(options: MovementOptions = {}): void {
         if (!options.group) {
             if (!this.activeGroup) {
                 return;
@@ -3468,7 +3480,7 @@ export class DockviewComponent
             : Orientation.VERTICAL;
     }
 
-    removeGroup(
+    override removeGroup(
         group: DockviewGroupPanel,
         options?:
             | {

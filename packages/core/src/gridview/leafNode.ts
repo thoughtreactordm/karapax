@@ -3,10 +3,12 @@
  * https://github.com/microsoft/vscode/tree/main/src/vs/base/browser/ui/grid
  *--------------------------------------------------------------------------------------------*/
 
-import { IView, LayoutPriority, Orientation } from '../splitview/splitview';
-import { Emitter, Event } from '../events';
-import { IGridView } from './gridview';
-import { IDisposable } from '../lifecycle';
+import type { IView, LayoutPriority} from '../splitview/splitview';
+import { Orientation } from '../splitview/splitview';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { IGridView } from './gridview';
+import type { IDisposable } from '../lifecycle';
 
 export class LeafNode implements IView {
     private readonly _onDidChange = new Emitter<{

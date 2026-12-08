@@ -1,4 +1,4 @@
-import {
+import type {
     IWatermarkRenderer,
     WatermarkRendererInitParameters,
 } from '../../types';

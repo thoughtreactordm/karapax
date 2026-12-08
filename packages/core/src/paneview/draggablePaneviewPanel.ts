@@ -1,8 +1,9 @@
 import { PaneviewApi } from '../api/component.api';
-import {
+import type {
     DragSourceOptions,
+    IDragSource} from '../dnd/backend';
+import {
     html5Backend,
-    IDragSource,
     pointerBackend,
 } from '../dnd/backend';
 import {
@@ -10,17 +11,20 @@ import {
     LocalSelectionTransfer,
     PaneTransfer,
 } from '../dnd/dataTransfer';
-import { DroptargetEvent, IDropTarget, Position } from '../dnd/droptarget';
-import { Emitter, Event } from '../events';
-import { Orientation } from '../splitview/splitview';
+import type { DroptargetEvent, IDropTarget, Position } from '../dnd/droptarget';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { Orientation } from '../splitview/splitview';
+import type {
+    PaneviewDndOverlayEvent} from './options';
 import {
-    PaneviewDndOverlayEvent,
     PaneviewUnhandledDragOverEvent,
 } from './options';
-import { IPaneviewComponent } from './paneviewComponent';
-import {
+import type { IPaneviewComponent } from './paneviewComponent';
+import type {
     IPaneviewPanel,
-    PanePanelInitParameter,
+    PanePanelInitParameter} from './paneviewPanel';
+import {
     PaneviewPanel,
 } from './paneviewPanel';
 

@@ -1,7 +1,9 @@
-import { Emitter, Event } from '../events';
-import { IDisposable } from '../lifecycle';
-import { FunctionOrValue } from '../types';
-import { PanelApiImpl, PanelApi } from './panelApi';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { IDisposable } from '../lifecycle';
+import type { FunctionOrValue } from '../types';
+import type { PanelApi } from './panelApi';
+import { PanelApiImpl } from './panelApi';
 
 interface PanelConstraintChangeEvent2 {
     readonly minimumSize?: FunctionOrValue<number>;

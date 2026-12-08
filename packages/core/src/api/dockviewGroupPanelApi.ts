@@ -1,18 +1,21 @@
-import { Position, positionToDirection } from '../dnd/droptarget';
-import { DockviewComponent } from '../dockview/dockviewComponent';
-import { Box } from '../types';
-import { DockviewGroupPanel } from '../dockview/dockviewGroupPanel';
-import {
+import type { Position} from '../dnd/droptarget';
+import { positionToDirection } from '../dnd/droptarget';
+import type { DockviewComponent } from '../dockview/dockviewComponent';
+import type { Box } from '../types';
+import type { DockviewGroupPanel } from '../dockview/dockviewGroupPanel';
+import type {
     DockviewGroupActivePanelChangeEvent,
     DockviewGroupLocation,
     DockviewGroupPanelLocked,
 } from '../dockview/dockviewGroupPanelModel';
-import { DockviewHeaderPosition } from '../dockview/options';
-import { Emitter, Event } from '../events';
-import {
+import type { DockviewHeaderPosition } from '../dockview/options';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type {
     GridviewPanelApi,
-    GridviewPanelApiImpl,
-    SizeEvent,
+    SizeEvent} from './gridviewPanelApi';
+import {
+    GridviewPanelApiImpl
 } from './gridviewPanelApi';
 
 export interface DockviewGroupMoveParams {
@@ -279,7 +282,7 @@ export class DockviewGroupPanelApiImpl extends GridviewPanelApiImpl {
         return this.accessor.isEdgeGroupCollapsed(this._group);
     }
 
-    initialize(group: DockviewGroupPanel): void {
+    override initialize(group: DockviewGroupPanel): void {
         this._group = group;
     }
 }

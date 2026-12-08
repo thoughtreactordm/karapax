@@ -6,27 +6,29 @@ import {
     removeClasses,
     toggleClass,
 } from '../../../dom';
-import { addDisposableListener, Emitter, Event } from '../../../events';
+import type { Event } from '../../../events';
+import { addDisposableListener, Emitter } from '../../../events';
+import type {
+    IDisposable,
+    IValueDisposable} from '../../../lifecycle';
 import {
     CompositeDisposable,
     Disposable,
-    IDisposable,
-    IValueDisposable,
     MutableDisposable,
 } from '../../../lifecycle';
 import { Scrollbar } from '../../../scrollbar';
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
-import { DockviewComponent } from '../../dockviewComponent';
-import { DockviewGroupPanel } from '../../dockviewGroupPanel';
+import type { DockviewComponent } from '../../dockviewComponent';
+import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
 import { DockviewWillShowOverlayLocationEvent } from '../../events';
-import { DockviewPanel, IDockviewPanel } from '../../dockviewPanel';
-import { DockviewHeaderDirection } from '../../options';
+import type { DockviewPanel, IDockviewPanel } from '../../dockviewPanel';
+import type { DockviewHeaderDirection } from '../../options';
 import { Tab } from '../tab/tab';
-import { TabDragEvent, TabDropIndexEvent } from './tabsContainer';
-import { ITabGroup } from '../../tabGroup';
+import type { TabDragEvent, TabDropIndexEvent } from './tabsContainer';
+import type { ITabGroup } from '../../tabGroup';
 import { TabGroupManager } from './tabGroups';
-import { ITabGroupChipRenderer } from '../../framework';
-import { DroptargetEvent } from '../../../dnd/droptarget';
+import type { ITabGroupChipRenderer } from '../../framework';
+import type { DroptargetEvent } from '../../../dnd/droptarget';
 
 interface TabAnimationState {
     sourceTabId: string;

@@ -1,20 +1,23 @@
-import { IFrameworkPart } from '../panel/types';
-import { DockviewComponent } from '../dockview/dockviewComponent';
-import {
-    DockviewGroupPanelModel,
+import type { IFrameworkPart } from '../panel/types';
+import type { DockviewComponent } from '../dockview/dockviewComponent';
+import type {
     GroupOptions,
     IDockviewGroupPanelModel,
     IHeader,
-    DockviewGroupPanelLocked,
+    DockviewGroupPanelLocked} from './dockviewGroupPanelModel';
+import {
+    DockviewGroupPanelModel
 } from './dockviewGroupPanelModel';
-import {
-    GridviewPanel,
+import type {
     IGridviewPanel,
-    Constraints,
-} from '../gridview/gridviewPanel';
-import { IDockviewPanel } from '../dockview/dockviewPanel';
+    Constraints} from '../gridview/gridviewPanel';
 import {
-    DockviewGroupPanelApi,
+    GridviewPanel
+} from '../gridview/gridviewPanel';
+import type { IDockviewPanel } from '../dockview/dockviewPanel';
+import type {
+    DockviewGroupPanelApi} from '../api/dockviewGroupPanelApi';
+import {
     DockviewGroupPanelApiImpl,
 } from '../api/dockviewGroupPanelApi';
 
@@ -195,12 +198,12 @@ export class DockviewGroupPanel
         this._model.initialize();
     }
 
-    setActive(isActive: boolean): void {
+    override setActive(isActive: boolean): void {
         super.setActive(isActive);
         this.model.setActive(isActive);
     }
 
-    layout(width: number, height: number) {
+    override layout(width: number, height: number) {
         super.layout(width, height);
         this.model.layout(width, height);
     }
@@ -209,7 +212,7 @@ export class DockviewGroupPanel
         return this._model;
     }
 
-    toJSON(): any {
+    override toJSON(): any {
         return this.model.toJSON();
     }
 }

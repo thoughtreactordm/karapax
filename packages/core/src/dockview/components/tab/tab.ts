@@ -6,25 +6,26 @@ import {
     PanelTransfer,
 } from '../../../dnd/dataTransfer';
 import { toggleClass } from '../../../dom';
-import { DockviewComponent } from '../../dockviewComponent';
-import { ITabRenderer } from '../../types';
-import { DockviewGroupPanel } from '../../dockviewGroupPanel';
-import {
+import type { DockviewComponent } from '../../dockviewComponent';
+import type { ITabRenderer } from '../../types';
+import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
+import type {
     DroptargetEvent,
     DroptargetOverlayModel,
     IDropTarget,
     Position,
     WillShowOverlayEvent,
 } from '../../../dnd/droptarget';
-import {
+import type {
     DragSourceOptions,
+    IDragSource} from '../../../dnd/backend';
+import {
     html5Backend,
-    IDragSource,
     pointerBackend,
 } from '../../../dnd/backend';
 import { LongPressDetector } from '../../../dnd/pointer/longPress';
-import { IDockviewPanel } from '../../dockviewPanel';
-import { DockviewHeaderDirection } from '../../options';
+import type { IDockviewPanel } from '../../dockviewPanel';
+import type { DockviewHeaderDirection } from '../../options';
 import { resolveDndCapabilities } from '../../dndCapabilities';
 
 let _tabId = 0;

@@ -5,29 +5,33 @@ import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../dnd/dataTransfer';
+import type {
+    IDragSource} from '../../../dnd/backend';
 import {
     html5Backend,
-    IDragSource,
     pointerBackend,
 } from '../../../dnd/backend';
 import { LongPressDetector } from '../../../dnd/pointer/longPress';
-import {
-    CompositeDisposable,
+import type {
     IDisposable,
-    IValueDisposable,
+    IValueDisposable} from '../../../lifecycle';
+import {
+    CompositeDisposable
 } from '../../../lifecycle';
-import { DockviewComponent } from '../../dockviewComponent';
-import { DockviewGroupPanel } from '../../dockviewGroupPanel';
-import { DockviewHeaderDirection } from '../../options';
+import type { DockviewComponent } from '../../dockviewComponent';
+import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
+import type { DockviewHeaderDirection } from '../../options';
 import { resolveDndCapabilities } from '../../dndCapabilities';
-import { Tab } from '../tab/tab';
-import { ITabGroup } from '../../tabGroup';
+import type { Tab } from '../tab/tab';
+import type { ITabGroup } from '../../tabGroup';
 import { applyTabGroupAccent } from '../../tabGroupAccent';
 import { TabGroupChip } from './tabGroupChip';
-import { ITabGroupChipRenderer } from '../../framework';
-import { Droptarget, DroptargetEvent } from '../../../dnd/droptarget';
+import type { ITabGroupChipRenderer } from '../../framework';
+import type { DroptargetEvent } from '../../../dnd/droptarget';
+import { Droptarget } from '../../../dnd/droptarget';
+import type {
+    ITabGroupIndicator} from './tabGroupIndicator';
 import {
-    ITabGroupIndicator,
     NoneTabGroupIndicator,
     WrapTabGroupIndicator,
 } from './tabGroupIndicator';

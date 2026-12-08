@@ -3,7 +3,7 @@
 
 import { toggleClass } from '../dom';
 import { clamp } from '../math';
-import {
+import type {
     DropTargetTargetModel,
     DroptargetOverlayModel,
     MeasuredValue,

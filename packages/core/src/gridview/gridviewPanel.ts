@@ -1,19 +1,22 @@
-import { PanelInitParameters } from '../panel/types';
-import { IGridPanelComponentView } from './gridviewComponent';
-import { FunctionOrValue } from '../types';
-import {
-    BasePanelView,
+import type { PanelInitParameters } from '../panel/types';
+import type { IGridPanelComponentView } from './gridviewComponent';
+import type { FunctionOrValue } from '../types';
+import type {
     BasePanelViewExported,
-    BasePanelViewState,
-} from './basePanelView';
+    BasePanelViewState} from './basePanelView';
 import {
-    GridviewPanelApi,
+    BasePanelView
+} from './basePanelView';
+import type {
+    GridviewPanelApi} from '../api/gridviewPanelApi';
+import {
     GridviewPanelApiImpl,
 } from '../api/gridviewPanelApi';
-import { LayoutPriority } from '../splitview/splitview';
-import { Emitter, Event } from '../events';
-import { IViewSize } from './gridview';
-import { BaseGrid, IGridPanelView } from './baseComponentGridview';
+import type { LayoutPriority } from '../splitview/splitview';
+import type { Event } from '../events';
+import { Emitter } from '../events';
+import type { IViewSize } from './gridview';
+import type { BaseGrid, IGridPanelView } from './baseComponentGridview';
 
 export interface Constraints {
     minimumWidth?: number;
@@ -254,7 +257,7 @@ export abstract class GridviewPanel<
         this.api._onDidActiveChange.fire({ isActive });
     }
 
-    init(parameters: GridviewInitParameters): void {
+    override init(parameters: GridviewInitParameters): void {
         if (parameters.maximumHeight) {
             this._maximumHeight = parameters.maximumHeight;
         }
@@ -287,7 +290,7 @@ export abstract class GridviewPanel<
         });
     }
 
-    toJSON(): GridPanelViewState {
+    override toJSON(): GridPanelViewState {
         const state = super.toJSON();
         const maximum = (value: number) =>
             value === Number.MAX_SAFE_INTEGER ? undefined : value;

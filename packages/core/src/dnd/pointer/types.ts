@@ -1,4 +1,4 @@
-import { Position } from '../droptarget';
+import type { Position } from '../droptarget';
 
 export interface PointerDragEvent {
     readonly clientX: number;
