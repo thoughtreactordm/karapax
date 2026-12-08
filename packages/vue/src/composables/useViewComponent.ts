@@ -5,7 +5,6 @@ import {
     onBeforeUnmount,
     markRaw,
     getCurrentInstance,
-    type ComponentInternalInstance,
     type Ref,
 } from 'vue';
 import type { DockIDisposable } from '@karapax/core';
@@ -36,7 +35,6 @@ export interface ViewComponentConfig<
         id: string,
         name: string,
         component: any,
-        instance: ComponentInternalInstance,
         registry: VueRendererRegistry
     ) => TView;
     extractCoreOptions: (props: TProps) => TOptions;
@@ -124,7 +122,6 @@ export function useViewComponent<
                             options.id,
                             options.name!,
                             component! as any,
-                            inst,
                             registry
                         );
                     },
@@ -149,7 +146,6 @@ export function useViewComponent<
                     options.id,
                     options.name!,
                     component! as any,
-                    inst,
                     registry
                 );
             },

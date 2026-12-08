@@ -39,11 +39,12 @@ describe('Vue View Classes', () => {
 describe('Utility Functions', () => {
     test('should export utility functions', () => {
         expect(utils.findComponent).toBeDefined();
-        expect(utils.mountVueComponent).toBeDefined();
+        expect(utils.VueRendererRegistry).toBeDefined();
         expect(utils.VuePart).toBeDefined();
 
         expect(typeof utils.findComponent).toBe('function');
-        expect(typeof utils.mountVueComponent).toBe('function');
+        // The detached render root is gone; teleport is the only mount path.
+        expect('mountVueComponent' in utils).toBe(false);
         expect(typeof utils.VuePart).toBe('function');
     });
 

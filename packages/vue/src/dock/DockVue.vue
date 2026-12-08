@@ -87,9 +87,7 @@ watch(
                     ? () => {
                           const component = resolveComponent(newValue, inst);
                           return new VueTabGroupChipRenderer(
-                              component!,
-                              inst,
-                              registry
+                              component!, registry
                           );
                       }
                     : undefined,
@@ -107,9 +105,7 @@ watch(
                     ? () => {
                           const component = resolveComponent(newValue, inst);
                           return new VueGroupDragGhostRenderer(
-                              component!,
-                              inst,
-                              registry
+                              component!, registry
                           );
                       }
                     : undefined,
@@ -145,7 +141,7 @@ watch(
                     }
 
                     if (component) {
-                        return new VueRenderer(component, inst, registry);
+                        return new VueRenderer(component, registry);
                     }
                     return undefined;
                 },
@@ -163,10 +159,7 @@ watch(
                     ? (group) => {
                           const component = resolveComponent(newValue, inst);
                           return new VueHeaderActionsRenderer(
-                              component!,
-                              inst,
-                              group,
-                              registry
+                              component!, group, registry
                           );
                       }
                     : undefined,
@@ -184,10 +177,7 @@ watch(
                     ? (group) => {
                           const component = resolveComponent(newValue, inst);
                           return new VueHeaderActionsRenderer(
-                              component!,
-                              inst,
-                              group,
-                              registry
+                              component!, group, registry
                           );
                       }
                     : undefined,
@@ -205,10 +195,7 @@ watch(
                     ? (group) => {
                           const component = resolveComponent(newValue, inst);
                           return new VueHeaderActionsRenderer(
-                              component!,
-                              inst,
-                              group,
-                              registry
+                              component!, group, registry
                           );
                       }
                     : undefined,
@@ -233,7 +220,7 @@ onMounted(() => {
                 options.name,
                 props.components
             );
-            return new VueRenderer(component!, inst, registry);
+            return new VueRenderer(component!, registry);
         },
         createTabComponent(options) {
             let component =
@@ -247,7 +234,7 @@ onMounted(() => {
             }
 
             if (component) {
-                return new VueRenderer(component, inst, registry);
+                return new VueRenderer(component, registry);
             }
             return undefined;
         },
@@ -258,10 +245,7 @@ onMounted(() => {
                       inst
                   );
                   return new VueHeaderActionsRenderer(
-                      component!,
-                      inst,
-                      group,
-                      registry
+                      component!, group, registry
                   );
               }
             : undefined,
@@ -272,10 +256,7 @@ onMounted(() => {
                       inst
                   );
                   return new VueHeaderActionsRenderer(
-                      component!,
-                      inst,
-                      group,
-                      registry
+                      component!, group, registry
                   );
               }
             : undefined,
@@ -286,10 +267,7 @@ onMounted(() => {
                       inst
                   );
                   return new VueHeaderActionsRenderer(
-                      component!,
-                      inst,
-                      group,
-                      registry
+                      component!, group, registry
                   );
               }
             : undefined,
@@ -307,7 +285,7 @@ onMounted(() => {
         const chipValue = props.tabGroupChipComponent;
         coreOptions.createTabGroupChipComponent = () => {
             const component = resolveComponent(chipValue, inst);
-            return new VueTabGroupChipRenderer(component!, inst, registry);
+            return new VueTabGroupChipRenderer(component!, registry);
         };
     }
 
@@ -315,7 +293,7 @@ onMounted(() => {
         const ghostValue = props.groupDragGhostComponent;
         coreOptions.createGroupDragGhostComponent = () => {
             const component = resolveComponent(ghostValue, inst);
-            return new VueGroupDragGhostRenderer(component!, inst, registry);
+            return new VueGroupDragGhostRenderer(component!, registry);
         };
     }
 
