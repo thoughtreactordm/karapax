@@ -90,8 +90,6 @@ import type { IEdgeGroupServiceHost } from './edgeGroupService';
 import type {
     IAccessibilityHost,
     IAdvancedDnDHost,
-    IContextMenuHost,
-    IContextMenuService,
     ITabGroupChipsHost,
 } from './moduleContracts';
 import type { IHeaderActionsHost } from './headerActionsService';
@@ -344,7 +342,6 @@ export class DockviewComponent
         IDockviewComponent,
         IEdgeGroupServiceHost,
         ITabGroupChipsHost,
-        IContextMenuHost,
         IRootDropTargetHost,
         IHeaderActionsHost,
         IAdvancedDnDHost,
@@ -734,12 +731,6 @@ export class DockviewComponent
             from: { groupId: panel.group.id, panelId: panel.id },
             to: { group, position },
         });
-    }
-
-    get contextMenuService(): IContextMenuService | undefined {
-        // Owned by ContextMenuModule — undefined when the module is not
-        // registered, so callers must `?.`-guard.
-        return this._moduleRegistry.services.contextMenuService;
     }
 
     get mountElement(): HTMLElement {

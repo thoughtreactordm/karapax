@@ -438,29 +438,6 @@ describe('tab', () => {
         });
     });
 
-    describe('contextmenu event', () => {
-        test('right-clicking a tab calls contextMenuService.show with the panel and group', () => {
-            const showMock = vi.fn();
-            const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: vi
-                    .fn()
-                    .mockReturnValue({ dispose: vi.fn() }),
-                options: {},
-                contextMenuService: { show: showMock },
-            });
-
-            const panel = fromPartial<IDockviewPanel>({ id: 'panelId' });
-            const group = fromPartial<DockviewGroupPanel>({ id: 'groupId' });
-
-            const cut = new Tab(panel, accessor, group);
-
-            const event = new MouseEvent('contextmenu', { cancelable: true });
-            fireEvent(cut.element, event);
-
-            expect(showMock).toHaveBeenCalledWith(panel, group, event);
-        });
-    });
-
     describe('disableDnd option', () => {
         test('that tab is draggable by default (disableDnd not set)', () => {
             const accessor = fromPartial<DockviewComponent>({

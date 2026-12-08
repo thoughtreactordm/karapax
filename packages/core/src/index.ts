@@ -125,8 +125,6 @@ export type {
     IAccessibilityService,
     IAdvancedDnDHost,
     IAdvancedDnDService,
-    IContextMenuHost,
-    IContextMenuService,
     IKeyboardDockingService,
     ITabGroupChipsHost,
     ITabGroupChipsService,

@@ -33,33 +33,6 @@ export interface IHeaderActionsRenderer extends IDisposable {
     init(params: IGroupHeaderProps): void;
 }
 
-export type BuiltInContextMenuItem =
-    | 'close'
-    | 'closeOthers'
-    | 'closeAll'
-    | 'separator';
-
-export type BuiltInChipContextMenuItem = 'separator' | 'colorPicker' | 'rename';
-
-export interface ContextMenuItemConfig {
-    label?: string;
-    /**
-     * A framework component to render as the menu item.
-     * The component type is opaque to core; the framework adapter renders it.
-     */
-    component?: unknown;
-    componentProps?: object;
-    /**
-     * A raw DOM element to embed as-is in the context menu.
-     * Use this when you want to render custom content without a framework component.
-     */
-    element?: HTMLElement;
-    action?: () => void;
-    disabled?: boolean;
-}
-
-export type ContextMenuItem = BuiltInContextMenuItem | ContextMenuItemConfig;
-
 export interface DropOverlayModelParams {
     /** Which of a group's drop targets the overlay is for. `'edge'` is shaped by `dndEdges`, not this option. */
     location: DockviewGroupDropLocation;
@@ -117,39 +90,6 @@ export interface KeyboardNavigationOptions {
     keymap?: Partial<DockviewKeybindings>;
 }
 
-export interface GetTabContextMenuItemsParams {
-    panel: IDockviewPanel;
-    group: DockviewGroupPanel;
-    api: DockviewApi;
-    event: MouseEvent;
-}
-
-export interface GetTabGroupChipContextMenuItemsParams {
-    tabGroup: ITabGroup;
-    group: DockviewGroupPanel;
-    api: DockviewApi;
-    event: MouseEvent;
-}
-
-export interface IContextMenuItemComponentProps {
-    panel: IDockviewPanel;
-    group: DockviewGroupPanel;
-    api: DockviewApi;
-    /** Call to close the context menu */
-    close: () => void;
-    componentProps?: object;
-}
-
-export interface IContextMenuItemRenderer extends IDisposable {
-    readonly element: HTMLElement;
-    init(props: IContextMenuItemComponentProps): void;
-}
-
-export interface CreateContextMenuItemComponentOptions {
-    id: string;
-    component: unknown;
-}
-
 export interface ViewFactoryData {
     content: string;
     tab?: string;
@@ -199,32 +139,6 @@ export interface DockviewOptions {
     noPanelsOverlay?: 'emptyGroup';
     theme?: DockviewTheme;
     disableTabsOverflowList?: boolean;
-    /**
-     * Return the items to display in the tab context menu on right-click.
-     *
-     * Use built-in string shortcuts (`'close'`, `'closeOthers'`, `'closeAll'`, `'separator'`)
-     * or provide a `ContextMenuItemConfig` object for custom items.
-     *
-     * If omitted, no context menu is shown.
-     * Return an empty array to suppress the menu for specific cases.
-     */
-    getTabContextMenuItems?: (
-        params: GetTabContextMenuItemsParams
-    ) => ContextMenuItem[];
-    /**
-     * Return the items to display in the tab group chip context menu on right-click.
-     *
-     * Use built-in string shortcuts (`'separator'`, `'colorPicker'`, `'rename'`) or provide a
-     * `ContextMenuItemConfig` object for custom items.
-     * `'colorPicker'` renders a native grid of color swatches for the tab group.
-     * `'rename'` renders an inline text input to rename the tab group.
-     *
-     * If omitted, no context menu is shown on chip right-click.
-     * Return an empty array to suppress the menu for specific cases.
-     */
-    getTabGroupChipContextMenuItems?: (
-        params: GetTabGroupChipContextMenuItemsParams
-    ) => (BuiltInChipContextMenuItem | ContextMenuItemConfig)[];
     /**
      * Factory to create custom tab group chip renderers.
      * If not provided, the default chip renderer is used.
@@ -375,8 +289,6 @@ export const PROPERTY_KEYS_DOCKVIEW: (keyof DockviewOptions)[] = (() => {
         dndEdges: undefined,
         theme: undefined,
         disableTabsOverflowList: undefined,
-        getTabContextMenuItems: undefined,
-        getTabGroupChipContextMenuItems: undefined,
         createTabGroupChipComponent: undefined,
         createGroupDragGhostComponent: undefined,
         dropOverlayModel: undefined,
@@ -418,9 +330,6 @@ export interface DockviewFrameworkOptions {
         options: CreateComponentOptions
     ) => ITabRenderer | undefined;
     createComponent: (options: CreateComponentOptions) => IContentRenderer;
-    createContextMenuItemComponent?: (
-        options: CreateContextMenuItemComponentOptions
-    ) => IContextMenuItemRenderer | undefined;
 }
 
 export type DockviewComponentOptions = DockviewOptions &

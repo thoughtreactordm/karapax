@@ -48,7 +48,6 @@ export interface TabGroupManagerContext {
 }
 
 export interface TabGroupManagerCallbacks {
-    onChipContextMenu(tabGroup: ITabGroup, event: MouseEvent): void;
     onChipDragStart(
         tabGroup: ITabGroup,
         chip: ITabGroupChipRenderer,
@@ -548,35 +547,6 @@ export class TabGroupManager {
                 this._updateTabGroupClasses();
             }),
         ];
-
-        // Context menu: built-in TabGroupChip already aggregates right-click
-        // + touch long-press into `onContextMenu`. Custom chip renderers
-        // don't, so attach a long-press detector and contextmenu listener
-        // directly on their element.
-        const onContextMenu = (event: MouseEvent) => {
-            // A long-press on a chip should preempt the in-flight pointer
-            // drag and open the menu instead. Resolve the source from the
-            // entry so a post-move re-armed source is cancelled, not the
-            // stale one captured at build time. (#1410)
-            this._chipRenderers
-                .get(tabGroup.id)
-                ?.pointerDragSource?.cancelPending();
-            this._callbacks.onChipContextMenu(tabGroup, event);
-        };
-        if (chip instanceof TabGroupChip) {
-            disposables.push(chip.onContextMenu(onContextMenu));
-        } else {
-            disposables.push(
-                new LongPressDetector(chip.element, {
-                    onLongPress: onContextMenu,
-                }),
-                addDisposableListener(
-                    chip.element,
-                    'contextmenu',
-                    onContextMenu
-                )
-            );
-        }
 
         // The chip sits before its group's first tab in the DOM, so it
         // covers the "drop before the group" position. Without a drop

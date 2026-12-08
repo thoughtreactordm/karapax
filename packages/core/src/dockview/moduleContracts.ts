@@ -32,27 +32,6 @@ import type {
     DockviewWillShowOverlayLocationEvent,
 } from './events';
 
-// --- ContextMenu ---
-
-export interface IContextMenuHost {
-    readonly options: DockviewComponentOptions;
-    readonly api: DockviewApi;
-    readonly tabGroupColorPalette: TabGroupColorPalette;
-}
-
-export interface IContextMenuService {
-    show(
-        panel: IDockviewPanel,
-        group: DockviewGroupPanel,
-        event: MouseEvent
-    ): void;
-    showForChip(
-        tabGroup: ITabGroup,
-        group: DockviewGroupPanel,
-        event: MouseEvent
-    ): void;
-}
-
 // --- TabGroupChips ---
 
 export interface ITabGroupChipsHost {

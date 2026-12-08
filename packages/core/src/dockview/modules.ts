@@ -17,7 +17,6 @@ import type { ILiveRegionService } from './liveRegionService';
 import type {
     IAccessibilityService,
     IAdvancedDnDService,
-    IContextMenuService,
     IKeyboardDockingService,
     ITabGroupChipsService,
 } from './moduleContracts';
@@ -25,7 +24,6 @@ import type {
 export interface ServiceCollection {
     edgeGroupService?: IEdgeGroupService;
     tabGroupChipsService?: ITabGroupChipsService;
-    contextMenuService?: IContextMenuService;
     rootDropTargetService?: IRootDropTargetService;
     headerActionsService?: IHeaderActionsService;
     advancedDnDService?: IAdvancedDnDService;

@@ -23,7 +23,6 @@ import {
     html5Backend,
     pointerBackend,
 } from '../../../dnd/backend';
-import { LongPressDetector } from '../../../dnd/pointer/longPress';
 import type { IDockviewPanel } from '../../dockviewPanel';
 import type { DockviewHeaderDirection } from '../../options';
 import { resolveDndCapabilities } from '../../dndCapabilities';
@@ -220,25 +219,6 @@ export class Tab extends CompositeDisposable {
             }),
             addDisposableListener(this._element, 'click', (event) => {
                 this._onTabClick.fire(event);
-            }),
-            addDisposableListener(this._element, 'contextmenu', (event) => {
-                this.accessor.contextMenuService?.show(
-                    this.panel,
-                    this.group,
-                    event
-                );
-            }),
-            new LongPressDetector(this._element, {
-                onLongPress: (event) => {
-                    // Don't let a subsequent finger move arm a drag on top
-                    // of the just-opened menu.
-                    this.pointerDragSource.cancelPending();
-                    this.accessor.contextMenuService?.show(
-                        this.panel,
-                        this.group,
-                        event
-                    );
-                },
             }),
             this.dropTarget.onDrop((event) => {
                 this._onDropped.fire(event);

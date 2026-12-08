@@ -250,13 +250,6 @@ export class Tabs extends CompositeDisposable {
                 getDirection: () => this._direction,
             },
             {
-                onChipContextMenu: (tabGroup, event) => {
-                    this.accessor.contextMenuService?.showForChip(
-                        tabGroup,
-                        this.group,
-                        event
-                    );
-                },
                 onChipDragStart: (tabGroup, chip, event) => {
                     this._handleChipDragStart(tabGroup, chip, event);
                 },
