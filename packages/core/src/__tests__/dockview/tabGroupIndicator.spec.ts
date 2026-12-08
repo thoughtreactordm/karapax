@@ -18,7 +18,7 @@ describe('WrapTabGroupIndicator header-position geometry', () => {
         direction: 'horizontal' | 'vertical'
     ): string {
         const tabElement = document.createElement('div');
-        jest.spyOn(tabElement, 'getBoundingClientRect').mockImplementation(() =>
+        vi.spyOn(tabElement, 'getBoundingClientRect').mockImplementation(() =>
             mockGetBoundingClientRect({
                 left: 50,
                 top: 50,
@@ -34,7 +34,7 @@ describe('WrapTabGroupIndicator header-position geometry', () => {
                         ACTIVE_ID,
                         {
                             value: { element: tabElement },
-                            disposable: { dispose: jest.fn() },
+                            disposable: { dispose: vi.fn() },
                         },
                     ],
                 ]),

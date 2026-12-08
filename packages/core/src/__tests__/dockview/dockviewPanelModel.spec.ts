@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import { DockviewComponent } from '../../dockview/dockviewComponent';
 import { DockviewPanelModel } from '../../dockview/dockviewPanelModel';
 import { IContentRenderer, ITabRenderer } from '../../dockview/types';
@@ -5,25 +6,25 @@ import { DefaultTab } from '../../dockview/components/tab/defaultTab';
 import { fromPartial } from '@total-typescript/shoehorn';
 
 describe('dockviewGroupPanel', () => {
-    let contentMock: jest.Mock<IContentRenderer>;
-    let tabMock: jest.Mock<ITabRenderer>;
+    let contentMock: Mock<IContentRenderer>;
+    let tabMock: Mock<ITabRenderer>;
     let accessorMock: DockviewComponent;
 
     beforeEach(() => {
-        contentMock = jest.fn<IContentRenderer, []>(() => {
+        contentMock = vi.fn(function () {
             const partial: Partial<IContentRenderer> = {
                 element: document.createElement('div'),
-                dispose: jest.fn(),
-                update: jest.fn(),
+                dispose: vi.fn(),
+                update: vi.fn(),
             };
             return partial as IContentRenderer;
         });
 
-        tabMock = jest.fn<ITabRenderer, []>(() => {
+        tabMock = vi.fn(function () {
             const partial: Partial<IContentRenderer> = {
                 element: document.createElement('div'),
-                dispose: jest.fn(),
-                update: jest.fn(),
+                dispose: vi.fn(),
+                update: vi.fn(),
             };
             return partial as IContentRenderer;
         });

@@ -126,7 +126,7 @@ describe('baseComponentGridview', () => {
             proportionalLayout: true,
         });
 
-        const spy = jest.spyOn(cut.gridview, 'layout');
+        const spy = vi.spyOn(cut.gridview, 'layout');
 
         cut.layout(100, 100);
         expect(spy).toHaveBeenCalledTimes(1);

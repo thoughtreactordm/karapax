@@ -8,12 +8,12 @@ describe('PopoutWindow', () => {
 
         const externalWindow: any = {
             document: externalDoc,
-            close: jest.fn(),
+            close: vi.fn(),
             addEventListener: (type: string, fn: EventListener) => {
                 (listeners[type] ||= []).push(fn);
             },
-            removeEventListener: jest.fn(),
-            dispatchEvent: jest.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
         };
 
         const fireLoad = () => {
@@ -39,7 +39,7 @@ describe('PopoutWindow', () => {
     test('forwards nonce from options through addStyles into the popout document', async () => {
         const { externalWindow, externalDoc, fireLoad } =
             makeFakeExternalWindow();
-        const openSpy = jest
+        const openSpy = vi
             .spyOn(window, 'open')
             .mockReturnValue(externalWindow as Window);
 
@@ -79,13 +79,13 @@ describe('PopoutWindow', () => {
         meta.setAttribute('content', 'from-popout-meta');
         externalDoc.head.appendChild(meta);
 
-        const openSpy = jest
+        const openSpy = vi
             .spyOn(window, 'open')
             .mockReturnValue(externalWindow as Window);
 
         try {
             await withParentStyleSheet('.dv { color: red; }', async () => {
-                const nonceFn = jest.fn(
+                const nonceFn = vi.fn(
                     (doc: Document) =>
                         doc
                             .querySelector<HTMLMetaElement>(
@@ -124,7 +124,7 @@ describe('PopoutWindow', () => {
     test('does not set a nonce attribute when no nonce option is supplied', async () => {
         const { externalWindow, externalDoc, fireLoad } =
             makeFakeExternalWindow();
-        const openSpy = jest
+        const openSpy = vi
             .spyOn(window, 'open')
             .mockReturnValue(externalWindow as Window);
 

@@ -50,7 +50,7 @@ class TestContentRenderer
 
 describe('contentContainer', () => {
     beforeEach(() => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
     });
 
     test('basic focus test', () => {
@@ -104,7 +104,7 @@ describe('contentContainer', () => {
 
         // container looses focus
         fireEvent.blur(contentRenderer.element);
-        jest.runAllTimers();
+        vi.runAllTimers();
         expect(focus).toBe(1);
         expect(blur).toBe(1);
 
@@ -128,7 +128,7 @@ describe('contentContainer', () => {
 
         // new panel looses focus
         fireEvent.blur(contentRenderer2.element);
-        jest.runAllTimers();
+        vi.runAllTimers();
         expect(focus).toBe(2);
         expect(blur).toBe(2);
 
@@ -137,7 +137,7 @@ describe('contentContainer', () => {
 
     test('that onShow and onHide are called when switching panels with onlyWhenVisible renderer', () => {
         const overlayRenderContainer = fromPartial<OverlayRenderContainer>({
-            detatch: jest.fn(),
+            detatch: vi.fn(),
         });
 
         const cut = new ContentContainer(
@@ -150,12 +150,12 @@ describe('contentContainer', () => {
         );
 
         const renderer1 = new TestContentRenderer('panel_1');
-        renderer1.onShow = jest.fn();
-        renderer1.onHide = jest.fn();
+        renderer1.onShow = vi.fn();
+        renderer1.onHide = vi.fn();
 
         const renderer2 = new TestContentRenderer('panel_2');
-        renderer2.onShow = jest.fn();
-        renderer2.onHide = jest.fn();
+        renderer2.onShow = vi.fn();
+        renderer2.onHide = vi.fn();
 
         const panel1 = fromPartial<IDockviewPanel>({
             api: { renderer: 'onlyWhenVisible' },
@@ -184,7 +184,7 @@ describe('contentContainer', () => {
 
     test('that onShow and onHide are not called for panels without the hooks', () => {
         const overlayRenderContainer = fromPartial<OverlayRenderContainer>({
-            detatch: jest.fn(),
+            detatch: vi.fn(),
         });
 
         const cut = new ContentContainer(
@@ -215,7 +215,7 @@ describe('contentContainer', () => {
 
     test("that panels renderered as 'onlyWhenVisible' are removed when closed", () => {
         const overlayRenderContainer = fromPartial<OverlayRenderContainer>({
-            detatch: jest.fn(),
+            detatch: vi.fn(),
         });
 
         const cut = new ContentContainer(

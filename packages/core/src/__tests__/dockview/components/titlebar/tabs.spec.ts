@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import { Tabs } from '../../../../dockview/components/titlebar/tabs';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
@@ -16,9 +17,9 @@ import { TabDropIndexEvent } from '../../../../dockview/components/titlebar/tabs
 function createMockPanel(id: string): IDockviewPanel {
     const tabRenderer: ITabRenderer = {
         element: document.createElement('div'),
-        init: jest.fn(),
-        update: jest.fn(),
-        dispose: jest.fn(),
+        init: vi.fn(),
+        update: vi.fn(),
+        dispose: vi.fn(),
     };
     return fromPartial<IDockviewPanel>({
         id,
@@ -30,15 +31,15 @@ function createTabsForDropTest() {
     const accessor = fromPartial<DockviewComponent>({
         id: 'test-accessor-id',
         options: {}, // theme?.tabAnimation: undefined = default (no smooth animation)
-        onDidOptionsChange: jest.fn().mockReturnValue({ dispose: jest.fn() }),
+        onDidOptionsChange: vi.fn().mockReturnValue({ dispose: vi.fn() }),
     });
     const group = fromPartial<DockviewGroupPanel>({
         id: 'test-group-id',
         locked: false,
         model: fromPartial({
-            canDisplayOverlay: jest.fn().mockReturnValue(true),
+            canDisplayOverlay: vi.fn().mockReturnValue(true),
             dropTargetContainer: undefined,
-            getTabGroupForPanel: jest.fn().mockReturnValue(null),
+            getTabGroupForPanel: vi.fn().mockReturnValue(null),
         }),
     });
     const tabs = new Tabs(group, accessor, { showTabsOverflowControl: false });
@@ -64,8 +65,8 @@ function simulateDropOnTab(
     const elements = getTabElements(tabs);
     const targetEl = elements[targetTabIndex];
 
-    jest.spyOn(targetEl, 'offsetWidth', 'get').mockReturnValue(80);
-    jest.spyOn(targetEl, 'offsetHeight', 'get').mockReturnValue(30);
+    vi.spyOn(targetEl, 'offsetWidth', 'get').mockReturnValue(80);
+    vi.spyOn(targetEl, 'offsetHeight', 'get').mockReturnValue(30);
 
     const drops: TabDropIndexEvent[] = [];
     tabs.onDrop((e) => drops.push(e));
@@ -162,8 +163,8 @@ describe('tabs', () => {
             );
 
             // Mock tab to verify the method is called
-            const mockTab1 = { updateDragAndDropState: jest.fn() };
-            const mockTab2 = { updateDragAndDropState: jest.fn() };
+            const mockTab1 = { updateDragAndDropState: vi.fn() };
+            const mockTab2 = { updateDragAndDropState: vi.fn() };
 
             // Add mock tabs to the internal tabs array
             (cut as any)._tabs = [{ value: mockTab1 }, { value: mockTab2 }];
@@ -188,9 +189,9 @@ describe('tabs', () => {
         function makeGroup(
             activePanel: IDockviewPanel,
             isCollapsedFn: () => boolean,
-            expandMock: jest.Mock,
-            collapseMock: jest.Mock,
-            openPanelMock: jest.Mock
+            expandMock: Mock,
+            collapseMock: Mock,
+            openPanelMock: Mock
         ): DockviewGroupPanel {
             return fromPartial<DockviewGroupPanel>({
                 activePanel,
@@ -202,7 +203,7 @@ describe('tabs', () => {
                 },
                 model: {
                     openPanel: openPanelMock,
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                     dropTargetContainer: undefined,
                 },
                 locked: false,
@@ -212,19 +213,19 @@ describe('tabs', () => {
         function makeAccessor(): DockviewComponent {
             return fromPartial<DockviewComponent>({
                 options: {},
-                doSetGroupActive: jest.fn(),
-                onDidOptionsChange: jest
+                doSetGroupActive: vi.fn(),
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
             });
         }
 
         test('clicking active tab in collapsed fixed group expands it', () => {
             const panel1 = makePanel('panel1');
             const panel2 = makePanel('panel2');
-            const expandMock = jest.fn();
-            const collapseMock = jest.fn();
-            const openPanelMock = jest.fn();
+            const expandMock = vi.fn();
+            const collapseMock = vi.fn();
+            const openPanelMock = vi.fn();
 
             const group = makeGroup(
                 panel1,
@@ -249,9 +250,9 @@ describe('tabs', () => {
         test('clicking active tab in expanded fixed group collapses it', () => {
             const panel1 = makePanel('panel1');
             const panel2 = makePanel('panel2');
-            const expandMock = jest.fn();
-            const collapseMock = jest.fn();
-            const openPanelMock = jest.fn();
+            const expandMock = vi.fn();
+            const collapseMock = vi.fn();
+            const openPanelMock = vi.fn();
 
             const group = makeGroup(
                 panel1,
@@ -276,9 +277,9 @@ describe('tabs', () => {
         test('clicking non-active tab in collapsed fixed group activates panel and expands group', () => {
             const panel1 = makePanel('panel1');
             const panel2 = makePanel('panel2');
-            const expandMock = jest.fn();
-            const collapseMock = jest.fn();
-            const openPanelMock = jest.fn();
+            const expandMock = vi.fn();
+            const collapseMock = vi.fn();
+            const openPanelMock = vi.fn();
 
             const group = makeGroup(
                 panel1,
@@ -303,9 +304,9 @@ describe('tabs', () => {
         test('clicking non-active tab in expanded fixed group only activates panel', () => {
             const panel1 = makePanel('panel1');
             const panel2 = makePanel('panel2');
-            const expandMock = jest.fn();
-            const collapseMock = jest.fn();
-            const openPanelMock = jest.fn();
+            const expandMock = vi.fn();
+            const collapseMock = vi.fn();
+            const openPanelMock = vi.fn();
 
             const group = makeGroup(
                 panel1,
@@ -333,7 +334,7 @@ describe('tabs', () => {
             LocalSelectionTransfer.getInstance<PanelTransfer>().clearData(
                 PanelTransfer.prototype
             );
-            jest.restoreAllMocks();
+            vi.restoreAllMocks();
         });
 
         /**
@@ -353,17 +354,17 @@ describe('tabs', () => {
                         tabAnimation: 'smooth',
                     },
                 },
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
             });
             const group = fromPartial<DockviewGroupPanel>({
                 id: 'test-group-id',
                 locked: false,
                 model: fromPartial({
-                    canDisplayOverlay: jest.fn().mockReturnValue(true),
+                    canDisplayOverlay: vi.fn().mockReturnValue(true),
                     dropTargetContainer: undefined,
-                    getTabGroupForPanel: jest.fn().mockReturnValue(null),
+                    getTabGroupForPanel: vi.fn().mockReturnValue(null),
                 }),
             });
             const tabs = new Tabs(group, accessor, {
@@ -428,7 +429,7 @@ describe('tabs', () => {
             LocalSelectionTransfer.getInstance<PanelTransfer>().clearData(
                 PanelTransfer.prototype
             );
-            jest.restoreAllMocks();
+            vi.restoreAllMocks();
         });
 
         test('same-group: dropping on left half of a tab inserts before it (no source-removal adjustment needed)', () => {
@@ -555,7 +556,7 @@ describe('tabs', () => {
             tabs.openPanel(createMockPanel('panel-b'), 1);
             tabs.openPanel(createMockPanel('panel-c'), 2);
 
-            const noopEvent = () => ({ dispose: jest.fn() });
+            const noopEvent = () => ({ dispose: vi.fn() });
             const groupX = {
                 id: 'group-x',
                 panelIds: ['panel-a', 'panel-b'],
@@ -583,8 +584,8 @@ describe('tabs', () => {
             const chipEl = (tabs as any)._tabGroupManager._chipRenderers.get(
                 'group-x'
             ).chip.element as HTMLElement;
-            jest.spyOn(chipEl, 'offsetWidth', 'get').mockReturnValue(40);
-            jest.spyOn(chipEl, 'offsetHeight', 'get').mockReturnValue(30);
+            vi.spyOn(chipEl, 'offsetWidth', 'get').mockReturnValue(40);
+            vi.spyOn(chipEl, 'offsetHeight', 'get').mockReturnValue(30);
 
             const drops: TabDropIndexEvent[] = [];
             tabs.onDrop((e) => drops.push(e));
@@ -614,7 +615,7 @@ describe('tabs', () => {
             tabs.openPanel(createMockPanel('panel-a'), 1);
             tabs.openPanel(createMockPanel('panel-b'), 2);
 
-            const noopEvent = () => ({ dispose: jest.fn() });
+            const noopEvent = () => ({ dispose: vi.fn() });
             const groupY = {
                 id: 'group-y',
                 panelIds: ['panel-a', 'panel-b'],
@@ -642,8 +643,8 @@ describe('tabs', () => {
             const chipEl = (tabs as any)._tabGroupManager._chipRenderers.get(
                 'group-y'
             ).chip.element as HTMLElement;
-            jest.spyOn(chipEl, 'offsetWidth', 'get').mockReturnValue(40);
-            jest.spyOn(chipEl, 'offsetHeight', 'get').mockReturnValue(30);
+            vi.spyOn(chipEl, 'offsetWidth', 'get').mockReturnValue(40);
+            vi.spyOn(chipEl, 'offsetHeight', 'get').mockReturnValue(30);
 
             const drops: TabDropIndexEvent[] = [];
             tabs.onDrop((e) => drops.push(e));
@@ -687,9 +688,9 @@ describe('tabs', () => {
                 fromPartial<DockviewGroupPanel>({}),
                 fromPartial<DockviewComponent>({
                     options: {},
-                    onDidOptionsChange: jest
+                    onDidOptionsChange: vi
                         .fn()
-                        .mockReturnValue({ dispose: jest.fn() }),
+                        .mockReturnValue({ dispose: vi.fn() }),
                 }),
                 {
                     showTabsOverflowControl: false,
@@ -707,18 +708,18 @@ describe('tabs', () => {
     describe('keyboard tab close', () => {
         function createClosablePanel(id: string): {
             panel: IDockviewPanel;
-            close: jest.Mock;
+            close: Mock;
         } {
-            const close = jest.fn();
+            const close = vi.fn();
             const panel = fromPartial<IDockviewPanel>({
                 id,
                 api: fromPartial({ close }),
                 view: fromPartial<IDockviewPanelModel>({
                     tab: {
                         element: document.createElement('div'),
-                        init: jest.fn(),
-                        update: jest.fn(),
-                        dispose: jest.fn(),
+                        init: vi.fn(),
+                        update: vi.fn(),
+                        dispose: vi.fn(),
                     },
                 }),
             });

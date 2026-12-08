@@ -2,14 +2,14 @@ import { addGhostImage } from '../../dnd/ghost';
 
 describe('ghost', () => {
     beforeEach(() => {
-        jest.useFakeTimers();
-        jest.clearAllTimers();
+        vi.useFakeTimers();
+        vi.clearAllTimers();
     });
 
     test('that a custom class is added, the element is added to the document and all is removed afterwards', () => {
-        const dataTransferMock = jest.fn<Partial<DataTransfer>, []>(() => {
+        const dataTransferMock = vi.fn(function () {
             return {
-                setDragImage: jest.fn(),
+                setDragImage: vi.fn(),
             };
         });
 
@@ -23,7 +23,7 @@ describe('ghost', () => {
         expect(dataTransfer.setDragImage).toHaveBeenCalledTimes(1);
         expect(dataTransfer.setDragImage).toHaveBeenCalledWith(element, 0, 0);
 
-        jest.runAllTimers();
+        vi.runAllTimers();
 
         expect(element.className).toBe('');
         expect(element.parentElement).toBeNull();

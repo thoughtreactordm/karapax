@@ -33,7 +33,7 @@ describe('Resizable', () => {
             }
         };
 
-        jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
             rAFCallbacks.push(cb);
             return rAFCallbacks.length;
         });
@@ -41,7 +41,7 @@ describe('Resizable', () => {
 
     afterEach(() => {
         window.ResizeObserver = originalResizeObserver;
-        jest.restoreAllMocks();
+        vi.restoreAllMocks();
     });
 
     function fireResize(width: number, height: number): void {

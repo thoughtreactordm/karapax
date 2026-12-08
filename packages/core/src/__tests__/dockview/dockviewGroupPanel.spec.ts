@@ -12,11 +12,11 @@ import { ContentContainer } from '../../dockview/components/panel/content';
 describe('dockviewGroupPanel', () => {
     test('default minimum/maximium width/height', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidActivePanelChange: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            onDidActivePanelChange: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             options: {},
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
         const options = fromPartial<GroupOptions>({});
         const cut = new DockviewGroupPanel(accessor, 'test_id', options);
@@ -29,18 +29,18 @@ describe('dockviewGroupPanel', () => {
 
     test('that onDidActivePanelChange is configured at inline', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidActivePanelChange: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            onDidActivePanelChange: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             options: {},
             api: {},
             renderer: 'always',
             overlayRenderContainer: {
-                attach: jest.fn(),
-                detatch: jest.fn(),
+                attach: vi.fn(),
+                detatch: vi.fn(),
             },
-            doSetGroupActive: jest.fn(),
-            onDidOptionsChange: jest.fn(),
+            doSetGroupActive: vi.fn(),
+            onDidOptionsChange: vi.fn(),
         });
         const options = fromPartial<GroupOptions>({});
 
@@ -54,18 +54,18 @@ describe('dockviewGroupPanel', () => {
 
         cut.model.openPanel(
             fromPartial<IDockviewPanel>({
-                updateParentGroup: jest.fn(),
+                updateParentGroup: vi.fn(),
                 view: {
                     tab: { element: document.createElement('div') },
                     content: new ContentContainer(accessor, cut.model),
                 },
                 api: {
                     renderer: 'onlyWhenVisible',
-                    onDidTitleChange: jest.fn(),
-                    onDidParametersChange: jest.fn(),
+                    onDidTitleChange: vi.fn(),
+                    onDidParametersChange: vi.fn(),
                 },
-                layout: jest.fn(),
-                runEvents: jest.fn(),
+                layout: vi.fn(),
+                runEvents: vi.fn(),
             })
         );
 
@@ -74,16 +74,16 @@ describe('dockviewGroupPanel', () => {
 
     test('group constraints', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidActivePanelChange: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
-            doSetGroupActive: jest.fn(),
+            onDidActivePanelChange: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
+            doSetGroupActive: vi.fn(),
             overlayRenderContainer: fromPartial<OverlayRenderContainer>({
-                attach: jest.fn(),
-                detatch: jest.fn(),
+                attach: vi.fn(),
+                detatch: vi.fn(),
             }),
             options: {},
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
         const options = fromPartial<GroupOptions>({});
         const cut = new DockviewGroupPanel(accessor, 'test_id', options);

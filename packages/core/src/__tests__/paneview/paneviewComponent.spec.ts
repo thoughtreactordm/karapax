@@ -361,8 +361,8 @@ describe('paneviewComponent', () => {
         const panel1 = paneview.getPanel('panel1')!;
         const panel2 = paneview.getPanel('panel2')!;
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         paneview.dispose();
 
@@ -398,8 +398,8 @@ describe('paneviewComponent', () => {
         const panel1 = paneview.getPanel('panel1')!;
         const panel2 = paneview.getPanel('panel2')!;
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         paneview.removePanel(panel2);
 
@@ -435,8 +435,8 @@ describe('paneviewComponent', () => {
         const panel1 = paneview.getPanel('panel1')!;
         const panel2 = paneview.getPanel('panel2')!;
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         paneview.fromJSON({ views: [], size: 0 });
 

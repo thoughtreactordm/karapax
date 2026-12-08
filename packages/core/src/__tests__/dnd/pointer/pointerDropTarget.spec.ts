@@ -24,9 +24,9 @@ describe('PointerDropTarget', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        jest.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
-        jest.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
-        jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
+        vi.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
+        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 100,
@@ -60,9 +60,9 @@ describe('PointerDropTarget', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        jest.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
-        jest.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
-        jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
+        vi.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
+        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 100,
@@ -93,9 +93,9 @@ describe('PointerDropTarget', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        jest.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
-        jest.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
-        jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
+        vi.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
+        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 100,
@@ -130,9 +130,9 @@ describe('PointerDropTarget', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        jest.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
-        jest.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
-        jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
+        vi.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
+        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 100,
@@ -149,7 +149,7 @@ describe('PointerDropTarget', () => {
             canDisplayOverlay: () => true,
         });
 
-        const onDrop = jest.fn();
+        const onDrop = vi.fn();
         target.onDrop(onDrop);
 
         // Right-side drag-over.
@@ -174,9 +174,9 @@ describe('PointerDropTarget', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        jest.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
-        jest.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
-        jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(element, 'offsetWidth', 'get').mockReturnValue(100);
+        vi.spyOn(element, 'offsetHeight', 'get').mockReturnValue(40);
+        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 100,

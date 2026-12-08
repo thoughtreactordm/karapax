@@ -209,7 +209,7 @@ describe('TabGroupChip', () => {
 
     test('fires onContextMenu event on right-click', () => {
         const chip = new TabGroupChip(createPalette());
-        const handler = jest.fn();
+        const handler = vi.fn();
         chip.onContextMenu(handler);
 
         fireEvent.contextMenu(chip.element);

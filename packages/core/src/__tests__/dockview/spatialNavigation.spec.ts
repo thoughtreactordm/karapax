@@ -39,7 +39,7 @@ describe('spatial group navigation', () => {
         group: DockviewGroupPanel,
         box: { left: number; top: number; width: number; height: number }
     ) {
-        jest.spyOn(group.element, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(group.element, 'getBoundingClientRect').mockImplementation(
             () => mockGetBoundingClientRect(box)
         );
     }
@@ -115,7 +115,7 @@ describe('spatial group navigation', () => {
     test('group.api.boundingBox is relative to the dock root', () => {
         const p1 = dockview.addPanel({ id: 'p1', component: 'default' });
 
-        jest.spyOn(
+        vi.spyOn(
             dockview.element,
             'getBoundingClientRect'
         ).mockImplementation(() =>

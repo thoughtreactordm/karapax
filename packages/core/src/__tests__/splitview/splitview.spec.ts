@@ -85,7 +85,7 @@ describe('splitview', () => {
         container = document.createElement('div');
         container.className = 'container';
 
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     test('vertical splitview', () => {
@@ -612,8 +612,8 @@ describe('splitview', () => {
         splitview.addView(view1);
         splitview.addView(view2);
 
-        const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
-        const removeEventListenerSpy = jest.spyOn(
+        const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
+        const removeEventListenerSpy = vi.spyOn(
             document,
             'removeEventListener'
         );
@@ -733,8 +733,8 @@ describe('splitview', () => {
     });
 
     test('should restore iframe pointer events on contextmenu during sash drag', () => {
-        const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
-        const removeEventListenerSpy = jest.spyOn(
+        const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
+        const removeEventListenerSpy = vi.spyOn(
             document,
             'removeEventListener'
         );

@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import { DockviewGroupPanelApiImpl } from '../../api/dockviewGroupPanelApi';
 import { DockviewComponent } from '../../dockview/dockviewComponent';
 import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
@@ -7,8 +8,8 @@ describe('DockviewGroupPanelApiImpl', () => {
     describe('collapse / expand / isCollapsed', () => {
         function makeAccessor() {
             return fromPartial<DockviewComponent>({
-                setEdgeGroupCollapsed: jest.fn(),
-                isEdgeGroupCollapsed: jest.fn().mockReturnValue(false),
+                setEdgeGroupCollapsed: vi.fn(),
+                isEdgeGroupCollapsed: vi.fn().mockReturnValue(false),
             });
         }
 
@@ -50,7 +51,7 @@ describe('DockviewGroupPanelApiImpl', () => {
 
         test('isCollapsed() delegates to accessor.isEdgeGroupCollapsed and returns its value', () => {
             const accessor = makeAccessor();
-            (accessor.isEdgeGroupCollapsed as jest.Mock).mockReturnValue(true);
+            (accessor.isEdgeGroupCollapsed as Mock).mockReturnValue(true);
             const cut = new DockviewGroupPanelApiImpl(
                 'test-id',
                 accessor as unknown as DockviewComponent
@@ -64,7 +65,7 @@ describe('DockviewGroupPanelApiImpl', () => {
 
         test('isCollapsed() returns false when accessor returns false', () => {
             const accessor = makeAccessor();
-            (accessor.isEdgeGroupCollapsed as jest.Mock).mockReturnValue(false);
+            (accessor.isEdgeGroupCollapsed as Mock).mockReturnValue(false);
             const cut = new DockviewGroupPanelApiImpl(
                 'test-id',
                 accessor as unknown as DockviewComponent
@@ -114,8 +115,8 @@ describe('DockviewGroupPanelApiImpl', () => {
     describe('onDidCollapsedChange', () => {
         function makeAccessor() {
             return fromPartial<DockviewComponent>({
-                setEdgeGroupCollapsed: jest.fn(),
-                isEdgeGroupCollapsed: jest.fn().mockReturnValue(false),
+                setEdgeGroupCollapsed: vi.fn(),
+                isEdgeGroupCollapsed: vi.fn().mockReturnValue(false),
             });
         }
 

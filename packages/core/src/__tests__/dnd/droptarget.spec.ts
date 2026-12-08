@@ -16,10 +16,10 @@ describe('droptarget', () => {
     beforeEach(() => {
         element = document.createElement('div');
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 200);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 200);
     });
 
     test('that dragover events are marked', () => {
@@ -127,8 +127,8 @@ describe('droptarget', () => {
             '.dv-drop-target-dropzone'
         ) as HTMLElement;
 
-        jest.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
-        jest.spyOn(target, 'clientWidth', 'get').mockImplementation(() => 200);
+        vi.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
+        vi.spyOn(target, 'clientWidth', 'get').mockImplementation(() => 200);
 
         fireEvent(
             target,
@@ -163,8 +163,8 @@ describe('droptarget', () => {
             '.dv-drop-target-dropzone'
         ) as HTMLElement;
 
-        jest.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
-        jest.spyOn(target, 'clientWidth', 'get').mockImplementation(() => 200);
+        vi.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
+        vi.spyOn(target, 'clientWidth', 'get').mockImplementation(() => 200);
 
         fireEvent(
             target,
@@ -351,8 +351,8 @@ describe('droptarget', () => {
         test('element narrower than default threshold renders 4px line strip without smallWidthBoundary', () => {
             // 80px < SMALL_WIDTH_BOUNDARY (100) → isSmallX = true → 4px strip at edge
             const smallEl = document.createElement('div');
-            jest.spyOn(smallEl, 'offsetHeight', 'get').mockReturnValue(30);
-            jest.spyOn(smallEl, 'offsetWidth', 'get').mockReturnValue(80);
+            vi.spyOn(smallEl, 'offsetHeight', 'get').mockReturnValue(30);
+            vi.spyOn(smallEl, 'offsetWidth', 'get').mockReturnValue(80);
 
             const dt = new Droptarget(smallEl, {
                 canDisplayOverlay: () => true,
@@ -388,8 +388,8 @@ describe('droptarget', () => {
         test('smallWidthBoundary: 0 renders half-width overlay regardless of element width', () => {
             // Same 80px element, but smallWidthBoundary: 0 → isSmallX = false → half-width overlay
             const smallEl = document.createElement('div');
-            jest.spyOn(smallEl, 'offsetHeight', 'get').mockReturnValue(30);
-            jest.spyOn(smallEl, 'offsetWidth', 'get').mockReturnValue(80);
+            vi.spyOn(smallEl, 'offsetHeight', 'get').mockReturnValue(30);
+            vi.spyOn(smallEl, 'offsetWidth', 'get').mockReturnValue(80);
 
             const dt = new Droptarget(smallEl, {
                 canDisplayOverlay: () => true,

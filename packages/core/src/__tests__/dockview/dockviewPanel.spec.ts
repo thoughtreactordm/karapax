@@ -11,16 +11,16 @@ describe('dockviewPanel', () => {
         const accessor = fromPartial<DockviewComponent>({});
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest.fn(),
-                onDidLocationChange: jest.fn(),
-                onDidActiveChange: jest.fn(),
+                onDidVisibilityChange: vi.fn(),
+                onDidLocationChange: vi.fn(),
+                onDidActiveChange: vi.fn(),
             },
         });
         const model = fromPartial<IDockviewPanelModel>({
-            update: jest.fn(),
-            init: jest.fn(),
-            dispose: jest.fn(),
-            setTitle: jest.fn(),
+            update: vi.fn(),
+            init: vi.fn(),
+            dispose: vi.fn(),
+            setTitle: vi.fn(),
         });
 
         const cut = new DockviewPanel(
@@ -60,15 +60,15 @@ describe('dockviewPanel', () => {
         const accessor = fromPartial<DockviewComponent>({});
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest.fn(),
-                onDidLocationChange: jest.fn(),
-                onDidActiveChange: jest.fn(),
+                onDidVisibilityChange: vi.fn(),
+                onDidLocationChange: vi.fn(),
+                onDidActiveChange: vi.fn(),
             },
         });
         const model = fromPartial<IDockviewPanelModel>({
-            update: jest.fn(),
-            init: jest.fn(),
-            setTitle: jest.fn(),
+            update: vi.fn(),
+            init: vi.fn(),
+            setTitle: vi.fn(),
         });
 
         const cut = new DockviewPanel(
@@ -99,22 +99,22 @@ describe('dockviewPanel', () => {
         const accessor = fromPartial<DockviewComponent>({});
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest
+                onDidVisibilityChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
-                onDidLocationChange: jest
+                    .mockReturnValue({ dispose: vi.fn() }),
+                onDidLocationChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
-                onDidActiveChange: jest
+                    .mockReturnValue({ dispose: vi.fn() }),
+                onDidActiveChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
             },
         });
         const model = fromPartial<IDockviewPanelModel>({
-            update: jest.fn(),
-            init: jest.fn(),
-            dispose: jest.fn(),
-            setTitle: jest.fn(),
+            update: vi.fn(),
+            init: vi.fn(),
+            dispose: vi.fn(),
+            setTitle: vi.fn(),
         });
 
         const cut = new DockviewPanel(
@@ -142,16 +142,16 @@ describe('dockviewPanel', () => {
         const accessor = fromPartial<DockviewComponent>({});
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest.fn(),
-                onDidLocationChange: jest.fn(),
-                onDidActiveChange: jest.fn(),
+                onDidVisibilityChange: vi.fn(),
+                onDidLocationChange: vi.fn(),
+                onDidActiveChange: vi.fn(),
             },
         });
         const model = fromPartial<IDockviewPanelModel>({
-            update: jest.fn(),
-            init: jest.fn(),
-            dispose: jest.fn(),
-            setTitle: jest.fn(),
+            update: vi.fn(),
+            init: vi.fn(),
+            dispose: vi.fn(),
+            setTitle: vi.fn(),
         });
 
         const cut = new DockviewPanel(
@@ -179,17 +179,17 @@ describe('dockviewPanel', () => {
         const accessor = fromPartial<DockviewComponent>({});
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest.fn(),
-                onDidLocationChange: jest.fn(),
-                onDidActiveChange: jest.fn(),
-                setSize: jest.fn(),
+                onDidVisibilityChange: vi.fn(),
+                onDidLocationChange: vi.fn(),
+                onDidActiveChange: vi.fn(),
+                setSize: vi.fn(),
             },
         });
         const model = fromPartial<IDockviewPanelModel>({
-            update: jest.fn(),
-            init: jest.fn(),
-            dispose: jest.fn(),
-            setTitle: jest.fn(),
+            update: vi.fn(),
+            init: vi.fn(),
+            dispose: vi.fn(),
+            setTitle: vi.fn(),
         });
 
         const cut = new DockviewPanel(
@@ -219,16 +219,16 @@ describe('dockviewPanel', () => {
         const accessor = fromPartial<DockviewComponent>({});
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest.fn(),
-                onDidLocationChange: jest.fn(),
-                onDidActiveChange: jest.fn(),
+                onDidVisibilityChange: vi.fn(),
+                onDidLocationChange: vi.fn(),
+                onDidActiveChange: vi.fn(),
             },
         });
         const model = fromPartial<IDockviewPanelModel>({
-            update: jest.fn(),
-            init: jest.fn(),
-            dispose: jest.fn(),
-            setTitle: jest.fn(),
+            update: vi.fn(),
+            init: vi.fn(),
+            dispose: vi.fn(),
+            setTitle: vi.fn(),
         });
 
         const cut = new DockviewPanel(

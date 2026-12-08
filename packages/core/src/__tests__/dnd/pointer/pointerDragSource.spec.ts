@@ -7,7 +7,7 @@ describe('PointerDragSource', () => {
     afterEach(() => {
         // Defensive: ensure no drag leaks across tests via the singleton.
         PointerDragController.getInstance().cancel();
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     function pointerEventInit(
@@ -25,14 +25,14 @@ describe('PointerDragSource', () => {
     }
 
     test('a touch pointerdown promoted to drag after the long-press initiation', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = jest.fn<IDisposable, []>(() => ({
-            dispose: jest.fn(),
+        const getData = vi.fn<IDisposable, []>(() => ({
+            dispose: vi.fn(),
         }));
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
 
         const source = new PointerDragSource(element, {
             getData,
@@ -41,7 +41,7 @@ describe('PointerDragSource', () => {
 
         fireEvent.pointerDown(element, pointerEventInit());
         // Hold past the 250ms initiation delay so the drag is armed.
-        jest.advanceTimersByTime(300);
+        vi.advanceTimersByTime(300);
         // Movement past the threshold (5px) now starts the drag.
         fireEvent.pointerMove(window, pointerEventInit({ clientX: 10 }));
         expect(onDragStart).toHaveBeenCalledTimes(1);
@@ -51,13 +51,13 @@ describe('PointerDragSource', () => {
     });
 
     test('a pre-arm flick past pressTolerance begins the drag (any direction)', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
         const source = new PointerDragSource(element, {
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
             onDragStart,
         });
 
@@ -71,13 +71,13 @@ describe('PointerDragSource', () => {
     });
 
     test('a pre-arm flick downward also begins the drag (no axis bias)', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
         const source = new PointerDragSource(element, {
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
             onDragStart,
         });
 
@@ -89,13 +89,13 @@ describe('PointerDragSource', () => {
     });
 
     test('jitter under pressTolerance during the initiation delay does not arm the drag', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
         const source = new PointerDragSource(element, {
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
             onDragStart,
         });
 
@@ -105,7 +105,7 @@ describe('PointerDragSource', () => {
         expect(onDragStart).not.toHaveBeenCalled();
         // After the initiation delay fires, subsequent motion past
         // `threshold` (5px) starts the drag.
-        jest.advanceTimersByTime(300);
+        vi.advanceTimersByTime(300);
         fireEvent.pointerMove(window, pointerEventInit({ clientX: 10 }));
         expect(onDragStart).toHaveBeenCalledTimes(1);
 
@@ -113,14 +113,14 @@ describe('PointerDragSource', () => {
     });
 
     test('cancelPending() dismisses an in-flight press (used by long-press context menu)', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = jest.fn<IDisposable, []>(() => ({
-            dispose: jest.fn(),
+        const getData = vi.fn<IDisposable, []>(() => ({
+            dispose: vi.fn(),
         }));
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
 
         const source = new PointerDragSource(element, {
             getData,
@@ -128,7 +128,7 @@ describe('PointerDragSource', () => {
         });
 
         fireEvent.pointerDown(element, pointerEventInit());
-        jest.advanceTimersByTime(300);
+        vi.advanceTimersByTime(300);
         source.cancelPending();
         // After cancellation, even a qualifying move must not start a drag.
         fireEvent.pointerMove(window, pointerEventInit({ clientX: 50 }));
@@ -142,10 +142,10 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = jest.fn<IDisposable, []>(() => ({
-            dispose: jest.fn(),
+        const getData = vi.fn<IDisposable, []>(() => ({
+            dispose: vi.fn(),
         }));
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
 
         const source = new PointerDragSource(element, {
             getData,
@@ -171,9 +171,9 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
         const source = new PointerDragSource(element, {
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
             onDragStart,
             touchOnly: false,
         });
@@ -197,8 +197,8 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = jest.fn<IDisposable, []>(() => ({
-            dispose: jest.fn(),
+        const getData = vi.fn<IDisposable, []>(() => ({
+            dispose: vi.fn(),
         }));
         const source = new PointerDragSource(element, { getData });
 
@@ -217,8 +217,8 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = jest.fn<IDisposable, []>(() => ({
-            dispose: jest.fn(),
+        const getData = vi.fn<IDisposable, []>(() => ({
+            dispose: vi.fn(),
         }));
         const source = new PointerDragSource(element, { getData });
         source.setDisabled(true);
@@ -235,10 +235,10 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = jest.fn<IDisposable, []>(() => ({
-            dispose: jest.fn(),
+        const getData = vi.fn<IDisposable, []>(() => ({
+            dispose: vi.fn(),
         }));
-        const isCancelled = jest.fn(() => true);
+        const isCancelled = vi.fn(() => true);
         const source = new PointerDragSource(element, { getData, isCancelled });
 
         fireEvent.pointerDown(element, pointerEventInit());

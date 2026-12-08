@@ -216,7 +216,7 @@ describe('dom', () => {
                 makeStyleSheet(['.after { color: green; }']),
             ]);
 
-            const warn = jest
+            const warn = vi
                 .spyOn(console, 'warn')
                 .mockImplementation(() => {});
 
@@ -241,7 +241,7 @@ describe('dom', () => {
                 makeStyleSheet(['.x { color: red; }']),
             ]);
 
-            const nonceFn = jest.fn(
+            const nonceFn = vi.fn(
                 (doc: Document) =>
                     doc
                         .querySelector<HTMLMetaElement>(

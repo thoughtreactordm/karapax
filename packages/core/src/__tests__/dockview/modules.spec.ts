@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import {
     DockviewModule,
     ModuleRegistry,
@@ -104,11 +105,11 @@ describe('ModuleRegistry', () => {
 });
 
 describe('assertModule', () => {
-    let consoleError: jest.SpyInstance;
+    let consoleError: MockInstance;
 
     beforeEach(() => {
         _resetMissingModuleWarnings();
-        consoleError = jest
+        consoleError = vi
             .spyOn(console, 'error')
             .mockImplementation(() => undefined);
     });

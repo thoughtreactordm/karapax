@@ -3,7 +3,7 @@ import { LongPressDetector } from '../../../dnd/pointer/longPress';
 
 describe('LongPressDetector', () => {
     afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     function pointerInit(
@@ -21,20 +21,20 @@ describe('LongPressDetector', () => {
     }
 
     test('fires after the configured delay when the press is held still', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onLongPress = jest.fn();
+        const onLongPress = vi.fn();
         const cut = new LongPressDetector(element, {
             onLongPress,
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit());
-        jest.advanceTimersByTime(499);
+        vi.advanceTimersByTime(499);
         expect(onLongPress).not.toHaveBeenCalled();
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(onLongPress).toHaveBeenCalledTimes(1);
 
         cut.dispose();
@@ -42,11 +42,11 @@ describe('LongPressDetector', () => {
     });
 
     test('cancels when the pointer moves beyond tolerance', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onLongPress = jest.fn();
+        const onLongPress = vi.fn();
         const cut = new LongPressDetector(element, {
             onLongPress,
             delay: 500,
@@ -56,10 +56,10 @@ describe('LongPressDetector', () => {
         fireEvent.pointerDown(element, pointerInit());
         // Within tolerance — must not cancel.
         fireEvent.pointerMove(window, pointerInit({ clientX: 5 }));
-        jest.advanceTimersByTime(250);
+        vi.advanceTimersByTime(250);
         // Beyond tolerance — must cancel.
         fireEvent.pointerMove(window, pointerInit({ clientX: 20 }));
-        jest.advanceTimersByTime(500);
+        vi.advanceTimersByTime(500);
 
         expect(onLongPress).not.toHaveBeenCalled();
 
@@ -68,20 +68,20 @@ describe('LongPressDetector', () => {
     });
 
     test('cancels when the pointer is released before the delay elapses', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onLongPress = jest.fn();
+        const onLongPress = vi.fn();
         const cut = new LongPressDetector(element, {
             onLongPress,
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit());
-        jest.advanceTimersByTime(200);
+        vi.advanceTimersByTime(200);
         fireEvent.pointerUp(window, pointerInit());
-        jest.advanceTimersByTime(500);
+        vi.advanceTimersByTime(500);
 
         expect(onLongPress).not.toHaveBeenCalled();
 
@@ -90,18 +90,18 @@ describe('LongPressDetector', () => {
     });
 
     test('ignores mouse pointers by default (touchOnly)', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onLongPress = jest.fn();
+        const onLongPress = vi.fn();
         const cut = new LongPressDetector(element, {
             onLongPress,
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit({ pointerType: 'mouse' }));
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
 
         expect(onLongPress).not.toHaveBeenCalled();
 
@@ -110,11 +110,11 @@ describe('LongPressDetector', () => {
     });
 
     test('touchOnly: false also fires for mouse', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onLongPress = jest.fn();
+        const onLongPress = vi.fn();
         const cut = new LongPressDetector(element, {
             onLongPress,
             delay: 100,
@@ -122,7 +122,7 @@ describe('LongPressDetector', () => {
         });
 
         fireEvent.pointerDown(element, pointerInit({ pointerType: 'mouse' }));
-        jest.advanceTimersByTime(100);
+        vi.advanceTimersByTime(100);
 
         expect(onLongPress).toHaveBeenCalledTimes(1);
 
@@ -131,17 +131,17 @@ describe('LongPressDetector', () => {
     });
 
     test('suppresses the browser-synthesised contextmenu that follows long-press', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
         const cut = new LongPressDetector(element, {
-            onLongPress: jest.fn(),
+            onLongPress: vi.fn(),
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit());
-        jest.advanceTimersByTime(500);
+        vi.advanceTimersByTime(500);
 
         // Chrome's touch-emulator fires `contextmenu` immediately after the
         // long-press window. The guard must call preventDefault on it.
@@ -157,20 +157,20 @@ describe('LongPressDetector', () => {
     });
 
     test('suppresses the synthesised click on the source after long-press', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const onClick = jest.fn();
+        const onClick = vi.fn();
         element.addEventListener('click', onClick);
 
         const cut = new LongPressDetector(element, {
-            onLongPress: jest.fn(),
+            onLongPress: vi.fn(),
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit());
-        jest.advanceTimersByTime(500);
+        vi.advanceTimersByTime(500);
 
         // Touchend → click on the source. Must be suppressed so primary-
         // action click handlers (e.g. chip collapse-toggle, tab activate)
@@ -188,22 +188,22 @@ describe('LongPressDetector', () => {
     });
 
     test('click guard does not suppress clicks on unrelated elements', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         const other = document.createElement('div');
         document.body.appendChild(element);
         document.body.appendChild(other);
 
-        const onOtherClick = jest.fn();
+        const onOtherClick = vi.fn();
         other.addEventListener('click', onOtherClick);
 
         const cut = new LongPressDetector(element, {
-            onLongPress: jest.fn(),
+            onLongPress: vi.fn(),
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit());
-        jest.advanceTimersByTime(500);
+        vi.advanceTimersByTime(500);
 
         // A click on a context menu item (separate subtree) must reach
         // its listener.
@@ -220,17 +220,17 @@ describe('LongPressDetector', () => {
     });
 
     test('contextmenu guard self-disposes after the first event', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const element = document.createElement('div');
         document.body.appendChild(element);
 
         const cut = new LongPressDetector(element, {
-            onLongPress: jest.fn(),
+            onLongPress: vi.fn(),
             delay: 500,
         });
 
         fireEvent.pointerDown(element, pointerInit());
-        jest.advanceTimersByTime(500);
+        vi.advanceTimersByTime(500);
 
         const first = new MouseEvent('contextmenu', {
             bubbles: true,

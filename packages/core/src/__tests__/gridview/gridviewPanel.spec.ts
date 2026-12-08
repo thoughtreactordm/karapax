@@ -3,12 +3,12 @@ import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
 
 describe('gridviewPanel', () => {
     test('get panel', () => {
-        const accessorMock = jest.fn<DockviewComponent, []>(() => {
+        const accessorMock = vi.fn(function () {
             return {
-                onDidAddPanel: jest.fn(),
-                onDidRemovePanel: jest.fn(),
+                onDidAddPanel: vi.fn(),
+                onDidRemovePanel: vi.fn(),
                 options: {},
-                onDidOptionsChange: jest.fn(),
+                onDidOptionsChange: vi.fn(),
             } as any;
         });
 

@@ -21,7 +21,7 @@ describe('PointerDropTarget — anchor / override target path', () => {
 
         // Pretend the anchor container occupies the whole page so the
         // outline-element-relative box math is well-defined.
-        jest.spyOn(root, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 1000,
@@ -33,14 +33,14 @@ describe('PointerDropTarget — anchor / override target path', () => {
             toJSON: () => ({}),
         });
 
-        const clear = jest.fn();
+        const clear = vi.fn();
         const targetModel: DropTargetTargetModel = {
-            getElements: jest.fn(() => ({
+            getElements: vi.fn(() => ({
                 root,
                 overlay,
                 changed: false,
             })),
-            exists: jest.fn(() => true),
+            exists: vi.fn(() => true),
             clear,
         };
         return { root, overlay, targetModel, clear };
@@ -49,9 +49,9 @@ describe('PointerDropTarget — anchor / override target path', () => {
     test('drag-over via the anchor path positions the EXTERNAL overlay, never appends to the drop element', () => {
         const dropEl = document.createElement('div');
         document.body.appendChild(dropEl);
-        jest.spyOn(dropEl, 'offsetWidth', 'get').mockReturnValue(200);
-        jest.spyOn(dropEl, 'offsetHeight', 'get').mockReturnValue(100);
-        jest.spyOn(dropEl, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(dropEl, 'offsetWidth', 'get').mockReturnValue(200);
+        vi.spyOn(dropEl, 'offsetHeight', 'get').mockReturnValue(100);
+        vi.spyOn(dropEl, 'getBoundingClientRect').mockReturnValue({
             top: 100,
             left: 100,
             right: 300,
@@ -100,9 +100,9 @@ describe('PointerDropTarget — anchor / override target path', () => {
     test('pointerup over a target with an anchor calls clear() and fires onDrop with the latched position', () => {
         const dropEl = document.createElement('div');
         document.body.appendChild(dropEl);
-        jest.spyOn(dropEl, 'offsetWidth', 'get').mockReturnValue(200);
-        jest.spyOn(dropEl, 'offsetHeight', 'get').mockReturnValue(100);
-        jest.spyOn(dropEl, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(dropEl, 'offsetWidth', 'get').mockReturnValue(200);
+        vi.spyOn(dropEl, 'offsetHeight', 'get').mockReturnValue(100);
+        vi.spyOn(dropEl, 'getBoundingClientRect').mockReturnValue({
             top: 0,
             left: 0,
             right: 200,
@@ -122,7 +122,7 @@ describe('PointerDropTarget — anchor / override target path', () => {
             getOverrideTarget: () => targetModel,
         });
 
-        const onDrop = jest.fn();
+        const onDrop = vi.fn();
         target.onDrop(onDrop);
 
         const dragEvent = {

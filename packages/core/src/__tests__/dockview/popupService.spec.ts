@@ -77,7 +77,7 @@ describe('PopupService', () => {
     });
 
     test('pointerdown outside the popup closes it (after grace window)', () => {
-        const nowSpy = jest.spyOn(Date, 'now');
+        const nowSpy = vi.spyOn(Date, 'now');
         nowSpy.mockReturnValue(0);
 
         const { service, root } = makeService();

@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import { DockviewComponent } from '../../dockview/dockviewComponent';
 import {
     GroupviewPanelState,
@@ -251,14 +252,14 @@ describe('dockviewGroupPanelModel', () => {
     let dockview: DockviewComponent;
     let options: GroupOptions;
 
-    let removePanelMock: jest.Mock;
-    let removeGroupMock: jest.Mock;
+    let removePanelMock: Mock;
+    let removeGroupMock: Mock;
 
     let panelApi: DockviewPanelApi;
 
     beforeEach(() => {
-        removePanelMock = jest.fn();
-        removeGroupMock = jest.fn();
+        removePanelMock = vi.fn();
+        removeGroupMock = vi.fn();
 
         options = {};
 
@@ -271,17 +272,17 @@ describe('dockviewGroupPanelModel', () => {
         dockview = fromPartial<DockviewComponent>({
             options: {},
             createWatermarkComponent: () => new Watermark(),
-            doSetGroupActive: jest.fn(),
+            doSetGroupActive: vi.fn(),
             id: 'dockview-1',
             removePanel: removePanelMock,
             removeGroup: removeGroupMock,
-            onDidAddPanel: () => ({ dispose: jest.fn() }),
-            onDidRemovePanel: () => ({ dispose: jest.fn() }),
+            onDidAddPanel: () => ({ dispose: vi.fn() }),
+            onDidRemovePanel: () => ({ dispose: vi.fn() }),
             overlayRenderContainer: new OverlayRenderContainer(
                 document.createElement('div'),
                 fromPartial<DockviewComponent>({})
             ),
-            onDidOptionsChange: () => ({ dispose: jest.fn() }),
+            onDidOptionsChange: () => ({ dispose: vi.fn() }),
         });
 
         groupview = new DockviewGroupPanel(dockview, 'groupview-1', options);
@@ -852,24 +853,24 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
-            onDidOptionsChange: jest.fn(),
+            getPanel: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupPanelMock = vi.fn(
+            function () {
                 return {
                     id: 'testgroupid',
                     model: groupView,
@@ -896,10 +897,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0)! as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         fireEvent.dragEnter(element);
         fireEvent.dragOver(element);
@@ -915,24 +916,24 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
-            onDidOptionsChange: jest.fn(),
+            getPanel: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupPanelMock = vi.fn(
+            function () {
                 return {
                     id: 'testgroupid',
                     model: groupView,
@@ -957,10 +958,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0)! as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         function run(value: number) {
             fireEvent.dragEnter(element);
@@ -1007,22 +1008,22 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            doSetGroupActive: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            getPanel: vi.fn(),
+            doSetGroupActive: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             overlayRenderContainer: new OverlayRenderContainer(
                 document.createElement('div'),
                 fromPartial<DockviewComponent>({})
             ),
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
         const groupView = fromPartial<DockviewGroupPanelModel>({
-            canDisplayOverlay: jest.fn(),
+            canDisplayOverlay: vi.fn(),
         });
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -1050,10 +1051,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0)! as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         LocalSelectionTransfer.getInstance().setData(
             [new PanelTransfer('testcomponentid', 'groupviewid', 'panel1')],
@@ -1074,28 +1075,28 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            doSetGroupActive: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            getPanel: vi.fn(),
+            doSetGroupActive: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             overlayRenderContainer: new OverlayRenderContainer(
                 document.createElement('div'),
                 fromPartial<DockviewComponent>({})
             ),
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -1124,10 +1125,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0) as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         LocalSelectionTransfer.getInstance().setData(
             [new PanelTransfer('testcomponentid', 'groupviewid', 'panel1')],
@@ -1152,28 +1153,28 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            doSetGroupActive: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            getPanel: vi.fn(),
+            doSetGroupActive: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             overlayRenderContainer: new OverlayRenderContainer(
                 document.createElement('div'),
                 fromPartial<DockviewComponent>({})
             ),
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -1195,10 +1196,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0) as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         // Tab-group chip drag: panelId is null, tabGroupId identifies the
         // moving subset, groupId matches the group we are dropping on.
@@ -1233,8 +1234,8 @@ describe('dockviewGroupPanelModel', () => {
         ) as HTMLElement;
         expect(target).not.toBeNull();
 
-        jest.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
-        jest.spyOn(target, 'clientWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
+        vi.spyOn(target, 'clientWidth', 'get').mockImplementation(() => 100);
 
         // Re-fire with the dropzone target so the directional zone is
         // computed against the dropzone's geometry.
@@ -1258,28 +1259,28 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            doSetGroupActive: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            getPanel: vi.fn(),
+            doSetGroupActive: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             overlayRenderContainer: new OverlayRenderContainer(
                 document.createElement('div'),
                 fromPartial<DockviewComponent>({})
             ),
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -1301,10 +1302,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0) as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         // Full-group drag: panelId null AND tabGroupId undefined.
         LocalSelectionTransfer.getInstance().setData(
@@ -1327,10 +1328,10 @@ describe('dockviewGroupPanelModel', () => {
             '.dv-drop-target-dropzone'
         ) as HTMLElement;
         if (target) {
-            jest.spyOn(target, 'clientHeight', 'get').mockImplementation(
+            vi.spyOn(target, 'clientHeight', 'get').mockImplementation(
                 () => 100
             );
-            jest.spyOn(target, 'clientWidth', 'get').mockImplementation(
+            vi.spyOn(target, 'clientWidth', 'get').mockImplementation(
                 () => 100
             );
             fireEvent(
@@ -1349,28 +1350,28 @@ describe('dockviewGroupPanelModel', () => {
         const accessor = fromPartial<DockviewComponent>({
             id: 'testcomponentid',
             options: {},
-            getPanel: jest.fn(),
-            doSetGroupActive: jest.fn(),
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            getPanel: vi.fn(),
+            doSetGroupActive: vi.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             overlayRenderContainer: new OverlayRenderContainer(
                 document.createElement('div'),
                 fromPartial<DockviewComponent>({})
             ),
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -1399,10 +1400,10 @@ describe('dockviewGroupPanelModel', () => {
             .getElementsByClassName('dv-content-container')
             .item(0) as HTMLElement;
 
-        jest.spyOn(element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
+        vi.spyOn(element, 'offsetWidth', 'get').mockImplementation(() => 100);
 
         LocalSelectionTransfer.getInstance().setData(
             [new PanelTransfer('anothercomponentid', 'groupviewid', 'panel1')],
@@ -1420,17 +1421,17 @@ describe('dockviewGroupPanelModel', () => {
     });
 
     test('that the watermark is removed when dispose is called', () => {
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -1461,17 +1462,17 @@ describe('dockviewGroupPanelModel', () => {
     });
 
     test('that watermark is added', () => {
-        const groupviewMock = jest.fn<Partial<DockviewGroupPanelModel>, []>(
-            () => {
+        const groupviewMock = vi.fn(
+            function () {
                 return {
-                    canDisplayOverlay: jest.fn(),
+                    canDisplayOverlay: vi.fn(),
                 };
             }
         );
 
         const groupView = new groupviewMock() as DockviewGroupPanelModel;
 
-        const groupPanelMock = jest.fn<Partial<DockviewGroupPanel>, []>(() => {
+        const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
@@ -2054,21 +2055,21 @@ describe('dockviewGroupPanelModel', () => {
         // HTML5 path forbids — different layout outcomes between input
         // methods.
         function getContentTargets(group: DockviewGroupPanel): {
-            dropTarget: { setTargetZones: jest.Mock };
-            pointerDropTarget: { setTargetZones: jest.Mock };
+            dropTarget: { setTargetZones: Mock };
+            pointerDropTarget: { setTargetZones: Mock };
         } {
             const cc = (group.model as any).contentContainer;
             // Spy on the bound methods so we can observe each call without
             // breaking the underlying behaviour.
-            const dropSpy = jest.spyOn(cc.dropTarget, 'setTargetZones');
-            const pointerSpy = jest.spyOn(
+            const dropSpy = vi.spyOn(cc.dropTarget, 'setTargetZones');
+            const pointerSpy = vi.spyOn(
                 cc.pointerDropTarget,
                 'setTargetZones'
             );
             return {
-                dropTarget: { setTargetZones: dropSpy as any as jest.Mock },
+                dropTarget: { setTargetZones: dropSpy as any as Mock },
                 pointerDropTarget: {
-                    setTargetZones: pointerSpy as any as jest.Mock,
+                    setTargetZones: pointerSpy as any as Mock,
                 },
             };
         }

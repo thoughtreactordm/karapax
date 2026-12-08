@@ -72,7 +72,7 @@ describe('PopupService', () => {
             const anchor = root.querySelector(
                 '.dv-popover-anchor'
             ) as HTMLElement;
-            jest.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+            vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
                 left: 100,
                 top: 50,
                 right: 100,
@@ -129,7 +129,7 @@ describe('PopupService', () => {
             // Touch long-press callers fire pointerdown events tied to the
             // gesture that opened the popover. PopupService suppresses
             // outside-dismissal for a short grace window — advance past it.
-            const nowSpy = jest.spyOn(Date, 'now');
+            const nowSpy = vi.spyOn(Date, 'now');
             nowSpy.mockReturnValue(0);
 
             const el = document.createElement('div');
@@ -152,7 +152,7 @@ describe('PopupService', () => {
         });
 
         test('ignores outside pointerdown within the open grace window', () => {
-            const nowSpy = jest.spyOn(Date, 'now');
+            const nowSpy = vi.spyOn(Date, 'now');
             nowSpy.mockReturnValue(0);
 
             const el = document.createElement('div');
@@ -176,7 +176,7 @@ describe('PopupService', () => {
         });
 
         test('does not close when clicking inside the popover', () => {
-            const nowSpy = jest.spyOn(Date, 'now');
+            const nowSpy = vi.spyOn(Date, 'now');
             nowSpy.mockReturnValue(0);
 
             const el = document.createElement('div');
@@ -315,7 +315,7 @@ describe('PopupService', () => {
             const anchor = newRoot.querySelector(
                 '.dv-popover-anchor'
             ) as HTMLElement;
-            jest.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+            vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
                 left: 300,
                 top: 0,
                 right: 300,
@@ -376,7 +376,7 @@ describe('PopupService', () => {
             } as unknown as Window;
 
             const altService = new PopupService(altRoot, altWindow);
-            const nowSpy = jest.spyOn(Date, 'now');
+            const nowSpy = vi.spyOn(Date, 'now');
             nowSpy.mockReturnValue(0);
             try {
                 const el = document.createElement('div');

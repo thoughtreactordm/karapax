@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import { Droptarget } from '../../dnd/droptarget';
 import { IDockviewPanel } from '../../dockview/dockviewPanel';
 import { Emitter } from '../../events';
@@ -104,8 +105,8 @@ describe('overlayRenderContainer', () => {
             },
         });
 
-        (parentContainer as jest.Mocked<HTMLDivElement>).getBoundingClientRect =
-            jest
+        (parentContainer as Mocked<HTMLDivElement>).getBoundingClientRect =
+            vi
                 .fn<DOMRect, []>()
                 .mockReturnValueOnce(
                     fromPartial<DOMRect>({
@@ -133,8 +134,8 @@ describe('overlayRenderContainer', () => {
                 );
 
         (
-            referenceContainer.element as jest.Mocked<HTMLDivElement>
-        ).getBoundingClientRect = jest
+            referenceContainer.element as Mocked<HTMLDivElement>
+        ).getBoundingClientRect = vi
             .fn<DOMRect, []>()
             .mockReturnValueOnce(
                 fromPartial<DOMRect>({
@@ -221,7 +222,7 @@ describe('overlayRenderContainer', () => {
 
         const element = document.createElement('div');
         element.setAttribute('aria-level', '2');
-        const spy = jest.spyOn(element, 'getAttribute');
+        const spy = vi.spyOn(element, 'getAttribute');
 
         const accessor = fromPartial<DockviewComponent>({
             floatingGroups: [
@@ -308,7 +309,7 @@ describe('overlayRenderContainer', () => {
             },
         });
 
-        jest.spyOn(
+        vi.spyOn(
             referenceContainer.element,
             'getBoundingClientRect'
         ).mockReturnValue(
@@ -320,7 +321,7 @@ describe('overlayRenderContainer', () => {
             })
         );
 
-        jest.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
+        vi.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
             fromPartial<DOMRect>({
                 left: 50,
                 top: 100,
@@ -385,7 +386,7 @@ describe('overlayRenderContainer', () => {
             group: { api: { location: { type: 'grid' } } },
         });
 
-        jest.spyOn(
+        vi.spyOn(
             referenceContainer.element,
             'getBoundingClientRect'
         ).mockReturnValue(
@@ -396,7 +397,7 @@ describe('overlayRenderContainer', () => {
                 height: 200,
             })
         );
-        jest.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
+        vi.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
             fromPartial<DOMRect>({ left: 0, top: 0, width: 1000, height: 1000 })
         );
 
@@ -438,7 +439,7 @@ describe('overlayRenderContainer', () => {
             group: { api: { location: { type: 'grid' } } },
         });
 
-        jest.spyOn(
+        vi.spyOn(
             referenceContainer.element,
             'getBoundingClientRect'
         ).mockReturnValue(
@@ -449,7 +450,7 @@ describe('overlayRenderContainer', () => {
                 height: 200,
             })
         );
-        jest.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
+        vi.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
             fromPartial<DOMRect>({ left: 0, top: 0, width: 1000, height: 1000 })
         );
 
@@ -507,7 +508,7 @@ describe('overlayRenderContainer', () => {
             group: { api: { location: { type: 'grid' } } },
         });
 
-        jest.spyOn(
+        vi.spyOn(
             referenceContainer.element,
             'getBoundingClientRect'
         ).mockReturnValue(
@@ -518,7 +519,7 @@ describe('overlayRenderContainer', () => {
                 height: 200,
             })
         );
-        jest.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
+        vi.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
             fromPartial<DOMRect>({ left: 0, top: 0, width: 1000, height: 1000 })
         );
 
@@ -609,7 +610,7 @@ describe('overlayRenderContainer', () => {
         });
 
         // Mock getBoundingClientRect for consistent testing
-        jest.spyOn(
+        vi.spyOn(
             referenceContainer.element,
             'getBoundingClientRect'
         ).mockReturnValue(
@@ -621,7 +622,7 @@ describe('overlayRenderContainer', () => {
             })
         );
 
-        jest.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
+        vi.spyOn(parentContainer, 'getBoundingClientRect').mockReturnValue(
             fromPartial<DOMRect>({
                 left: 50,
                 top: 100,
@@ -638,7 +639,7 @@ describe('overlayRenderContainer', () => {
         await exhaustAnimationFrame();
 
         // Clear previous calls to getBoundingClientRect
-        jest.clearAllMocks();
+        vi.clearAllMocks();
 
         // Call updateAllPositions
         cut.updateAllPositions();

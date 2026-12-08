@@ -40,8 +40,8 @@ describe('defaultTab', () => {
         const cut = new DefaultTab();
 
         const api = fromPartial<DockviewPanelApi>({
-            onDidTitleChange: jest.fn(),
-            close: jest.fn(),
+            onDidTitleChange: vi.fn(),
+            close: vi.fn(),
         });
         const containerApi = fromPartial<DockviewApi>({});
 
@@ -65,8 +65,8 @@ describe('defaultTab', () => {
         const cut = new DefaultTab();
 
         const api = fromPartial<DockviewPanelApi>({
-            onDidTitleChange: jest.fn(),
-            close: jest.fn(),
+            onDidTitleChange: vi.fn(),
+            close: vi.fn(),
         });
         const containerApi = fromPartial<DockviewApi>({});
 
@@ -81,7 +81,7 @@ describe('defaultTab', () => {
 
         // Create a custom event to verify preventDefault is called
         const clickEvent = new Event('click', { cancelable: true });
-        const preventDefaultSpy = jest.spyOn(clickEvent, 'preventDefault');
+        const preventDefaultSpy = vi.spyOn(clickEvent, 'preventDefault');
 
         el!.dispatchEvent(clickEvent);
 
@@ -93,8 +93,8 @@ describe('defaultTab', () => {
         const cut = new DefaultTab();
 
         const api = fromPartial<DockviewPanelApi>({
-            onDidTitleChange: jest.fn(),
-            close: jest.fn(),
+            onDidTitleChange: vi.fn(),
+            close: vi.fn(),
         });
         const containerApi = fromPartial<DockviewApi>({});
 
@@ -121,8 +121,8 @@ describe('defaultTab', () => {
         const cut = new DefaultTab();
 
         const api = fromPartial<DockviewPanelApi>({
-            onDidTitleChange: jest.fn(),
-            close: jest.fn(),
+            onDidTitleChange: vi.fn(),
+            close: vi.fn(),
         });
         const containerApi = fromPartial<DockviewApi>({});
 

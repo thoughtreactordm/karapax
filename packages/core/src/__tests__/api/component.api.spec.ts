@@ -28,7 +28,7 @@ describe('component.api', () => {
             ];
 
             for (const _ of list) {
-                const f = jest.fn();
+                const f = vi.fn();
 
                 const component: Partial<SplitviewComponent> = {
                     [_]: f(),
@@ -59,7 +59,7 @@ describe('component.api', () => {
             ];
 
             for (const _ of list) {
-                const f = jest.fn();
+                const f = vi.fn();
 
                 const component: Partial<PaneviewComponent> = {
                     [_]: f(),
@@ -94,7 +94,7 @@ describe('component.api', () => {
             ];
 
             for (const _ of list) {
-                const f = jest.fn();
+                const f = vi.fn();
 
                 const component: Partial<GridviewComponent> = {
                     [_]: f(),
@@ -138,7 +138,7 @@ describe('component.api', () => {
             ];
 
             for (const _ of list) {
-                const f = jest.fn();
+                const f = vi.fn();
 
                 const component: Partial<DockviewComponent> = {
                     [_]: f(),

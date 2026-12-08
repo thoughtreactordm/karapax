@@ -75,7 +75,7 @@ describe('events', () => {
 
     describe('asapEvent', () => {
         test('that asapEvents fire once per event-loop-cycle', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
 
             const event = new AsapEvent();
 
@@ -101,7 +101,7 @@ describe('events', () => {
             expect(preFireCount).toBe(0);
             expect(postFireCount).toBe(0);
 
-            jest.runAllTimers();
+            vi.runAllTimers();
 
             expect(preFireCount).toBe(1);
             expect(postFireCount).toBe(0);
@@ -135,11 +135,11 @@ describe('events', () => {
 
     it('addDisposableListener with capture options', () => {
         const element = {
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
         };
 
-        const handler = jest.fn();
+        const handler = vi.fn();
 
         const disposable = addDisposableListener(
             element as any,
@@ -169,11 +169,11 @@ describe('events', () => {
 
     it('addDisposableListener without capture options', () => {
         const element = {
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
         };
 
-        const handler = jest.fn();
+        const handler = vi.fn();
 
         const disposable = addDisposableListener(
             element as any,
@@ -202,11 +202,11 @@ describe('events', () => {
 
     it('addDisposableListener with capture options', () => {
         const element = {
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
         };
 
-        const handler = jest.fn();
+        const handler = vi.fn();
 
         const disposable = addDisposableListener(
             element as any,
@@ -236,11 +236,11 @@ describe('events', () => {
 
     it('addDisposableListener without capture options', () => {
         const element = {
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
         };
 
-        const handler = jest.fn();
+        const handler = vi.fn();
 
         const disposable = addDisposableListener(
             element as any,

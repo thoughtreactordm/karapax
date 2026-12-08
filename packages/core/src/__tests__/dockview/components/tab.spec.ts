@@ -14,12 +14,12 @@ import { fromPartial } from '@total-typescript/shoehorn';
 describe('tab', () => {
     test('that empty tab has inactive-tab class', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             options: {},
         });
-        const groupMock = jest.fn();
+        const groupMock = vi.fn();
 
         const cut = new Tab(
             { id: 'panelId' } as IDockviewPanel,
@@ -32,12 +32,12 @@ describe('tab', () => {
 
     test('that active tab has active-tab class', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             options: {},
         });
-        const groupMock = jest.fn();
+        const groupMock = vi.fn();
 
         const cut = new Tab(
             { id: 'panelId' } as IDockviewPanel,
@@ -54,15 +54,15 @@ describe('tab', () => {
 
     test('that an external event does not render a drop target and calls through to the group model', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             id: 'testcomponentid',
             options: {},
         });
 
         const groupView = fromPartial<DockviewGroupPanelModel>({
-            canDisplayOverlay: jest.fn(),
+            canDisplayOverlay: vi.fn(),
         });
 
         const groupPanel = fromPartial<DockviewGroupPanel>({
@@ -76,10 +76,10 @@ describe('tab', () => {
             groupPanel
         );
 
-        jest.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
             () => 100
         );
 
@@ -95,15 +95,15 @@ describe('tab', () => {
 
     test('that if you drag over yourself a drop target is shown', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             id: 'testcomponentid',
             options: {},
         });
 
         const groupView = fromPartial<DockviewGroupPanelModel>({
-            canDisplayOverlay: jest.fn(),
+            canDisplayOverlay: vi.fn(),
         });
 
         const groupPanel = fromPartial<DockviewGroupPanel>({
@@ -117,10 +117,10 @@ describe('tab', () => {
             groupPanel
         );
 
-        jest.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
             () => 100
         );
 
@@ -141,15 +141,15 @@ describe('tab', () => {
 
     test('that if you drag over another tab a drop target is shown', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             id: 'testcomponentid',
             options: {},
         });
 
         const groupView = fromPartial<DockviewGroupPanelModel>({
-            canDisplayOverlay: jest.fn(),
+            canDisplayOverlay: vi.fn(),
         });
 
         const groupPanel = fromPartial<DockviewGroupPanel>({
@@ -163,10 +163,10 @@ describe('tab', () => {
             groupPanel
         );
 
-        jest.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
             () => 100
         );
 
@@ -187,15 +187,15 @@ describe('tab', () => {
 
     test('that dropping on a tab with the same id but from a different component should not render a drop over and call through to the group model', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             id: 'testcomponentid',
             options: {},
         });
 
         const groupView = fromPartial<DockviewGroupPanelModel>({
-            canDisplayOverlay: jest.fn(),
+            canDisplayOverlay: vi.fn(),
         });
 
         const groupPanel = fromPartial<DockviewGroupPanel>({
@@ -209,10 +209,10 @@ describe('tab', () => {
             groupPanel
         );
 
-        jest.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
             () => 100
         );
 
@@ -239,15 +239,15 @@ describe('tab', () => {
 
     test('that dropping on a tab from a different component should not render a drop over and call through to the group model', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidOptionsChange: jest
+            onDidOptionsChange: vi
                 .fn()
-                .mockReturnValue({ dispose: jest.fn() }),
+                .mockReturnValue({ dispose: vi.fn() }),
             id: 'testcomponentid',
             options: {},
         });
 
         const groupView = fromPartial<DockviewGroupPanelModel>({
-            canDisplayOverlay: jest.fn(),
+            canDisplayOverlay: vi.fn(),
         });
 
         const groupPanel = fromPartial<DockviewGroupPanel>({
@@ -261,10 +261,10 @@ describe('tab', () => {
             groupPanel
         );
 
-        jest.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
             () => 100
         );
-        jest.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
+        vi.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
             () => 100
         );
 
@@ -300,11 +300,11 @@ describe('tab', () => {
         });
 
         test('a touch press held past the initiation delay then moved sets up a PanelTransfer and fires onDragStart', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 id: 'componentId',
                 options: {},
             });
@@ -318,7 +318,7 @@ describe('tab', () => {
                 groupPanel
             );
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -327,7 +327,7 @@ describe('tab', () => {
                 clientX: 0,
                 clientY: 0,
             });
-            jest.advanceTimersByTime(300);
+            vi.advanceTimersByTime(300);
             fireEvent.pointerMove(window, {
                 pointerId: 1,
                 pointerType: 'touch',
@@ -345,15 +345,15 @@ describe('tab', () => {
             expect(data[0].panelId).toBe('panelId');
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('a quick swipe in any direction begins the drag (tabs always grab on flick)', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 id: 'componentId',
                 options: {},
             });
@@ -367,7 +367,7 @@ describe('tab', () => {
                 groupPanel
             );
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -390,14 +390,14 @@ describe('tab', () => {
             expect(onDragStart).toHaveBeenCalledTimes(1);
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('a mouse pointerdown does not engage the pointer flow (HTML5 path stays in charge)', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 id: 'componentId',
                 options: {},
             });
@@ -411,7 +411,7 @@ describe('tab', () => {
                 groupPanel
             );
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -440,11 +440,11 @@ describe('tab', () => {
 
     describe('contextmenu event', () => {
         test('right-clicking a tab calls contextMenuService.show with the panel and group', () => {
-            const showMock = jest.fn();
+            const showMock = vi.fn();
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: {},
                 contextMenuService: { show: showMock },
             });
@@ -464,12 +464,12 @@ describe('tab', () => {
     describe('disableDnd option', () => {
         test('that tab is draggable by default (disableDnd not set)', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: {},
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -482,12 +482,12 @@ describe('tab', () => {
 
         test('that tab is draggable when disableDnd is false', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: { disableDnd: false },
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -500,12 +500,12 @@ describe('tab', () => {
 
         test('that tab is not draggable when disableDnd is true', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: { disableDnd: true },
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -520,11 +520,11 @@ describe('tab', () => {
             const options = { disableDnd: false };
             const accessor = fromPartial<DockviewComponent>({
                 options,
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -547,12 +547,12 @@ describe('tab', () => {
 
         test('that dragstart is prevented when disableDnd is true', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: { disableDnd: true },
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -561,7 +561,7 @@ describe('tab', () => {
             );
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(1);
 
@@ -570,12 +570,12 @@ describe('tab', () => {
 
         test('that dragstart is not prevented when disableDnd is false', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: { disableDnd: false },
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -584,7 +584,7 @@ describe('tab', () => {
             );
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -595,11 +595,11 @@ describe('tab', () => {
             const options = { disableDnd: false };
             const accessor = fromPartial<DockviewComponent>({
                 options,
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -609,7 +609,7 @@ describe('tab', () => {
 
             // Initially not disabled
             let event = new Event('dragstart');
-            let spy = jest.spyOn(event, 'preventDefault');
+            let spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -617,7 +617,7 @@ describe('tab', () => {
             options.disableDnd = true;
             cut.updateDragAndDropState();
             event = new Event('dragstart');
-            spy = jest.spyOn(event, 'preventDefault');
+            spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(1);
 
@@ -625,7 +625,7 @@ describe('tab', () => {
             options.disableDnd = false;
             cut.updateDragAndDropState();
             event = new Event('dragstart');
-            spy = jest.spyOn(event, 'preventDefault');
+            spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -634,9 +634,9 @@ describe('tab', () => {
 
         test('that touch pointerdown does NOT promote to a drag when disableDnd is true', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 id: 'componentId',
                 options: { disableDnd: true },
             });
@@ -650,7 +650,7 @@ describe('tab', () => {
                 groupPanel
             );
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -680,12 +680,12 @@ describe('tab', () => {
 
         test('that onDragStart is not fired when disableDnd is true', () => {
             const accessor = fromPartial<DockviewComponent>({
-                onDidOptionsChange: jest
+                onDidOptionsChange: vi
                     .fn()
-                    .mockReturnValue({ dispose: jest.fn() }),
+                    .mockReturnValue({ dispose: vi.fn() }),
                 options: { disableDnd: true },
             });
-            const groupMock = jest.fn();
+            const groupMock = vi.fn();
 
             const cut = new Tab(
                 { id: 'panelId' } as IDockviewPanel,
@@ -693,7 +693,7 @@ describe('tab', () => {
                 new groupMock()
             );
 
-            const spy = jest.fn();
+            const spy = vi.fn();
             cut.onDragStart(spy);
 
             fireEvent.dragStart(cut.element);

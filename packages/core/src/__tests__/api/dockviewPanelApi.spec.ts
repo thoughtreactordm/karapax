@@ -7,25 +7,25 @@ import { fromPartial } from '@total-typescript/shoehorn';
 describe('groupPanelApi', () => {
     test('title', () => {
         const accessor = fromPartial<DockviewComponent>({
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             options: {},
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
-        const panelMock = jest.fn<DockviewPanel, []>(() => {
+        const panelMock = vi.fn(function () {
             return {
-                update: jest.fn(),
-                setTitle: jest.fn(),
+                update: vi.fn(),
+                setTitle: vi.fn(),
             } as any;
         });
 
         const panel = new panelMock();
         const group = fromPartial<DockviewGroupPanel>({
             api: {
-                onDidVisibilityChange: jest.fn(),
-                onDidLocationChange: jest.fn(),
-                onDidActiveChange: jest.fn(),
+                onDidVisibilityChange: vi.fn(),
+                onDidLocationChange: vi.fn(),
+                onDidActiveChange: vi.fn(),
             },
         });
 
@@ -44,14 +44,14 @@ describe('groupPanelApi', () => {
     test('updateParameters', () => {
         const groupPanel: Partial<DockviewPanel> = {
             id: 'test_id',
-            update: jest.fn(),
+            update: vi.fn(),
         };
 
         const accessor = fromPartial<DockviewComponent>({
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             options: {},
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
         const groupViewPanel = new DockviewGroupPanel(
@@ -81,10 +81,10 @@ describe('groupPanelApi', () => {
         };
 
         const accessor = fromPartial<DockviewComponent>({
-            onDidAddPanel: jest.fn(),
-            onDidRemovePanel: jest.fn(),
+            onDidAddPanel: vi.fn(),
+            onDidRemovePanel: vi.fn(),
             options: {},
-            onDidOptionsChange: jest.fn(),
+            onDidOptionsChange: vi.fn(),
         });
 
         const groupViewPanel = new DockviewGroupPanel(

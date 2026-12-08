@@ -10,7 +10,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
     const noopGetData = () => ({ dispose: () => undefined });
 
     test('adds dv-dragged class on dragstart, removes after timeout', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         const element = document.createElement('div');
         const source = html5Backend.createDragSource(element, {
@@ -22,14 +22,14 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
         fireEvent.dragStart(element);
         expect(element.classList.contains('dv-dragged')).toBeTruthy();
 
-        jest.runAllTimers();
+        vi.runAllTimers();
         expect(element.classList.contains('dv-dragged')).toBeFalsy();
 
         source.dispose();
     });
 
     test('iframes and webviews get pointer-events:none during an active drag', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         const element = document.createElement('div');
         const iframe = document.createElement('iframe');
@@ -63,7 +63,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
     });
 
     test('iframe pointer-events are restored on premature source disposal', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         const element = document.createElement('div');
         const iframe = document.createElement('iframe');
@@ -89,7 +89,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
         });
 
         const event = new Event('dragstart');
-        const spy = jest.spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(1);
 
@@ -104,7 +104,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
         });
 
         const event = new Event('dragstart');
-        const spy = jest.spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(0);
 
@@ -119,7 +119,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
         });
 
         const event = new Event('dragstart');
-        const spy = jest.spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(1);
 
@@ -134,7 +134,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
         });
 
         const event = new Event('dragstart');
-        const spy = jest.spyOn(event, 'preventDefault');
+        const spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(0);
 
@@ -148,19 +148,19 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
         });
 
         let event = new Event('dragstart');
-        let spy = jest.spyOn(event, 'preventDefault');
+        let spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(0);
 
         source.setDisabled(true);
         event = new Event('dragstart');
-        spy = jest.spyOn(event, 'preventDefault');
+        spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(1);
 
         source.setDisabled(false);
         event = new Event('dragstart');
-        spy = jest.spyOn(event, 'preventDefault');
+        spy = vi.spyOn(event, 'preventDefault');
         fireEvent(element, event);
         expect(spy).toHaveBeenCalledTimes(0);
 
@@ -169,7 +169,7 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
 
     test('onDragStart callback is not fired when disabled', () => {
         const element = document.createElement('div');
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
         const source = html5Backend.createDragSource(element, {
             getData: noopGetData,
             disabled: true,

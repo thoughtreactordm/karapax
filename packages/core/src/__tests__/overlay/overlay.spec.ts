@@ -20,7 +20,7 @@ describe('overlay', () => {
             content,
         });
 
-        jest.spyOn(
+        vi.spyOn(
             container.childNodes.item(0) as HTMLElement,
             'getBoundingClientRect'
         ).mockImplementation(() => {
@@ -31,7 +31,7 @@ describe('overlay', () => {
                 height: 50,
             });
         });
-        jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
             () => {
                 return mockGetBoundingClientRect({
                     left: 20,
@@ -72,7 +72,7 @@ describe('overlay', () => {
             content,
         });
 
-        jest.spyOn(
+        vi.spyOn(
             container.childNodes.item(0) as HTMLElement,
             'getBoundingClientRect'
         ).mockImplementation(() => {
@@ -83,7 +83,7 @@ describe('overlay', () => {
                 height: 50,
             });
         });
-        jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
             () => {
                 return mockGetBoundingClientRect({
                     left: 20,
@@ -124,7 +124,7 @@ describe('overlay', () => {
             content,
         });
 
-        jest.spyOn(
+        vi.spyOn(
             container.childNodes.item(0) as HTMLElement,
             'getBoundingClientRect'
         ).mockImplementation(() => {
@@ -135,7 +135,7 @@ describe('overlay', () => {
                 height: 50,
             });
         });
-        jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
             () => {
                 return mockGetBoundingClientRect({
                     left: 20,
@@ -176,7 +176,7 @@ describe('overlay', () => {
             content,
         });
 
-        jest.spyOn(
+        vi.spyOn(
             container.childNodes.item(0) as HTMLElement,
             'getBoundingClientRect'
         ).mockImplementation(() => {
@@ -187,7 +187,7 @@ describe('overlay', () => {
                 height: 50,
             });
         });
-        jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
             () => {
                 return mockGetBoundingClientRect({
                     left: 20,
@@ -233,7 +233,7 @@ describe('overlay', () => {
         )!;
         expect(element).toBeTruthy();
 
-        jest.spyOn(element, 'getBoundingClientRect').mockImplementation(() => {
+        vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => {
             return mockGetBoundingClientRect({
                 left: 300,
                 top: 400,
@@ -241,7 +241,7 @@ describe('overlay', () => {
                 height: 100,
             });
         });
-        jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
             () => {
                 return mockGetBoundingClientRect({
                     left: 0,
@@ -285,7 +285,7 @@ describe('overlay', () => {
         )!;
         expect(element).toBeTruthy();
 
-        jest.spyOn(element, 'getBoundingClientRect').mockImplementation(() => {
+        vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => {
             return mockGetBoundingClientRect({
                 left: 500,
                 top: 500,
@@ -293,7 +293,7 @@ describe('overlay', () => {
                 height: 100,
             });
         });
-        jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+        vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
             () => {
                 return mockGetBoundingClientRect({
                     left: 0,
@@ -438,7 +438,7 @@ describe('overlay', () => {
             const element = overlay.element;
 
             // Mock container bounds (400x400 viewport)
-            jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 0,
@@ -449,7 +449,7 @@ describe('overlay', () => {
             );
 
             // Mock overlay bounds extending beyond right edge
-            jest.spyOn(element, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 350,
@@ -514,7 +514,7 @@ describe('overlay', () => {
             const element = overlay.element;
 
             // Mock container bounds (400x400 viewport)
-            jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 0,
@@ -525,7 +525,7 @@ describe('overlay', () => {
             );
 
             // Mock overlay bounds extending beyond bottom edge
-            jest.spyOn(element, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 50,
@@ -588,7 +588,7 @@ describe('overlay', () => {
             const element = overlay.element;
 
             // Mock container bounds (200x200 viewport)
-            jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 0,
@@ -599,7 +599,7 @@ describe('overlay', () => {
             );
 
             // Mock overlay bounds
-            jest.spyOn(element, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 20,
@@ -662,7 +662,7 @@ describe('overlay', () => {
             const element = overlay.element;
 
             // Mock small container bounds (100x100 viewport)
-            jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 0,
@@ -673,7 +673,7 @@ describe('overlay', () => {
             );
 
             // Mock overlay bounds
-            jest.spyOn(element, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(element, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 10,
@@ -809,7 +809,7 @@ describe('overlay', () => {
                 header,
             });
 
-            jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 0,
@@ -818,7 +818,7 @@ describe('overlay', () => {
                         height: 100,
                     })
             );
-            jest.spyOn(
+            vi.spyOn(
                 overlay.element,
                 'getBoundingClientRect'
             ).mockImplementation(() =>
@@ -891,7 +891,7 @@ describe('overlay', () => {
                 ...options,
             });
 
-            jest.spyOn(container, 'getBoundingClientRect').mockImplementation(
+            vi.spyOn(container, 'getBoundingClientRect').mockImplementation(
                 () =>
                     mockGetBoundingClientRect({
                         left: 0,
@@ -900,7 +900,7 @@ describe('overlay', () => {
                         height: 400,
                     })
             );
-            jest.spyOn(
+            vi.spyOn(
                 overlay.element,
                 'getBoundingClientRect'
             ).mockImplementation(() =>
@@ -964,7 +964,7 @@ describe('overlay', () => {
             const { overlay, drag } = setupDraggableOverlay({
                 transformDragPosition: () => ({ top: 0, left: 0 }),
             });
-            const spy = jest.spyOn(overlay, 'setBounds');
+            const spy = vi.spyOn(overlay, 'setBounds');
 
             drag(300, 300);
 
@@ -979,7 +979,7 @@ describe('overlay', () => {
                 // Ask for a position far outside the 400x400 container.
                 transformDragPosition: () => ({ top: 100000, left: 100000 }),
             });
-            const spy = jest.spyOn(overlay, 'setBounds');
+            const spy = vi.spyOn(overlay, 'setBounds');
 
             drag(200, 200);
 
@@ -995,7 +995,7 @@ describe('overlay', () => {
         });
 
         test('no transform → sibling boxes are never gathered', () => {
-            const getSiblingBoxes = jest.fn(() => []);
+            const getSiblingBoxes = vi.fn(() => []);
             const { overlay, drag } = setupDraggableOverlay({
                 getSiblingBoxes,
             });

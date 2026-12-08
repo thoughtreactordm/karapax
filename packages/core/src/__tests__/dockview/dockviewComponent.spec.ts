@@ -2576,7 +2576,7 @@ describe('dockviewComponent', () => {
             }
 
             // Test that updateAllPositions method works correctly
-            const updateSpy = jest.spyOn(
+            const updateSpy = vi.spyOn(
                 overlayContainer,
                 'updateAllPositions'
             );
@@ -3297,7 +3297,7 @@ describe('dockviewComponent', () => {
             tabComponent: 'default',
         });
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
 
         expect(panel1Spy).not.toHaveBeenCalled();
 
@@ -3391,7 +3391,7 @@ describe('dockviewComponent', () => {
             tabComponent: 'default',
         });
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
 
         expect(panel1Spy).not.toHaveBeenCalled();
 
@@ -3443,8 +3443,8 @@ describe('dockviewComponent', () => {
             },
         });
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         dockview.moveGroupOrPanel({
             from: { groupId: panel2.group.id, panelId: 'panel2' },
@@ -3498,8 +3498,8 @@ describe('dockviewComponent', () => {
             },
         });
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         dockview.moveGroupOrPanel({
             from: { groupId: panel2.group.id, panelId: 'panel2' },
@@ -3551,8 +3551,8 @@ describe('dockviewComponent', () => {
 
         expect(panel1.group).toEqual(panel2.group);
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         dockview.moveGroupOrPanel({
             from: { groupId: panel1.group.id, panelId: 'panel1' },
@@ -3604,8 +3604,8 @@ describe('dockviewComponent', () => {
 
         expect(panel1.group).toEqual(panel2.group);
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         dockview.removeGroup(panel1.group);
 
@@ -3654,8 +3654,8 @@ describe('dockviewComponent', () => {
 
         // expect(panel1.group).toEqual(panel2.group);
 
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        // const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        // const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         dockview.dispose();
 
@@ -3704,9 +3704,9 @@ describe('dockviewComponent', () => {
 
         expect(panel1.group).toEqual(panel2.group);
 
-        const groupSpy = jest.spyOn(panel1.group, 'dispose');
-        const panel1Spy = jest.spyOn(panel1, 'dispose');
-        const panel2Spy = jest.spyOn(panel2, 'dispose');
+        const groupSpy = vi.spyOn(panel1.group, 'dispose');
+        const panel1Spy = vi.spyOn(panel1, 'dispose');
+        const panel2Spy = vi.spyOn(panel2, 'dispose');
 
         dockview.fromJSON({
             grid: {
@@ -3773,7 +3773,7 @@ describe('dockviewComponent', () => {
             },
         });
 
-        const panel1Spy = jest.spyOn(panel1.group, 'dispose');
+        const panel1Spy = vi.spyOn(panel1.group, 'dispose');
 
         expect(dockview.groups).toHaveLength(2);
 
@@ -3787,7 +3787,7 @@ describe('dockviewComponent', () => {
     });
 
     test('fromJSON events should still fire', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         dockview.layout(1000, 1000);
 
@@ -3906,7 +3906,7 @@ describe('dockviewComponent', () => {
             },
         });
 
-        jest.runAllTimers();
+        vi.runAllTimers();
 
         expect(addGroup).toHaveLength(4);
         expect(removeGroup).toHaveLength(0);
@@ -3941,7 +3941,7 @@ describe('dockviewComponent', () => {
             panels: {},
         });
 
-        jest.runAllTimers();
+        vi.runAllTimers();
 
         expect(addGroup).toHaveLength(0);
         expect(removeGroup).toHaveLength(4);
@@ -5358,7 +5358,7 @@ describe('dockviewComponent', () => {
             get: () => 100,
         });
 
-        jest.spyOn(dockview.element, 'getBoundingClientRect').mockReturnValue({
+        vi.spyOn(dockview.element, 'getBoundingClientRect').mockReturnValue({
             left: 0,
             top: 0,
             width: 100,
@@ -6388,7 +6388,7 @@ describe('dockviewComponent', () => {
             });
 
             test('backward compatibility: a legacy single-group floating + popout layout (data shape, no grid) restores', async () => {
-                jest.useFakeTimers();
+                vi.useFakeTimers();
                 window.open = () => setupMockWindow();
 
                 const dockview = make();
@@ -6473,7 +6473,7 @@ describe('dockviewComponent', () => {
                 dockview.fromJSON(legacyLayout);
 
                 // popout restoration is queued on a timer
-                jest.advanceTimersByTime(200);
+                vi.advanceTimersByTime(200);
                 await dockview.popoutRestorationPromise;
 
                 expect(dockview.panels.map((p) => p.id).sort()).toEqual([
@@ -6489,7 +6489,7 @@ describe('dockviewComponent', () => {
                 expect(loc('p3')).toBe('popout');
                 expect(dockview.floatingGroups).toHaveLength(1);
 
-                jest.useRealTimers();
+                vi.useRealTimers();
                 dockview.dispose();
             });
 
@@ -6601,7 +6601,7 @@ describe('dockviewComponent', () => {
             });
 
             test('restoring a blocked multi-group popout docks every member into the grid', async () => {
-                jest.useFakeTimers();
+                vi.useFakeTimers();
                 window.open = () => setupMockWindow();
                 const dockview = make();
                 dockview.layout(1000, 500);
@@ -6631,7 +6631,7 @@ describe('dockviewComponent', () => {
 
                 dockview.clear();
                 dockview.fromJSON(state);
-                jest.advanceTimersByTime(500);
+                vi.advanceTimersByTime(500);
                 await dockview.popoutRestorationPromise;
 
                 // both groups fell back into the grid; nothing is lost or
@@ -6656,7 +6656,7 @@ describe('dockviewComponent', () => {
                 expect(() => dockview.clear()).not.toThrow();
                 expect(dockview.groups).toHaveLength(0);
 
-                jest.useRealTimers();
+                vi.useRealTimers();
             });
         });
 
@@ -7600,31 +7600,31 @@ describe('dockviewComponent', () => {
 
     describe('popout group', () => {
         beforeEach(() => {
-            jest.spyOn(window, 'open').mockReturnValue(
+            vi.spyOn(window, 'open').mockReturnValue(
                 fromPartial<Window>({
                     document: fromPartial<Document>({
                         body: document.createElement('body'),
                         createElement: (tag: string) =>
                             document.createElement(tag),
                     }),
-                    focus: jest.fn(),
+                    focus: vi.fn(),
                     requestAnimationFrame: (cb: FrameRequestCallback) =>
                         window.requestAnimationFrame(cb),
-                    addEventListener: jest
+                    addEventListener: vi
                         .fn()
                         .mockImplementation((name, cb) => {
                             if (name === 'load') {
                                 cb();
                             }
                         }),
-                    removeEventListener: jest.fn(),
-                    close: jest.fn(),
+                    removeEventListener: vi.fn(),
+                    close: vi.fn(),
                 })
             );
         });
 
         test('deserailize popout with no reference group', async () => {
-            jest.useRealTimers();
+            vi.useRealTimers();
 
             const container = document.createElement('div');
 
@@ -7707,11 +7707,11 @@ describe('dockviewComponent', () => {
         });
 
         test('issue #851: fromJSON popout restoration is cancelled on dispose', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             try {
                 const container = document.createElement('div');
 
-                const openSpy = jest.fn().mockImplementation(() => {
+                const openSpy = vi.fn().mockImplementation(() => {
                     return setupMockWindow();
                 });
                 window.open = openSpy;
@@ -7788,9 +7788,9 @@ describe('dockviewComponent', () => {
                 // queued popout restoration is cancelled in dispose() and the
                 // guard inside the timeout body short-circuits any survivors,
                 // so window.open MUST NOT be called.
-                jest.runAllTimers();
+                vi.runAllTimers();
                 await Promise.resolve();
-                jest.runAllTimers();
+                vi.runAllTimers();
 
                 expect(openSpy).not.toHaveBeenCalled();
 
@@ -7798,7 +7798,7 @@ describe('dockviewComponent', () => {
                 // callers awaiting it don't hang.
                 await dockview.popoutRestorationPromise;
             } finally {
-                jest.useRealTimers();
+                vi.useRealTimers();
             }
         });
 
@@ -8283,7 +8283,7 @@ describe('dockviewComponent', () => {
         });
 
         test('popout / floating layouts', async () => {
-            jest.useRealTimers();
+            vi.useRealTimers();
             const container = document.createElement('div');
 
             window.open = () => setupMockWindow();
@@ -8701,7 +8701,7 @@ describe('dockviewComponent', () => {
         });
 
         test('persistance with custom url', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const container = document.createElement('div');
 
             window.open = () => setupMockWindow();
@@ -8787,7 +8787,7 @@ describe('dockviewComponent', () => {
             dockview.fromJSON(state);
 
             // Advance timers to trigger delayed popout creation (0ms, 100ms delays)
-            jest.advanceTimersByTime(200);
+            vi.advanceTimersByTime(200);
 
             // Wait for the popout restoration to complete
             await dockview.popoutRestorationPromise;
@@ -8825,11 +8825,11 @@ describe('dockviewComponent', () => {
                 },
             ]);
 
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('restoring popouts while the browser blocks popups falls back to the grid and clears cleanly', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             window.open = () => setupMockWindow();
             const container = document.createElement('div');
             const dockview = new DockviewComponent(container, {
@@ -8858,7 +8858,7 @@ describe('dockviewComponent', () => {
 
             dockview.clear();
             dockview.fromJSON(state);
-            jest.advanceTimersByTime(500);
+            vi.advanceTimersByTime(500);
             await dockview.popoutRestorationPromise;
 
             // blocked popout content is not lost — it falls back into the grid
@@ -8875,7 +8875,7 @@ describe('dockviewComponent', () => {
             expect(() => dockview.clear()).not.toThrow();
             expect(dockview.groups).toHaveLength(0);
 
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         describe('when browsers block popups', () => {
@@ -8884,7 +8884,7 @@ describe('dockviewComponent', () => {
             let panel: DockviewPanel;
 
             beforeEach(() => {
-                jest.spyOn(window, 'open').mockReturnValue(null);
+                vi.spyOn(window, 'open').mockReturnValue(null);
 
                 container = document.createElement('div');
 
@@ -8911,7 +8911,7 @@ describe('dockviewComponent', () => {
             });
 
             test('onDidOpenPoputWindowFail event is emitted', async () => {
-                const onDidBlockPopoutHandler = jest.fn();
+                const onDidBlockPopoutHandler = vi.fn();
                 dockview.onDidOpenPopoutWindowFail(onDidBlockPopoutHandler);
 
                 await dockview.addPopoutGroup(panel.group);
@@ -8927,11 +8927,11 @@ describe('dockviewComponent', () => {
         });
 
         test('issue #1304: re-entrant fromJSON cancels pending popout restorations', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             try {
                 const container = document.createElement('div');
 
-                const openSpy = jest.fn().mockImplementation(setupMockWindow);
+                const openSpy = vi.fn().mockImplementation(setupMockWindow);
                 window.open = openSpy;
 
                 const dockview = new DockviewComponent(container, {
@@ -9013,7 +9013,7 @@ describe('dockviewComponent', () => {
 
                 // Drain any timers — none should still be in flight, but if
                 // any survive they must not call window.open or throw.
-                jest.runAllTimers();
+                vi.runAllTimers();
                 await dockview.popoutRestorationPromise;
 
                 // Final layout is empty, no popouts should have opened.
@@ -9027,17 +9027,17 @@ describe('dockviewComponent', () => {
                     dockview.fromJSON(popoutLayout as any);
                 }).not.toThrow();
 
-                jest.runAllTimers();
+                vi.runAllTimers();
                 await dockview.popoutRestorationPromise;
 
                 dockview.dispose();
             } finally {
-                jest.useRealTimers();
+                vi.useRealTimers();
             }
         });
 
         test('rapid repeated fromJSON with popouts does not throw on orphaned groups', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             window.open = () => setupMockWindow();
             const container = document.createElement('div');
             const dockview = new DockviewComponent(container, {
@@ -9061,10 +9061,10 @@ describe('dockviewComponent', () => {
 
             for (let i = 0; i < 6; i++) {
                 expect(() => dockview.fromJSON(state)).not.toThrow();
-                jest.advanceTimersByTime(60); // let some popout timers fire
+                vi.advanceTimersByTime(60); // let some popout timers fire
             }
             dockview.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('dispose of dockview instance when popup is open', async () => {
@@ -9153,7 +9153,7 @@ describe('dockviewComponent', () => {
         let dockview: DockviewComponent;
 
         beforeEach(() => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
 
             dockview = new DockviewComponent(container, {
                 createComponent(options) {
@@ -9171,12 +9171,12 @@ describe('dockviewComponent', () => {
         });
 
         afterEach(() => {
-            jest.runAllTimers();
-            jest.useRealTimers();
+            vi.runAllTimers();
+            vi.useRealTimers();
         });
 
         test('when panels or groups change', () => {
-            const didLayoutChangeHandler = jest.fn();
+            const didLayoutChangeHandler = vi.fn();
             dockview.onDidLayoutChange(didLayoutChangeHandler);
 
             // add panel
@@ -9189,22 +9189,22 @@ describe('dockviewComponent', () => {
                 component: 'default',
                 position: { referenceGroup: panel1.group },
             });
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(1);
 
             // add group
             const group = dockview.addGroup();
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(2);
 
             // remove group
             group.api.close();
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(3);
 
             // active panel
             panel1.api.setActive();
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(4);
 
             // move panel
@@ -9222,7 +9222,7 @@ describe('dockviewComponent', () => {
 
             // remove panel
             panel2.api.close();
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(5);
         });
 
@@ -9232,13 +9232,13 @@ describe('dockviewComponent', () => {
                 component: 'default',
             });
 
-            const didLayoutChangeHandler = jest.fn();
+            const didLayoutChangeHandler = vi.fn();
             const { dispose: disposeDidLayoutChangeHandler } =
                 dockview.onDidLayoutChange(didLayoutChangeHandler);
 
             panel1.setTitle('new title');
 
-            jest.runAllTimers();
+            vi.runAllTimers();
 
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(1);
 
@@ -9251,13 +9251,13 @@ describe('dockviewComponent', () => {
                 component: 'default',
             });
 
-            const didLayoutChangeHandler = jest.fn();
+            const didLayoutChangeHandler = vi.fn();
             const { dispose: disposeDidLayoutChangeHandler } =
                 dockview.onDidLayoutChange(didLayoutChangeHandler);
 
             panel1.api.updateParameters({ keyA: 'valueA' });
 
-            jest.runAllTimers();
+            vi.runAllTimers();
 
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(1);
 
@@ -9265,19 +9265,19 @@ describe('dockviewComponent', () => {
         });
 
         test('when edge groups are added or removed (including empty)', () => {
-            const didLayoutChangeHandler = jest.fn();
+            const didLayoutChangeHandler = vi.fn();
             dockview.onDidLayoutChange(didLayoutChangeHandler);
 
             // add edge group
             dockview.addEdgeGroup('left', { id: 'edge-left' });
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(1);
 
             // remove an empty edge group — fires only _onDidRemoveGroup (no
             // panel events). Without _onDidRemoveGroup in the composition
             // this would not fire.
             dockview.removeEdgeGroup('left');
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(didLayoutChangeHandler).toHaveBeenCalledTimes(2);
         });
     });
@@ -9449,7 +9449,7 @@ describe('dockviewComponent', () => {
         });
 
         test('that watermark appears when all views are not visible', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const container = document.createElement('div');
 
             const dockview = new DockviewComponent(container, {
@@ -9485,17 +9485,17 @@ describe('dockviewComponent', () => {
             expect(query).toBeFalsy();
 
             panel1.group.api.setVisible(false);
-            jest.runAllTicks(); // visibility events check fires on microtask-queue
+            vi.runAllTicks(); // visibility events check fires on microtask-queue
             query = queryByTestId(container, 'watermark-component');
             expect(query).toBeFalsy();
 
             panel2.group.api.setVisible(false);
-            jest.runAllTicks(); // visibility events check fires on microtask-queue
+            vi.runAllTicks(); // visibility events check fires on microtask-queue
             query = queryByTestId(container, 'watermark-component');
             expect(query).toBeTruthy();
 
             panel1.group.api.setVisible(true);
-            jest.runAllTicks(); // visibility events check fires on microtask-queue
+            vi.runAllTicks(); // visibility events check fires on microtask-queue
             query = queryByTestId(container, 'watermark-component');
             expect(query).toBeFalsy();
         });
@@ -10150,7 +10150,7 @@ describe('dockviewComponent', () => {
     });
 
     test('that `onDidLayoutChange` only subscribes to events after initial subscription time', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         const container = document.createElement('div');
 
@@ -10196,7 +10196,7 @@ describe('dockviewComponent', () => {
             b++;
         });
 
-        jest.runAllTicks();
+        vi.runAllTicks();
 
         expect(a).toBe(1);
         expect(b).toBe(0);
@@ -10275,7 +10275,7 @@ describe('dockviewComponent', () => {
         const gridview = (dockview as any).gridview;
 
         // Mock the normalize method to verify it's called
-        const normalizeSpy = jest.spyOn(gridview, 'normalize');
+        const normalizeSpy = vi.spyOn(gridview, 'normalize');
 
         // Adding a group should trigger normalization
         api.addGroup({ direction: 'left' });
@@ -10710,7 +10710,7 @@ describe('dockviewComponent', () => {
             // restoring them, which makes the requestAnimationFrame await
             // below hang and time out. Force real timers here so the
             // animation-frame callback actually fires.
-            jest.useRealTimers();
+            vi.useRealTimers();
 
             const c = document.createElement('div');
             const dv = new DockviewComponent(c, {
@@ -10729,7 +10729,7 @@ describe('dockviewComponent', () => {
             expect(panel1.api.renderer).toBe('always');
             const sourceGroup = panel1.api.group;
 
-            const updateSpy = jest.spyOn(
+            const updateSpy = vi.spyOn(
                 dv.overlayRenderContainer,
                 'updateAllPositions'
             );

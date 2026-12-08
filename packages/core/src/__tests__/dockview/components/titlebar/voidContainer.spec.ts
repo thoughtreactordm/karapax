@@ -14,7 +14,7 @@ import { PointerDragController } from '../../../../dnd/pointer/pointerDragContro
 describe('voidContainer', () => {
     test('that `pointerDown` triggers activation', () => {
         const accessor = fromPartial<DockviewComponent>({
-            doSetGroupActive: jest.fn(),
+            doSetGroupActive: vi.fn(),
             options: {},
         });
         const group = fromPartial<DockviewGroupPanel>({});
@@ -131,7 +131,7 @@ describe('voidContainer', () => {
             const cut = new VoidContainer(accessor, group);
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(1);
 
@@ -150,7 +150,7 @@ describe('voidContainer', () => {
             const cut = new VoidContainer(accessor, group);
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -171,7 +171,7 @@ describe('voidContainer', () => {
 
             // Initially not disabled
             let event = new Event('dragstart');
-            let spy = jest.spyOn(event, 'preventDefault');
+            let spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -179,7 +179,7 @@ describe('voidContainer', () => {
             options.disableDnd = true;
             cut.updateDragAndDropState();
             event = new Event('dragstart');
-            spy = jest.spyOn(event, 'preventDefault');
+            spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(1);
 
@@ -187,7 +187,7 @@ describe('voidContainer', () => {
             options.disableDnd = false;
             cut.updateDragAndDropState();
             event = new Event('dragstart');
-            spy = jest.spyOn(event, 'preventDefault');
+            spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -205,7 +205,7 @@ describe('voidContainer', () => {
             });
             const cut = new VoidContainer(accessor, group);
 
-            const spy = jest.fn();
+            const spy = vi.fn();
             cut.onDragStart(spy);
 
             fireEvent.dragStart(cut.element);
@@ -232,7 +232,7 @@ describe('voidContainer', () => {
             const event = new Event('dragstart') as DragEvent;
             // jsdom's DragEvent constructor doesn't preserve shiftKey,
             // so the default-false matches the unshifted case.
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(1);
 
@@ -257,7 +257,7 @@ describe('voidContainer', () => {
             overlay.appendChild(cut.element);
 
             const event = new Event('dragstart') as DragEvent;
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -275,7 +275,7 @@ describe('voidContainer', () => {
             const cut = new VoidContainer(accessor, group);
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(1);
 
@@ -293,7 +293,7 @@ describe('voidContainer', () => {
             const cut = new VoidContainer(accessor, group);
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -310,7 +310,7 @@ describe('voidContainer', () => {
             const cut = new VoidContainer(accessor, group);
 
             const event = new Event('dragstart');
-            const spy = jest.spyOn(event, 'preventDefault');
+            const spy = vi.spyOn(event, 'preventDefault');
             fireEvent(cut.element, event);
             expect(spy).toHaveBeenCalledTimes(0);
 
@@ -327,9 +327,9 @@ describe('voidContainer', () => {
         });
 
         test('a touch press held past the initiation delay sets up a group PanelTransfer (panelId=null)', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const accessor = fromPartial<DockviewComponent>({
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
                 id: 'componentId',
                 options: {},
             });
@@ -340,7 +340,7 @@ describe('voidContainer', () => {
             });
             const cut = new VoidContainer(accessor, group);
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -349,7 +349,7 @@ describe('voidContainer', () => {
                 clientX: 0,
                 clientY: 0,
             });
-            jest.advanceTimersByTime(300);
+            vi.advanceTimersByTime(300);
             fireEvent.pointerMove(window, {
                 pointerId: 1,
                 pointerType: 'touch',
@@ -368,13 +368,13 @@ describe('voidContainer', () => {
             expect(data[0].panelId).toBeNull();
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('a floating group can be touch-dragged (long-press substitutes for the HTML5 shift modifier)', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const accessor = fromPartial<DockviewComponent>({
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
                 id: 'componentId',
                 options: {},
             });
@@ -385,7 +385,7 @@ describe('voidContainer', () => {
             });
             const cut = new VoidContainer(accessor, group);
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -397,7 +397,7 @@ describe('voidContainer', () => {
             // Floating groups require a longer hold (500ms) than the
             // default 250ms so the move-the-float gesture and the redock
             // gesture don't both fire on a short drag.
-            jest.advanceTimersByTime(550);
+            vi.advanceTimersByTime(550);
             fireEvent.pointerMove(window, {
                 pointerId: 1,
                 pointerType: 'touch',
@@ -413,13 +413,13 @@ describe('voidContainer', () => {
             ).toBe(true);
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('a short drag on a floating group does NOT trigger redock (pressTolerance: Infinity)', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const accessor = fromPartial<DockviewComponent>({
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
                 id: 'componentId',
                 options: {},
             });
@@ -430,7 +430,7 @@ describe('voidContainer', () => {
             });
             const cut = new VoidContainer(accessor, group);
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -442,7 +442,7 @@ describe('voidContainer', () => {
             // Move within the pre-arm window — for a floating group this
             // must NOT promote to a redock (the overlay's move-the-float
             // drag owns this gesture).
-            jest.advanceTimersByTime(100);
+            vi.advanceTimersByTime(100);
             fireEvent.pointerMove(window, {
                 pointerId: 1,
                 pointerType: 'touch',
@@ -453,12 +453,12 @@ describe('voidContainer', () => {
             expect(onDragStart).not.toHaveBeenCalled();
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('disableDnd suppresses the touch drag', () => {
             const accessor = fromPartial<DockviewComponent>({
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
                 id: 'componentId',
                 options: { disableDnd: true },
             });
@@ -469,7 +469,7 @@ describe('voidContainer', () => {
             });
             const cut = new VoidContainer(accessor, group);
 
-            const onDragStart = jest.fn();
+            const onDragStart = vi.fn();
             cut.onDragStart(onDragStart);
 
             fireEvent.pointerDown(cut.element, {
@@ -496,11 +496,11 @@ describe('voidContainer', () => {
             const accessor = fromPartial<DockviewComponent>({
                 id: 'testcomponentid',
                 options: {},
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
             });
 
             const groupView = fromPartial<DockviewGroupPanelModel>({
-                canDisplayOverlay: jest.fn().mockReturnValue(true),
+                canDisplayOverlay: vi.fn().mockReturnValue(true),
                 dropTargetContainer: undefined,
             });
 
@@ -514,10 +514,10 @@ describe('voidContainer', () => {
 
             const cut = new VoidContainer(accessor, group);
 
-            jest.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
+            vi.spyOn(cut.element, 'offsetHeight', 'get').mockImplementation(
                 () => 100
             );
-            jest.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
+            vi.spyOn(cut.element, 'offsetWidth', 'get').mockImplementation(
                 () => 100
             );
 
@@ -594,26 +594,26 @@ describe('voidContainer', () => {
         });
 
         test('factory is invoked, init is called, and dispose runs after drag start', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
 
             const ghostElement = document.createElement('div');
             ghostElement.textContent = 'custom-ghost';
 
-            const init = jest.fn();
-            const dispose = jest.fn();
+            const init = vi.fn();
+            const dispose = vi.fn();
             const renderer: IGroupDragGhostRenderer = {
                 element: ghostElement,
                 init,
                 dispose,
             };
-            const factory = jest.fn(() => renderer);
+            const factory = vi.fn(() => renderer);
 
             const fakeApi = { id: 'api-id' };
             const accessor = fromPartial<DockviewComponent>({
                 id: 'accessor_id',
                 api: fakeApi as any,
                 options: { createGroupDragGhostComponent: factory },
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
                 // The custom-ghost resolution lives in the AdvancedDnD module
                 // (covered by its own tests). Here we stub the host's ghost
                 // builder — exactly what DockviewComponent provides to
@@ -632,12 +632,12 @@ describe('voidContainer', () => {
 
             const cut = new VoidContainer(accessor, group);
 
-            const setDragImage = jest.fn();
+            const setDragImage = vi.fn();
             const event = new Event('dragstart');
             Object.defineProperty(event, 'dataTransfer', {
                 value: {
                     setDragImage,
-                    setData: jest.fn(),
+                    setData: vi.fn(),
                     items: [],
                 } as unknown as DataTransfer,
             });
@@ -647,20 +647,20 @@ describe('voidContainer', () => {
             expect(init).toHaveBeenCalledWith({ group, api: fakeApi });
             expect(dispose).not.toHaveBeenCalled();
 
-            jest.runAllTimers();
+            vi.runAllTimers();
             expect(dispose).toHaveBeenCalledTimes(1);
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         test('default "Multiple Panels" ghost is used when no factory is provided', () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
 
             const accessor = fromPartial<DockviewComponent>({
                 id: 'accessor_id',
                 options: {},
-                doSetGroupActive: jest.fn(),
+                doSetGroupActive: vi.fn(),
             });
             const group = fromPartial<DockviewGroupPanel>({
                 id: 'g1',
@@ -670,12 +670,12 @@ describe('voidContainer', () => {
 
             const cut = new VoidContainer(accessor, group);
 
-            const setDragImage = jest.fn();
+            const setDragImage = vi.fn();
             const event = new Event('dragstart');
             Object.defineProperty(event, 'dataTransfer', {
                 value: {
                     setDragImage,
-                    setData: jest.fn(),
+                    setData: vi.fn(),
                     items: [],
                 } as unknown as DataTransfer,
             });
@@ -688,10 +688,10 @@ describe('voidContainer', () => {
             // to viewport width and renders as a horizontal bar.
             expect(ghost.style.display).toBe('inline-block');
 
-            jest.runAllTimers();
+            vi.runAllTimers();
 
             cut.dispose();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
     });
 });

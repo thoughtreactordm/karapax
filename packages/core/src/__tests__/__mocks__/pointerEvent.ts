@@ -24,7 +24,7 @@ if (typeof window.PointerEvent === 'undefined') {
 // Polyfill on Document.prototype so any document (including popout
 // stand-ins created via `document.implementation.createHTMLDocument`)
 // inherits these. Tests that need a specific element under the pointer
-// override per-instance via `jest.spyOn(theDoc, 'elementsFromPoint')`.
+// override per-instance via `vi.spyOn(theDoc, 'elementsFromPoint')`.
 if (typeof Document.prototype.elementsFromPoint !== 'function') {
     Document.prototype.elementsFromPoint = function () {
         return [];

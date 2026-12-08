@@ -34,9 +34,9 @@ function makeDOMRect(
 function createMockPanel(id: string): IDockviewPanel {
     const tabRenderer: ITabRenderer = {
         element: document.createElement('div'),
-        init: jest.fn(),
-        update: jest.fn(),
-        dispose: jest.fn(),
+        init: vi.fn(),
+        update: vi.fn(),
+        dispose: vi.fn(),
     };
 
     return fromPartial<IDockviewPanel>({
@@ -63,14 +63,14 @@ function createTabs(
             },
             disableDnd: options.disableDnd,
         },
-        onDidOptionsChange: jest.fn().mockReturnValue({ dispose: jest.fn() }),
+        onDidOptionsChange: vi.fn().mockReturnValue({ dispose: vi.fn() }),
     });
 
     const group = fromPartial<DockviewGroupPanel>({
         id: 'test-group',
         locked: false,
         model: fromPartial({
-            canDisplayOverlay: jest.fn().mockReturnValue(true),
+            canDisplayOverlay: vi.fn().mockReturnValue(true),
             dropTargetContainer: undefined,
         }),
     });
@@ -96,7 +96,7 @@ function mockTabRect(
     element: HTMLElement,
     rect: { left: number; width: number }
 ): void {
-    jest.spyOn(element, 'getBoundingClientRect').mockReturnValue(
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
         makeDOMRect(rect.left, 0, rect.width, 30)
     );
 }
@@ -106,14 +106,14 @@ describe('tabs - animation', () => {
 
     beforeEach(() => {
         rAFCallbacks = [];
-        jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
             rAFCallbacks.push(cb);
             return rAFCallbacks.length;
         });
     });
 
     afterEach(() => {
-        jest.restoreAllMocks();
+        vi.restoreAllMocks();
     });
 
     function flushRAF() {
@@ -424,7 +424,7 @@ describe('tabs - animation', () => {
                     pointerType: 'touch',
                 }),
                 source: elements[0],
-                getData: () => ({ dispose: jest.fn() }),
+                getData: () => ({ dispose: vi.fn() }),
             });
             window.dispatchEvent(
                 new PointerEvent('pointerup', {
@@ -653,11 +653,11 @@ describe('tabs - animation', () => {
                 ._chipRenderers as Map<string, any>;
             chipRenderers.set('feature-group', {
                 chip: { element: document.createElement('span') },
-                disposable: { dispose: jest.fn() },
+                disposable: { dispose: vi.fn() },
             });
             chipRenderers.set('monitoring-group', {
                 chip: { element: document.createElement('span') },
-                disposable: { dispose: jest.fn() },
+                disposable: { dispose: vi.fn() },
             });
 
             // Start drag on panel-d (index 3)
@@ -728,7 +728,7 @@ describe('tabs - animation', () => {
                 ._chipRenderers as Map<string, any>;
             chipRenderers.set('groupA', {
                 chip: { element: document.createElement('span') },
-                disposable: { dispose: jest.fn() },
+                disposable: { dispose: vi.fn() },
             });
 
             // Simulate cross-group chip drag state (source chip from another
@@ -802,11 +802,11 @@ describe('tabs - animation', () => {
                 ._chipRenderers as Map<string, any>;
             chipRenderers.set('feature-group', {
                 chip: { element: document.createElement('span') },
-                disposable: { dispose: jest.fn() },
+                disposable: { dispose: vi.fn() },
             });
             chipRenderers.set('monitoring-group', {
                 chip: { element: document.createElement('span') },
-                disposable: { dispose: jest.fn() },
+                disposable: { dispose: vi.fn() },
             });
 
             // Manually initialize a group drag (sourceTabGroupId is set)
@@ -977,7 +977,7 @@ describe('tabs - animation', () => {
             const firstIndex = getAnimState(tabs).currentInsertionIndex;
 
             // Spy on applyDragOverTransforms to check if it's called again
-            const applySpy = jest.spyOn(tabs as any, 'applyDragOverTransforms');
+            const applySpy = vi.spyOn(tabs as any, 'applyDragOverTransforms');
 
             // Second dragover with same result
             (tabs as any).handleDragOver({ clientX: 95 } as DragEvent);
@@ -1004,7 +1004,7 @@ describe('tabs - animation', () => {
             mockTabRect(elements[1], { left: 80, width: 80 });
 
             // Mock getPanelData to return an external group's panel
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1031,7 +1031,7 @@ describe('tabs - animation', () => {
             const panel = createMockPanel('panel-a');
             tabs.openPanel(panel, 0);
 
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1087,7 +1087,7 @@ describe('tabs - animation', () => {
             const elements = getTabElements(tabs);
             mockTabRect(elements[0], { left: 0, width: 80 });
 
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1112,7 +1112,7 @@ describe('tabs - animation', () => {
         });
 
         test('dragleave clears dropTargetContainer overlay for external drags', () => {
-            const clearMock = jest.fn();
+            const clearMock = vi.fn();
             const { tabs, group } = createTabs({ tabAnimation: 'smooth' });
 
             // Set up a dropTargetContainer with a model that tracks clear() calls
@@ -1126,7 +1126,7 @@ describe('tabs - animation', () => {
             const elements = getTabElements(tabs);
             mockTabRect(elements[0], { left: 0, width: 80 });
 
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1156,7 +1156,7 @@ describe('tabs - animation', () => {
             // When an intra-group drag passes over the panel content area the
             // anchor overlay may be set there. On re-entering the tab strip the
             // gap animation takes over and the overlay must be cleared.
-            const clearMock = jest.fn();
+            const clearMock = vi.fn();
             const { tabs, group } = createTabs({ tabAnimation: 'smooth' });
 
             (group.model as any).dropTargetContainer = {
@@ -1191,7 +1191,7 @@ describe('tabs - animation', () => {
             // For cross-group drag the individual tab Droptargets manage the
             // anchor overlay (smooth animation between groups). The capturing
             // dragover must not clear it.
-            const clearMock = jest.fn();
+            const clearMock = vi.fn();
             const { tabs, group } = createTabs({ tabAnimation: 'smooth' });
 
             (group.model as any).dropTargetContainer = {
@@ -1204,7 +1204,7 @@ describe('tabs - animation', () => {
             const elements = getTabElements(tabs);
             mockTabRect(elements[0], { left: 0, width: 80 });
 
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1232,7 +1232,7 @@ describe('tabs - animation', () => {
             tabs.openPanel(panelA, 0);
 
             // Mock getPanelData to return same group
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1429,7 +1429,7 @@ describe('tabs - animation', () => {
                 ._chipRenderers as Map<string, any>;
             chipRenderers.set('tg-1', {
                 chip,
-                disposable: { dispose: jest.fn() },
+                disposable: { dispose: vi.fn() },
             });
 
             return { tabs, accessor, group, tabGroup, chip, elements };
@@ -1446,8 +1446,8 @@ describe('tabs - animation', () => {
                 dataTransfer: {
                     effectAllowed: 'uninitialized',
                     items: { length: 0 },
-                    setData: jest.fn(),
-                    setDragImage: jest.fn(),
+                    setData: vi.fn(),
+                    setDragImage: vi.fn(),
                 },
             } as unknown as DragEvent;
             (tabs as any)._handleChipDragStart(tabGroup, chip, event);
@@ -1598,7 +1598,7 @@ describe('tabs - animation', () => {
                 'panel-b',
             ]);
 
-            const moveTabGroupMock = jest.fn();
+            const moveTabGroupMock = vi.fn();
             (tabs as any).group.model.moveTabGroup = moveTabGroupMock;
 
             triggerChipDragStart(tabs, tabGroup, chip);
@@ -1621,7 +1621,7 @@ describe('tabs - animation', () => {
             const { tabs, accessor, group, tabGroup, chip } =
                 setupChipDrag('smooth');
 
-            const moveGroupOrPanelMock = jest.fn();
+            const moveGroupOrPanelMock = vi.fn();
             (accessor as any).moveGroupOrPanel = moveGroupOrPanelMock;
 
             // The tab group does NOT exist in this group (simulate cross-group)
@@ -1667,7 +1667,7 @@ describe('tabs - animation', () => {
             const { tabs, accessor, group, tabGroup, chip } =
                 setupChipDrag('default');
 
-            const moveGroupOrPanelMock = jest.fn();
+            const moveGroupOrPanelMock = vi.fn();
             (accessor as any).moveGroupOrPanel = moveGroupOrPanelMock;
 
             // The tab group does NOT exist in this group
@@ -1709,8 +1709,8 @@ describe('tabs - animation', () => {
             const { tabs, accessor, group, tabGroup, chip } =
                 setupChipDrag('default');
 
-            const moveTabGroupMock = jest.fn();
-            const moveGroupOrPanelMock = jest.fn();
+            const moveTabGroupMock = vi.fn();
+            const moveGroupOrPanelMock = vi.fn();
             (group.model as any).moveTabGroup = moveTabGroupMock;
             (accessor as any).moveGroupOrPanel = moveGroupOrPanelMock;
 
@@ -1738,8 +1738,8 @@ describe('tabs - animation', () => {
             // the dragged tab group — the group lives in another dockview
             // group. Simulate the cross-group condition.
             (group.model as any).getTabGroups = () => [];
-            (accessor as any).moveGroupOrPanel = jest.fn();
-            (accessor as any).getPanel = jest.fn().mockReturnValue({
+            (accessor as any).moveGroupOrPanel = vi.fn();
+            (accessor as any).getPanel = vi.fn().mockReturnValue({
                 model: {
                     getTabGroups: () => [tabGroup],
                 },
@@ -1917,7 +1917,7 @@ describe('tabs - animation', () => {
             mockTabRect(elements[0], { left: 0, width: 80 });
 
             // Provide getPanel so the external drag path doesn't throw
-            (accessor as any).getPanel = jest.fn().mockReturnValue(undefined);
+            (accessor as any).getPanel = vi.fn().mockReturnValue(undefined);
 
             // Set up stale _animState from a previous drag of tab group 'old-tg'
             (tabs as any)._animState = {
@@ -1930,7 +1930,7 @@ describe('tabs - animation', () => {
             };
 
             // Mock getPanelData to return a DIFFERENT tab group from another group
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -1975,7 +1975,7 @@ describe('tabs - animation', () => {
             (tabs as any)._animState = originalState;
 
             // Same tab group id — not stale
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -2008,10 +2008,10 @@ describe('tabs - animation', () => {
             mockTabRect(elements[0], { left: 0, width: 80 });
 
             // Provide getPanel so the external drag path doesn't throw
-            (accessor as any).getPanel = jest.fn().mockReturnValue(undefined);
+            (accessor as any).getPanel = vi.fn().mockReturnValue(undefined);
 
             // Chip drag (has tabGroupId) should NOT be skipped in default mode
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -2037,7 +2037,7 @@ describe('tabs - animation', () => {
             tabs.openPanel(panelA, 0);
 
             // Regular tab drag (no tabGroupId) — should be skipped in default mode
-            const spy = jest
+            const spy = vi
                 .spyOn(dataTransfer, 'getPanelData')
                 .mockReturnValue(
                     new dataTransfer.PanelTransfer(
@@ -2104,7 +2104,7 @@ describe('tabs - animation', () => {
                     pointerType: 'touch',
                 }),
                 source: tabAEl,
-                getData: () => ({ dispose: jest.fn() }),
+                getData: () => ({ dispose: vi.fn() }),
             });
             window.dispatchEvent(
                 new PointerEvent('pointerup', {

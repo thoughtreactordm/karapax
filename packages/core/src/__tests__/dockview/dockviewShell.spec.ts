@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import {
     EdgeGroupView,
     EdgeGroupOptions,
@@ -5,10 +6,10 @@ import {
     ShellManager,
 } from '../../dockview/dockviewShell';
 
-function makeGroup(): IEdgeGroupHost & { layout: jest.Mock } {
+function makeGroup(): IEdgeGroupHost & { layout: Mock } {
     return {
         element: document.createElement('div'),
-        layout: jest.fn(),
+        layout: vi.fn(),
     };
 }
 
@@ -301,13 +302,13 @@ describe('EdgeGroupView', () => {
 describe('ShellManager', () => {
     let container: HTMLElement;
     let dockviewElement: HTMLElement;
-    let layoutGrid: jest.Mock;
+    let layoutGrid: Mock;
 
     beforeEach(() => {
         container = document.createElement('div');
         document.body.appendChild(container);
         dockviewElement = document.createElement('div');
-        layoutGrid = jest.fn();
+        layoutGrid = vi.fn();
     });
 
     afterEach(() => {
@@ -823,7 +824,7 @@ describe('ShellManager', () => {
                 }
             };
 
-            jest.spyOn(window, 'requestAnimationFrame').mockImplementation(
+            vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
                 (cb) => {
                     rAFCallbacks.push(cb);
                     return rAFCallbacks.length;
@@ -833,7 +834,7 @@ describe('ShellManager', () => {
 
         afterEach(() => {
             window.ResizeObserver = originalResizeObserver;
-            jest.restoreAllMocks();
+            vi.restoreAllMocks();
         });
 
         function fireResize(width: number, height: number): void {

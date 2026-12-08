@@ -1,3 +1,4 @@
+import type { Mock, Mocked, MockInstance } from 'vitest';
 import { fireEvent } from '@testing-library/dom';
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
 import {
@@ -10,18 +11,18 @@ describe('PointerDragController', () => {
         // Clear any in-flight drag so it doesn't leak between tests.
         PointerDragController.getInstance().cancel();
         // Restore real timers in case a test used fake ones.
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     function makeTarget(element: HTMLElement): {
         target: IPointerDropTargetHandle;
-        handleDragOver: jest.Mock;
-        handleDragLeave: jest.Mock;
-        handleDrop: jest.Mock;
+        handleDragOver: Mock;
+        handleDragLeave: Mock;
+        handleDrop: Mock;
     } {
-        const handleDragOver = jest.fn();
-        const handleDragLeave = jest.fn();
-        const handleDrop = jest.fn();
+        const handleDragOver = vi.fn();
+        const handleDragLeave = vi.fn();
+        const handleDrop = vi.fn();
         const target: IPointerDropTargetHandle = {
             element,
             handleDragOver,
@@ -51,7 +52,7 @@ describe('PointerDragController', () => {
 
     test('beginDrag fires onDragStart and installs window listeners', () => {
         const controller = PointerDragController.getInstance();
-        const onDragStart = jest.fn();
+        const onDragStart = vi.fn();
         const dispose = controller.onDragStart(onDragStart);
 
         const source = document.createElement('div');
@@ -61,7 +62,7 @@ describe('PointerDragController', () => {
                 clientY: 5,
             }),
             source,
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
         });
 
         expect(onDragStart).toHaveBeenCalledTimes(1);
@@ -79,7 +80,7 @@ describe('PointerDragController', () => {
         const targetEl = document.createElement('div');
         document.body.appendChild(targetEl);
 
-        const elementsFromPointSpy = jest
+        const elementsFromPointSpy = vi
             .spyOn(document, 'elementsFromPoint')
             .mockReturnValue([targetEl]);
 
@@ -92,7 +93,7 @@ describe('PointerDragController', () => {
                 clientY: 0,
             }),
             source: document.createElement('div'),
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
         });
 
         window.dispatchEvent(
@@ -113,7 +114,7 @@ describe('PointerDragController', () => {
         const targetEl = document.createElement('div');
         document.body.appendChild(targetEl);
 
-        const spy = jest.spyOn(document, 'elementsFromPoint');
+        const spy = vi.spyOn(document, 'elementsFromPoint');
 
         const { target, handleDragLeave } = makeTarget(targetEl);
         const reg = controller.registerTarget(target);
@@ -121,7 +122,7 @@ describe('PointerDragController', () => {
         controller.beginDrag({
             pointerEvent: makePointerEvent('pointermove'),
             source: document.createElement('div'),
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
         });
 
         // First move — pointer is over the target.
@@ -145,20 +146,20 @@ describe('PointerDragController', () => {
     });
 
     test('pointerup over a target fires drop and disposes payload after the current tick', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const controller = PointerDragController.getInstance();
 
         const targetEl = document.createElement('div');
         document.body.appendChild(targetEl);
 
-        const spy = jest
+        const spy = vi
             .spyOn(document, 'elementsFromPoint')
             .mockReturnValue([targetEl]);
 
         const { target, handleDrop } = makeTarget(targetEl);
         const reg = controller.registerTarget(target);
 
-        const dataDispose = jest.fn();
+        const dataDispose = vi.fn();
         controller.beginDrag({
             pointerEvent: makePointerEvent('pointermove'),
             source: document.createElement('div'),
@@ -176,7 +177,7 @@ describe('PointerDragController', () => {
         // Disposal is deferred so consumers can still read transfer data
         // during their drop handlers.
         expect(dataDispose).not.toHaveBeenCalled();
-        jest.runAllTimers();
+        vi.runAllTimers();
         expect(dataDispose).toHaveBeenCalledTimes(1);
 
         reg.dispose();
@@ -190,7 +191,7 @@ describe('PointerDragController', () => {
         const targetEl = document.createElement('div');
         document.body.appendChild(targetEl);
 
-        const spy = jest
+        const spy = vi
             .spyOn(document, 'elementsFromPoint')
             .mockReturnValue([targetEl]);
 
@@ -200,7 +201,7 @@ describe('PointerDragController', () => {
         controller.beginDrag({
             pointerEvent: makePointerEvent('pointermove'),
             source: document.createElement('div'),
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
         });
 
         window.dispatchEvent(
@@ -222,7 +223,7 @@ describe('PointerDragController', () => {
 
         const targetEl = document.createElement('div');
         document.body.appendChild(targetEl);
-        const spy = jest
+        const spy = vi
             .spyOn(document, 'elementsFromPoint')
             .mockReturnValue([targetEl]);
 
@@ -232,7 +233,7 @@ describe('PointerDragController', () => {
         controller.beginDrag({
             pointerEvent: makePointerEvent('pointermove', { pointerId: 1 }),
             source: document.createElement('div'),
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
         });
 
         // Different pointerId — must NOT route through the target.
@@ -270,14 +271,14 @@ describe('PointerDragController', () => {
         const r1 = controller.registerTarget(rootHandle.target);
         const r2 = controller.registerTarget(innerHandle.target);
 
-        const spy = jest
+        const spy = vi
             .spyOn(document, 'elementsFromPoint')
             .mockReturnValue([inner, root]);
 
         controller.beginDrag({
             pointerEvent: makePointerEvent('pointermove'),
             source: document.createElement('div'),
-            getData: () => ({ dispose: jest.fn() }),
+            getData: () => ({ dispose: vi.fn() }),
         });
 
         window.dispatchEvent(
@@ -321,7 +322,7 @@ describe('PointerDragController', () => {
             controller.beginDrag({
                 pointerEvent: makePointerEvent('pointermove'),
                 source,
-                getData: () => ({ dispose: jest.fn() }),
+                getData: () => ({ dispose: vi.fn() }),
             });
 
             // Iframes / webviews shielded; non-iframe elements unaffected.
@@ -350,7 +351,7 @@ describe('PointerDragController', () => {
             controller.beginDrag({
                 pointerEvent: makePointerEvent('pointermove'),
                 source,
-                getData: () => ({ dispose: jest.fn() }),
+                getData: () => ({ dispose: vi.fn() }),
             });
             expect(iframe.style.pointerEvents).toBe('none');
 
@@ -386,14 +387,14 @@ describe('PointerDragController', () => {
             // Hit-test should resolve via the popout's document. Assign
             // directly (rather than spy) since elementsFromPoint lives on
             // Document.prototype in jsdom and `spyOn` can't intercept that.
-            (otherDoc as any).elementsFromPoint = jest
+            (otherDoc as any).elementsFromPoint = vi
                 .fn()
                 .mockReturnValue([targetEl]);
 
             controller.beginDrag({
                 pointerEvent: makePointerEvent('pointermove'),
                 source,
-                getData: () => ({ dispose: jest.fn() }),
+                getData: () => ({ dispose: vi.fn() }),
             });
 
             // Fire the move on the popout window (NOT the main `window`).
