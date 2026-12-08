@@ -357,7 +357,7 @@ describe('gridview', () => {
         });
 
         const disposable = gridview.onDidLayoutChange(() => {
-            fail('onDidLayoutChange shouldnt have been called');
+            expect.fail('onDidLayoutChange shouldnt have been called');
         });
 
         const result = gridview.toJSON();

@@ -6,7 +6,6 @@ import type {
     GroupPanelPartInitParameters,
     IContentRenderer,
     ITabRenderer,
-    IWatermarkRenderer,
 } from '../../dock/types';
 import type { PanelUpdateEvent, Parameters } from '../../panel/types';
 import type {
@@ -21,7 +20,6 @@ import type { DockPanelApi } from '../../api/dockPanelApi';
 import type { IDockPanel } from '../../dock/dockPanel';
 import type { IDockPanelModel } from '../../dock/dockPanelModel';
 import { DockGroupPanel } from '../../dock/dockGroupPanel';
-import type { WatermarkRendererInitParameters } from '../../dock/types';
 import { createOffsetDragOverEvent } from '../__test_utils__/utils';
 import { OverlayRenderContainer } from '../../overlay/overlayRenderContainer';
 import { Emitter } from '../../events';
@@ -73,42 +71,6 @@ class TestModel implements IDockPanelModel {
     }
 
     dispose(): void {
-        //
-    }
-}
-
-class Watermark implements IWatermarkRenderer {
-    public readonly element = document.createElement('div');
-
-    constructor() {
-        this.element.className = `watermark-test-container`;
-    }
-
-    get id() {
-        return 'watermark-id';
-    }
-
-    init(params: WatermarkRendererInitParameters) {
-        //
-    }
-
-    layout(width: number, height: number) {
-        // noop
-    }
-
-    update(event: PanelUpdateEvent) {
-        // noop
-    }
-
-    focus() {
-        // noop
-    }
-
-    toJSON() {
-        return {};
-    }
-
-    dispose() {
         //
     }
 }
@@ -272,7 +234,6 @@ describe('dockGroupPanelModel', () => {
 
         dock = fromPartial<DockComponent>({
             options: {},
-            createWatermarkComponent: () => new Watermark(),
             doSetGroupActive: vi.fn(),
             id: 'dock-1',
             removePanel: removePanelMock,
@@ -719,16 +680,16 @@ describe('dockGroupPanelModel', () => {
         );
 
         cut.headerPosition = 'top';
-        expect(cut.tabsContainer.direction).toBe('horizontal');
+        expect((cut as any).tabsContainer.direction).toBe('horizontal');
 
         cut.headerPosition = 'bottom';
-        expect(cut.tabsContainer.direction).toBe('horizontal');
+        expect((cut as any).tabsContainer.direction).toBe('horizontal');
 
         cut.headerPosition = 'left';
-        expect(cut.tabsContainer.direction).toBe('vertical');
+        expect((cut as any).tabsContainer.direction).toBe('vertical');
 
         cut.headerPosition = 'right';
-        expect(cut.tabsContainer.direction).toBe('vertical');
+        expect((cut as any).tabsContainer.direction).toBe('vertical');
     });
 
     test('toJSON() includes headerPosition when non-default', () => {

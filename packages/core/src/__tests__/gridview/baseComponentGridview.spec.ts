@@ -67,20 +67,20 @@ class TestPanel implements IGridPanelView {
 }
 
 class ClassUnderTest extends BaseGrid<TestPanel> {
-    readonly gridview = this.gridview;
+    override readonly gridview = this.gridview;
 
     constructor(parentElement: HTMLElement, options: BaseGridOptions) {
         super(parentElement, options);
     }
 
-    doRemoveGroup(
+    override doRemoveGroup(
         group: TestPanel,
         options?: { skipActive?: boolean; skipDispose?: boolean }
     ): TestPanel {
         return super.doRemoveGroup(group, options);
     }
 
-    doAddGroup(group: TestPanel, location?: number[], size?: number): void {
+    override doAddGroup(group: TestPanel, location?: number[], size?: number): void {
         this._groups.set(group.id, {
             value: group,
             disposable: {

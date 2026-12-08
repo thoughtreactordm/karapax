@@ -52,7 +52,7 @@ describe('tabsContainer', () => {
             .item(0) as HTMLElement;
 
         if (!emptySpace!) {
-            fail('element not found');
+            expect.fail('element not found');
         }
 
         vi.spyOn(emptySpace!, 'offsetHeight', 'get').mockImplementation(
@@ -113,7 +113,7 @@ describe('tabsContainer', () => {
             .item(0) as HTMLElement;
 
         if (!emptySpace!) {
-            fail('element not found');
+            expect.fail('element not found');
         }
 
         vi.spyOn(emptySpace!, 'offsetHeight', 'get').mockImplementation(
@@ -193,7 +193,7 @@ describe('tabsContainer', () => {
             .item(0) as HTMLElement;
 
         if (!emptySpace!) {
-            fail('element not found');
+            expect.fail('element not found');
         }
 
         vi.spyOn(emptySpace!, 'offsetHeight', 'get').mockImplementation(
@@ -255,7 +255,7 @@ describe('tabsContainer', () => {
                 .item(0) as HTMLElement;
 
             if (!emptySpace!) {
-                fail('element not found');
+                expect.fail('element not found');
             }
 
             vi.spyOn(emptySpace!, 'offsetHeight', 'get').mockImplementation(
@@ -333,7 +333,7 @@ describe('tabsContainer', () => {
             .item(0) as HTMLElement;
 
         if (!emptySpace!) {
-            fail('element not found');
+            expect.fail('element not found');
         }
 
         vi.spyOn(emptySpace!, 'offsetHeight', 'get').mockImplementation(
@@ -402,7 +402,7 @@ describe('tabsContainer', () => {
             .item(0) as HTMLElement;
 
         if (!emptySpace!) {
-            fail('element not found');
+            expect.fail('element not found');
         }
 
         vi.spyOn(emptySpace!, 'offsetHeight', 'get').mockImplementation(
@@ -576,7 +576,6 @@ describe('tabsContainer', () => {
             onDidAddPanel: vi.fn(),
             onDidRemovePanel: vi.fn(),
             element: document.createElement('div'),
-            addFloatingGroup: vi.fn(),
             getGroupPanel: vi.fn(),
             onDidOptionsChange: vi
                 .fn()
@@ -647,7 +646,6 @@ describe('tabsContainer', () => {
             onDidAddPanel: vi.fn(),
             onDidRemovePanel: vi.fn(),
             element: document.createElement('div'),
-            addFloatingGroup: vi.fn(),
             getGroupPanel: vi.fn(),
             onDidOptionsChange: vi
                 .fn()
@@ -718,7 +716,6 @@ describe('tabsContainer', () => {
             onDidAddPanel: vi.fn(),
             onDidRemovePanel: vi.fn(),
             element: document.createElement('div'),
-            addFloatingGroup: vi.fn(),
             getGroupPanel: vi.fn(),
             onDidOptionsChange: vi
                 .fn()
@@ -870,7 +867,6 @@ describe('tabsContainer', () => {
                     .fn()
                     .mockReturnValue({ dispose: vi.fn() }),
                 popupService: mockPopupService,
-                getPopupServiceForGroup: () => mockPopupService,
             });
 
             const mockClose = vi.fn();
@@ -1012,7 +1008,6 @@ describe('tabsContainer', () => {
                     .fn()
                     .mockReturnValue({ dispose: vi.fn() }),
                 popupService: mockPopupService,
-                getPopupServiceForGroup: () => mockPopupService,
             });
 
             const mockClose = vi.fn();
@@ -1144,7 +1139,6 @@ describe('tabsContainer', () => {
                     .fn()
                     .mockReturnValue({ dispose: vi.fn() }),
                 popupService: mockPopupService,
-                getPopupServiceForGroup: () => mockPopupService,
             });
 
             const mockClose = vi.fn();

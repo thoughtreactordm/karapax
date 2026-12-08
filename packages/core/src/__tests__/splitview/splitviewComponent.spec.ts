@@ -473,7 +473,7 @@ describe('componentSplitview', () => {
         });
 
         const disposable = splitview.onDidLayoutChange(() => {
-            fail('onDidLayoutChange shouldnt have been called');
+            expect.fail('onDidLayoutChange shouldnt have been called');
         });
 
         const result = splitview.toJSON();

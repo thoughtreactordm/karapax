@@ -20,6 +20,7 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
+    "typecheck:tests": "tsc -p tsconfig.tests.json",
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {

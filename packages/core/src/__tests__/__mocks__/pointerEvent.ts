@@ -3,7 +3,18 @@
 
 if (typeof window.PointerEvent === 'undefined') {
     class PointerEvent extends MouseEvent {
-        constructor(type, init = {}) {
+        pointerId: number;
+        pointerType: string;
+        isPrimary: boolean;
+        width: number;
+        height: number;
+        pressure: number;
+        tangentialPressure: number;
+        tiltX: number;
+        tiltY: number;
+        twist: number;
+
+        constructor(type: string, init: PointerEventInit = {}) {
             super(type, init);
             this.pointerId = init.pointerId !== undefined ? init.pointerId : 0;
             this.pointerType = init.pointerType || '';
@@ -18,11 +29,11 @@ if (typeof window.PointerEvent === 'undefined') {
             this.twist = 0;
         }
     }
-    window.PointerEvent = PointerEvent;
+    window.PointerEvent = PointerEvent as unknown as typeof window.PointerEvent;
 }
 
-// Polyfill on Document.prototype so any document (including popout
-// stand-ins created via `document.implementation.createHTMLDocument`)
+// Polyfill on Document.prototype so any document (including stand-ins
+// created via `document.implementation.createHTMLDocument`)
 // inherits these. Tests that need a specific element under the pointer
 // override per-instance via `vi.spyOn(theDoc, 'elementsFromPoint')`.
 if (typeof Document.prototype.elementsFromPoint !== 'function') {
