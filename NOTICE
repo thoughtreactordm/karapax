@@ -1,0 +1,24 @@
+Karapax
+Copyright (c) 2026 Karapax contributors
+Licensed under the MIT License (see LICENSE).
+
+This project is a fork of dockview and contains code derived from it.
+
+  Upstream project:  dockview
+  Upstream repo:     https://github.com/mathuo/dockview
+  Upstream tag:      v7.0.4
+  Upstream commit:   08097bd22495af8db171698355dffde93b9f5a88
+  Upstream tree:     f5d30caffe491772dc06d2db79ee6ed3d06d829b
+  Upstream license:  MIT, Copyright (c) 2021 mathuo
+  Import date:       2026-12-07
+
+The upstream tree at that tag was imported unmodified under upstream/ in a
+single commit ("chore: import mathuo/dockview v7.0.4 ..."). The tree hash of
+upstream/ in that commit equals the upstream tree hash above, so every later
+change in this repository can be diffed against the MIT-licensed base.
+
+Nothing from dockview v8.0.0 or any later tag, branch or release is included
+in this project, and nothing from dockview-enterprise is included. Features
+added after the import are written independently by the Karapax contributors.
+
+The original dockview copyright and permission notice is preserved in LICENSE.
