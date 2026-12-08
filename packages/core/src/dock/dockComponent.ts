@@ -239,6 +239,8 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly onUnhandledDragOver: Event<DockDndOverlayEvent>;
     readonly onDidMovePanel: Event<MovePanelEvent>;
     readonly onDidMaximizedGroupChange: Event<DockMaximizedGroupChangeEvent>;
+    readonly onDidSuspendedChange: Event<boolean>;
+    readonly suspended: boolean;
     readonly onDidCreateTabGroup: Event<DockTabGroupChangeEvent>;
     readonly onDidDestroyTabGroup: Event<DockTabGroupChangeEvent>;
     readonly onDidAddPanelToTabGroup: Event<DockTabGroupPanelChangeEvent>;
@@ -433,6 +435,9 @@ export class DockComponent
 
     private readonly _shellManager: ShellManager | undefined;
     private _inShellLayout = false;
+    private _suspended = false;
+    private _relayoutOnResume = false;
+    private _pendingLayout: { width: number; height: number } | undefined;
 
     private readonly _onDidRemoveGroup = new Emitter<DockGroupPanel>();
     readonly onDidRemoveGroup: Event<DockGroupPanel> =
@@ -441,6 +446,15 @@ export class DockComponent
     protected readonly _onDidAddGroup = new Emitter<DockGroupPanel>();
     readonly onDidAddGroup: Event<DockGroupPanel> =
         this._onDidAddGroup.event;
+
+    private readonly _onDidSuspendedChange = new Emitter<boolean>();
+    /**
+     * Fires synchronously when the dock is suspended or resumed: before the
+     * core freezes, and after it has caught up on resume. Framework adapters
+     * use it to pause and resume their panels.
+     */
+    readonly onDidSuspendedChange: Event<boolean> =
+        this._onDidSuspendedChange.event;
 
     private readonly _onDidOptionsChange = new Emitter<void>();
     readonly onDidOptionsChange: Event<void> = this._onDidOptionsChange.event;
@@ -763,6 +777,7 @@ export class DockComponent
         toggleClass(this.element, 'kx-debug', !!options.debug);
 
         this.updateTheme();
+        this.setSuspended(!!options.suspended);
 
         // Sashes mark themselves `data-dragging` on pointerdown (splitview);
         // mirror that on the root for as long as the resize gesture lasts.
@@ -837,6 +852,7 @@ export class DockComponent
                 this.fireLayoutChange();
             }),
             this._onDidOptionsChange,
+            this._onDidSuspendedChange,
             this.onDidAdd((event) => {
                 if (!this._moving) {
                     this._onDidAddGroup.fire(event);
@@ -1028,6 +1044,10 @@ export class DockComponent
             this.updateDragAndDropState();
         }
 
+        if ('suspended' in options) {
+            this.setSuspended(!!options.suspended);
+        }
+
         if ('theme' in options) {
             this.updateTheme();
         }
@@ -1057,7 +1077,69 @@ export class DockComponent
 
         this._onDidOptionsChange.fire();
 
+        // Options can change geometry, so the grid is laid out again at its
+        // current size. Toggling `suspended` alone changes none, and a
+        // suspended dock defers the pass until it resumes.
+        const onlySuspended = Object.keys(options).every(
+            (key) => key === 'suspended'
+        );
+        if (onlySuspended) {
+            return;
+        }
+        if (this._suspended) {
+            this._relayoutOnResume = true;
+            return;
+        }
         this._layoutFromShell(this.gridview.width, this.gridview.height);
+    }
+
+    /** Whether the dock is frozen. See {@link DockOptions.suspended}. */
+    get suspended(): boolean {
+        return this._suspended;
+    }
+
+    private setSuspended(suspended: boolean): void {
+        if (this._suspended === suspended) {
+            return;
+        }
+        this._suspended = suspended;
+
+        if (suspended) {
+            this._onDidSuspendedChange.fire(true);
+            this._bufferOnDidLayoutChange.pause();
+            this._shellManager?.setSuspended(true);
+            return;
+        }
+
+        // Reconnect the observers. When the shell can be measured this lays
+        // out once at its current size, which supersedes any layout() call
+        // remembered while suspended. A shell that cannot be measured (hidden
+        // or detached) gets the last remembered request instead.
+        const widthBefore = this.gridview.width;
+        const heightBefore = this.gridview.height;
+        const measured = this._shellManager?.setSuspended(false) ?? false;
+        const pending = this._pendingLayout;
+        this._pendingLayout = undefined;
+        if (!measured && pending) {
+            this.layout(pending.width, pending.height);
+        }
+        if (this._relayoutOnResume) {
+            this._relayoutOnResume = false;
+            this._layoutFromShell(this.gridview.width, this.gridview.height);
+        }
+
+        // One coalesced onDidLayoutChange for everything held back, and for
+        // a size that changed while nothing was watching it. (A plain
+        // container resize does not fire the event on a live dock; a resume
+        // does, so hosts can treat it as "geometry may have moved".)
+        if (
+            this.gridview.width !== widthBefore ||
+            this.gridview.height !== heightBefore
+        ) {
+            this._bufferOnDidLayoutChange.fire();
+        }
+        this._bufferOnDidLayoutChange.resume();
+        this._onDidSuspendedChange.fire(false);
     }
 
     override layout(
@@ -1065,6 +1147,11 @@ export class DockComponent
         height: number,
         forceResize?: boolean | undefined
     ): void {
+        if (this._suspended && !this._inShellLayout) {
+            this._pendingLayout = { width, height };
+            return;
+        }
+
         if (this._shellManager && !this._inShellLayout) {
             this._shellManager.layout(width, height);
         } else {

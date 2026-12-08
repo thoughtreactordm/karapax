@@ -133,6 +133,18 @@ export interface DockOptions {
      * Call `.layout(width, height)` to manually resize the container.
      */
     disableAutoResizing?: boolean;
+    /**
+     * Freeze the dock without tearing anything down, for workspaces that
+     * stay mounted while another one is shown.
+     *
+     * While suspended the resize observers are disconnected, `layout()`
+     * calls are remembered instead of applied and `onDidLayoutChange` is
+     * held back. The DOM is not touched, so iframes and
+     * `renderer: 'always'` content keep their state. Clearing the flag
+     * reconnects the observers, runs one layout pass at the current size and
+     * fires one `onDidLayoutChange` if anything changed meanwhile.
+     */
+    suspended?: boolean;
     hideBorders?: boolean;
     singleTabMode?: 'fullwidth' | 'default';
     nonce?: CspNonceProvider;
@@ -313,6 +325,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
      */
     const properties: Record<keyof DockOptions, undefined> = {
         disableAutoResizing: undefined,
+        suspended: undefined,
         hideBorders: undefined,
         singleTabMode: undefined,
         nonce: undefined,

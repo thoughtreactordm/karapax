@@ -479,6 +479,21 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     /**
+     * Whether the dock is frozen (see the `suspended` option). Change it with
+     * `updateOptions({ suspended })`.
+     */
+    get suspended(): boolean {
+        return this.component.suspended;
+    }
+
+    /**
+     * Invoked synchronously when the dock is suspended or resumed.
+     */
+    get onDidSuspendedChange(): Event<boolean> {
+        return this.component.onDidSuspendedChange;
+    }
+
+    /**
      * Total number of panels.
      */
     get totalPanels(): number {

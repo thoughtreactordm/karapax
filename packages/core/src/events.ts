@@ -280,8 +280,16 @@ export class AsapEvent implements IDisposable {
         });
     };
 
+    private _paused = false;
+    private _pendingWhilePaused = false;
+
     fire(): void {
         this._currentFireCount++;
+
+        if (this._paused) {
+            this._pendingWhilePaused = true;
+            return;
+        }
 
         if (this._queued) {
             return;
@@ -291,8 +299,31 @@ export class AsapEvent implements IDisposable {
 
         queueMicrotask(() => {
             this._queued = false;
+            if (this._paused) {
+                // Paused between fire() and delivery: hold it for resume().
+                this._pendingWhilePaused = true;
+                return;
+            }
             this._onFired.fire();
         });
+    }
+
+    /** Hold every fire until {@link resume}. Nothing is delivered meanwhile. */
+    pause(): void {
+        this._paused = true;
+    }
+
+    /** Deliver one coalesced event if anything fired while paused. */
+    resume(): void {
+        if (!this._paused) {
+            return;
+        }
+        this._paused = false;
+
+        if (this._pendingWhilePaused) {
+            this._pendingWhilePaused = false;
+            this.fire();
+        }
     }
 
     dispose(): void {

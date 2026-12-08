@@ -1,7 +1,7 @@
 import type { Event } from '../events';
 import { Emitter } from '../events';
 import type { IDisposable } from '../lifecycle';
-import { CompositeDisposable } from '../lifecycle';
+import { CompositeDisposable, MutableDisposable } from '../lifecycle';
 import type {
     IView} from '../splitview/splitview';
 import {
@@ -90,7 +90,7 @@ export class EdgeGroupView implements IView {
     // machinery never sees).
     private _measuredTabSize: number | undefined;
 
-    private readonly _tabSizeDisposables = new CompositeDisposable();
+    private readonly _tabSizeDisposables = new MutableDisposable();
 
     /**
      * The effective (pre-gap) collapsed size: the measured tab-strip size when
@@ -177,15 +177,22 @@ export class EdgeGroupView implements IView {
         if (!strip) {
             return;
         }
-        this._tabSizeDisposables.addDisposables(
-            watchElementResize(strip, () => {
-                this._applyMeasuredTabSize(
-                    this._orientation === 'vertical'
-                        ? strip.offsetHeight
-                        : strip.offsetWidth
-                );
-            })
-        );
+        this._tabSizeDisposables.value = watchElementResize(strip, () => {
+            this._applyMeasuredTabSize(
+                this._orientation === 'vertical'
+                    ? strip.offsetHeight
+                    : strip.offsetWidth
+            );
+        });
+    }
+
+    /** Disconnect (or reconnect) the tab-strip observer. */
+    setSuspended(suspended: boolean): void {
+        if (suspended) {
+            this._tabSizeDisposables.dispose();
+        } else {
+            this._observeTabStrip();
+        }
     }
 
     /**
@@ -456,6 +463,8 @@ export class ShellManager implements IDisposable {
     private _currentHeight = 0;
     private _gap: number;
     private _defaultCollapsedSize: number;
+    private _suspended = false;
+    private readonly _shellResize = new MutableDisposable();
 
     constructor(
         container: HTMLElement,
@@ -491,42 +500,10 @@ export class ShellManager implements IDisposable {
             0
         );
 
+        this._observeShell();
+
         this._disposables.addDisposables(
-            watchElementResize(this._shellElement, (entry) => {
-                /**
-                 * When the shell (or an ancestor) becomes hidden — e.g. a
-                 * nested dock whose `onlyWhenVisible` host panel is
-                 * deactivated — the element collapses to (0, 0) or is detached
-                 * from the DOM. Propagating that zero size would relayout the
-                 * edge-group splitview at 0, clamping the low-priority edge
-                 * groups down to their minimum size and destroying the user's
-                 * sizing. Skip these cases so sizes are preserved while hidden;
-                 * mirrors the guard in the `Resizable` base class. See #1495.
-                 *
-                 * offsetParent === null is equivalent to display: none on the
-                 * element or one of its ancestors.
-                 * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/offsetParent
-                 */
-                if (!this._shellElement.offsetParent) {
-                    return;
-                }
-
-                if (!isInDocument(this._shellElement)) {
-                    return;
-                }
-
-                const width = Math.round(entry.contentRect.width);
-                const height = Math.round(entry.contentRect.height);
-                if (
-                    width === this._currentWidth &&
-                    height === this._currentHeight
-                ) {
-                    return;
-                }
-                this._currentWidth = width;
-                this._currentHeight = height;
-                this.layout(width, height);
-            }),
+            this._shellResize,
             this._outerSplitview,
             this._middleColumn,
             centerView
@@ -579,6 +556,9 @@ export class ShellManager implements IDisposable {
             orientation,
             gapAdd
         );
+        if (this._suspended) {
+            view.setSuspended(true);
+        }
 
         const initialSize = view.isCollapsed
             ? view.collapsedSize
@@ -621,6 +601,95 @@ export class ShellManager implements IDisposable {
         this.updateTheme(this._gap, this._defaultCollapsedSize);
 
         return view;
+    }
+
+    private _observeShell(): void {
+        this._shellResize.value = watchElementResize(this._shellElement, (entry) => {
+            /**
+             * When the shell (or an ancestor) becomes hidden — e.g. a
+             * nested dock whose `onlyWhenVisible` host panel is
+             * deactivated — the element collapses to (0, 0) or is detached
+             * from the DOM. Propagating that zero size would relayout the
+             * edge-group splitview at 0, clamping the low-priority edge
+             * groups down to their minimum size and destroying the user's
+             * sizing. Skip these cases so sizes are preserved while hidden;
+             * mirrors the guard in the `Resizable` base class. See #1495.
+             *
+             * offsetParent === null is equivalent to display: none on the
+             * element or one of its ancestors.
+             * @see https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/offsetParent
+             */
+            if (!this._shellElement.offsetParent) {
+                return;
+            }
+
+            if (!isInDocument(this._shellElement)) {
+                return;
+            }
+
+            const width = Math.round(entry.contentRect.width);
+            const height = Math.round(entry.contentRect.height);
+            if (
+                width === this._currentWidth &&
+                height === this._currentHeight
+            ) {
+                return;
+            }
+            this._currentWidth = width;
+            this._currentHeight = height;
+            this.layout(width, height);
+        });
+    }
+
+    /**
+     * While suspended the shell does no work for size changes: its resize
+     * observers (the shell itself and every rail's tab strip) are
+     * disconnected. Resuming reconnects them and applies the current size in
+     * one layout pass.
+     *
+     * @returns whether a resume could measure the shell.
+     */
+    setSuspended(suspended: boolean): boolean {
+        if (this._suspended === suspended) {
+            return false;
+        }
+        this._suspended = suspended;
+
+        for (const view of this._edgeViews()) {
+            view.setSuspended(suspended);
+        }
+
+        if (suspended) {
+            this._shellResize.dispose();
+            return false;
+        }
+
+        this._observeShell();
+
+        if (
+            !this._shellElement.offsetParent ||
+            !isInDocument(this._shellElement)
+        ) {
+            return false;
+        }
+
+        const width = Math.round(this._shellElement.clientWidth);
+        const height = Math.round(this._shellElement.clientHeight);
+        if (width !== this._currentWidth || height !== this._currentHeight) {
+            this._currentWidth = width;
+            this._currentHeight = height;
+            this.layout(width, height);
+        }
+        return true;
+    }
+
+    private _edgeViews(): EdgeGroupView[] {
+        return [
+            this._topView,
+            this._bottomView,
+            this._leftView,
+            this._rightView,
+        ].filter((view): view is EdgeGroupView => view !== undefined);
     }
 
     layout(width: number, height: number): void {
