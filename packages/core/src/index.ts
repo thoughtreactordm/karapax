@@ -113,6 +113,7 @@ export type {
     DockviewGroupMoveParams,
 } from './api/dockviewGroupPanelApi';
 export type { CommonApi, DockviewGetTabGroupsOptions } from './api/component.api';
+export { SplitviewApi, GridviewApi, DockviewApi } from './api/component.api';
 export {
     createDockview,
     createGridview,
