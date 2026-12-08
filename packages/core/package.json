@@ -5,15 +5,19 @@
   "license": "MIT",
   "homepage": "https://karapax.dev",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
-    "dist"
+    "dist",
+    "structure.css"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./structure.css": "./structure.css"
   },
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",

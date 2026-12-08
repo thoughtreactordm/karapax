@@ -1,0 +1,181 @@
+/*
+ * @karapax/core/structure.css
+ *
+ * Geometry only: positioning, flex structure, overflow, sash hit areas and
+ * drag-overlay stacking. No colors, borders, fonts, transitions or theme
+ * variables. The host styles everything visible.
+ *
+ * Every rule is in the `karapax` cascade layer and every selector is wrapped
+ * in :where(), so specificity is zero. Unlayered host CSS, Tailwind v3, and
+ * later layers such as Tailwind v4 `utilities` all win without !important.
+ * With Tailwind v4, import this file before Tailwind (or declare
+ * `@layer karapax, theme, base, components, utilities;` first) so the
+ * karapax layer comes first in the layer order.
+ *
+ * ::before / ::after on .kx-tab and other host-styled elements are left for
+ * the host to use.
+ */
+
+@layer karapax {
+    /* ---- Split view: views and sashes are positioned inline by JS ------ */
+
+    :where(.kx-split-view-container) {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        height: 100%;
+    }
+    :where(.kx-sash-container) { position: absolute; inset: 0; }
+    :where(.kx-view-container) { position: relative; width: 100%; height: 100%; }
+    :where(.kx-view) { position: absolute; box-sizing: border-box; overflow: auto; }
+    :where(.kx-horizontal > .kx-view-container > .kx-view) { height: 100%; }
+    :where(.kx-vertical > .kx-view-container > .kx-view) { width: 100%; }
+
+    /* The 4px thickness is also hardcoded in splitview.ts (sashWidth). */
+    :where(.kx-sash) {
+        position: absolute;
+        z-index: 99;
+        outline: none;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+    }
+    :where(.kx-horizontal > .kx-sash-container > .kx-sash) { width: 4px; height: 100%; cursor: ew-resize; }
+    :where(.kx-vertical > .kx-sash-container > .kx-sash) { width: 100%; height: 4px; cursor: ns-resize; }
+    :where(.kx-horizontal > .kx-sash-container > .kx-sash.kx-minimum) { cursor: e-resize; }
+    :where(.kx-horizontal > .kx-sash-container > .kx-sash.kx-maximum) { cursor: w-resize; }
+    :where(.kx-vertical > .kx-sash-container > .kx-sash.kx-minimum) { cursor: s-resize; }
+    :where(.kx-vertical > .kx-sash-container > .kx-sash.kx-maximum) { cursor: n-resize; }
+    :where(.kx-sash.kx-disabled) { cursor: default; }
+    :where(.kx-splitview-disabled > .kx-sash-container > .kx-sash) { pointer-events: none; }
+
+    /* Wider hit area for fingers; the 4px sash itself stays the same. */
+    @media (pointer: coarse) {
+        :where(.kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }
+        :where(.kx-horizontal > .kx-sash-container > .kx-sash)::before { left: -10px; right: -10px; }
+        :where(.kx-vertical > .kx-sash-container > .kx-sash)::before { top: -10px; bottom: -10px; }
+    }
+
+    /* ---- Grid view ----------------------------------------------------- */
+
+    :where(.kx-grid-view, .kx-branch-node) { width: 100%; height: 100%; }
+
+    /* ---- Dock and groups ----------------------------------------------- */
+
+    :where(.kx-dock) { position: relative; }
+    :where(.kx-render-overlay) { position: absolute; z-index: 1; isolation: isolate; }
+
+    :where(.kx-groupview) {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+    }
+    :where(.kx-groupview-header-bottom) { flex-direction: column-reverse; }
+    :where(.kx-groupview-header-left) { flex-direction: row; }
+    :where(.kx-groupview-header-right) { flex-direction: row-reverse; }
+    :where(.kx-groupview > .kx-content-container) { flex-grow: 1; min-width: 0; min-height: 0; }
+    :where(.kx-edge-collapsed > .kx-content-container) { display: none; }
+
+    /* ---- Header: tabs and actions -------------------------------------- */
+
+    :where(.kx-tabs-and-actions-container) { display: flex; flex-shrink: 0; box-sizing: border-box; }
+    :where(.kx-tabs-and-actions-container.kx-groupview-header-vertical) { flex-direction: column; }
+
+    :where(.kx-tabs-container) {
+        display: flex;
+        position: relative;
+        height: 100%;
+        overflow: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-x;
+    }
+    :where(.kx-tabs-container-vertical) {
+        width: 100%;
+        height: fit-content;
+        max-height: 100%;
+        writing-mode: vertical-rl;
+        touch-action: pan-y;
+    }
+    :where(.kx-scrollable > .kx-tabs-container) { overflow: hidden; }
+
+    /* Empty header space is the drag source for the whole group. */
+    :where(.kx-void-container) {
+        display: flex;
+        flex-grow: 1;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+    }
+    :where(.kx-right-actions-container) { display: flex; }
+    :where(.kx-right-actions-container-vertical) { flex-direction: column; }
+    :where(.kx-full-width-single-tab) :where(.kx-scrollable, .kx-tabs-container, .kx-tab) { flex-grow: 1; }
+    :where(.kx-full-width-single-tab .kx-void-container) { flex-grow: 0; }
+
+    /*
+     * Pointer drags arm on pointerdown, so native panning and text selection
+     * are off. Put tab padding on the host's tab content, not on .kx-tab, so
+     * the collapsed state below can reach zero width.
+     */
+    :where(.kx-tab, .kx-tab-group-chip) {
+        position: relative;
+        flex-shrink: 0;
+        box-sizing: border-box;
+        outline: none;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+    }
+    :where(.kx-tab-group-chip) { display: inline-flex; align-items: center; align-self: center; white-space: nowrap; }
+
+    /* Out of flow while dragged, or while its tab group is collapsed. */
+    :where(.kx-tab--dragging, .kx-tab--group-collapsed, .kx-tab-group-chip--dragging) {
+        width: 0;
+        min-width: 0;
+        padding: 0;
+        margin: 0;
+        border-width: 0;
+        overflow: hidden;
+        visibility: hidden;
+        pointer-events: none;
+    }
+    /* Vertical strips: the main axis is height, so collapse that instead. */
+    :where(.kx-tabs-container-vertical) :where(.kx-tab--dragging, .kx-tab--group-collapsed) {
+        width: auto;
+        min-width: auto;
+        height: 0;
+        min-height: 0;
+    }
+
+    /* tabGroupIndicator.ts sizes the underline; CSS anchors it to an edge. */
+    :where(.kx-tab-group-underline) { position: absolute; bottom: 0; z-index: 10; pointer-events: none; }
+    :where(.kx-groupview-header-bottom .kx-tab-group-underline) { top: 0; bottom: auto; }
+    :where(.kx-tabs-container-vertical .kx-tab-group-underline) { left: 0; bottom: auto; }
+
+    :where(.kx-default-tab) { display: flex; align-items: center; width: 100%; height: 100%; white-space: nowrap; }
+    :where(.kx-default-tab-content) { flex-grow: 1; overflow: hidden; text-overflow: ellipsis; }
+
+    :where(.kx-tabs-overflow-dropdown-default) { display: flex; align-items: center; flex-shrink: 0; height: 100%; }
+    :where(.kx-tabs-overflow-container) {
+        display: flex;
+        flex-direction: column;
+        max-height: min(50vh, 400px);
+        overflow-y: auto;
+    }
+
+    /* ---- Drag and drop ------------------------------------------------- */
+
+    /* Puts the HTML5 drag source on its own layer for the drag image. */
+    :where(.kx-dragged) { transform: translate3d(0, 0, 0); }
+    :where(.kx-drop-target) { position: relative; }
+    :where(.kx-drop-target-dropzone, .kx-drop-target-container) { position: absolute; inset: 0; pointer-events: none; }
+    :where(.kx-drop-target-dropzone) { z-index: 1000; }
+    :where(.kx-drop-target-container) { z-index: 9999; overflow: hidden; }
+
+    /* dropOverlay.ts sets top/left/width/height inline on both. */
+    :where(.kx-drop-target-selection, .kx-drop-target-anchor) {
+        position: relative;
+        box-sizing: border-box;
+        pointer-events: none;
+    }
+}

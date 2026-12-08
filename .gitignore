@@ -4,3 +4,6 @@ dist/
 coverage/
 *.tsbuildinfo
 .DS_Store
+
+# Agent worktrees
+.claude/worktrees/
