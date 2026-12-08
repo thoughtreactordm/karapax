@@ -21,7 +21,7 @@ function createContext(
         getActivePanelId: () => undefined,
         getTabMap: () => new Map(),
         getChipElement: () => undefined,
-        getDirection: () => 'horizontal',
+        getDirection: () => 'horizontal',        getHeaderPosition: () => 'top',
         getColorPalette: () => palette,
         ...overrides,
     };

@@ -1,4 +1,5 @@
 import { describe, test, expect } from 'vitest';
+import type { ComponentInternalInstance } from 'vue';
 // Import core functionality that we know works
 import * as core from '@karapax/core';
 import * as splitviewView from '../splitview/view';
@@ -55,7 +56,10 @@ describe('Utility Functions', () => {
             },
         };
 
-        expect(() => utils.findComponent(mockInstance, 'non-existent')).toThrow(
+        expect(() => utils.findComponent(
+                mockInstance as unknown as ComponentInternalInstance,
+                'non-existent'
+            )).toThrow(
             "Failed to find Vue Component 'non-existent'"
         );
     });

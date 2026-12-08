@@ -1,6 +1,8 @@
 import type { Mock } from 'vitest';
 import type {
-    IEdgeGroupHost} from '../../dock/dockShell';
+    EdgeGroupOptions,
+    IEdgeGroupHost,
+} from '../../dock/dockShell';
 import {
     EdgeGroupView,
     ShellManager,
@@ -317,7 +319,7 @@ describe('ShellManager', () => {
 
     function makeShell(
         config: Partial<
-            Record<'top' | 'bottom' | 'left' | 'right', EdgeGroupViewOptions>
+            Record<'top' | 'bottom' | 'left' | 'right', EdgeGroupOptions>
         >,
         gap = 0,
         defaultCollapsedSize = 35

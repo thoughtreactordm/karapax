@@ -30,7 +30,7 @@ import {
     shallowReactive,
     shallowRef,
     type ShallowRef,
-    type DefineComponent,
+    type Component,
     type ComponentInternalInstance,
 } from 'vue';
 
@@ -45,7 +45,7 @@ export type ComponentInterface = ComponentOptionsBase<
     any
 >;
 
-export type VueComponent<T = any> = DefineComponent<T>;
+export type VueComponent<T = any> = Component<T>;
 
 export function findComponent(
     parent: ComponentInternalInstance,

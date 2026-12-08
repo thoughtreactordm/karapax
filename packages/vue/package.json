@@ -19,7 +19,8 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "vite build && vue-tsc -p tsconfig.build.json",
-    "typecheck": "vue-tsc -p tsconfig.json",
+    "typecheck": "vue-tsc -p tsconfig.json && pnpm run typecheck:tests",
+    "typecheck:tests": "vue-tsc -p tsconfig.tests.json",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {

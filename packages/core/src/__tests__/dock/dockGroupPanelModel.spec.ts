@@ -829,7 +829,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(
             function () {
@@ -892,7 +892,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(
             function () {
@@ -1056,7 +1056,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1134,7 +1134,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1240,7 +1240,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1331,7 +1331,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
