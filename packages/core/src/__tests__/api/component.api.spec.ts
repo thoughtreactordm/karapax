@@ -1,11 +1,9 @@
 import {
     SplitviewApi,
-    PaneviewApi,
     GridviewApi,
     DockviewApi,
 } from '../../api/component.api';
 import { GridviewComponent } from '../../gridview/gridviewComponent';
-import { PaneviewComponent } from '../../paneview/paneviewComponent';
 import { SplitviewComponent } from '../../splitview/splitviewComponent';
 import { DockviewComponent } from '../../dockview/dockviewComponent';
 
@@ -35,37 +33,6 @@ describe('component.api', () => {
                 };
 
                 const cut = new SplitviewApi(<SplitviewComponent>component);
-
-                (cut as any)[_];
-
-                expect(f).toHaveBeenCalledTimes(1);
-            }
-        });
-    });
-
-    describe('paneview', () => {
-        test('panviewapi', () => {
-            const list: (keyof PaneviewComponent)[] = [
-                'minimumSize',
-                'maximumSize',
-                'height',
-                'width',
-                'onDidLayoutChange',
-                'onDidAddView',
-                'onDidRemoveView',
-                'panels',
-                'focus',
-                'toJSON',
-            ];
-
-            for (const _ of list) {
-                const f = vi.fn();
-
-                const component: Partial<PaneviewComponent> = {
-                    [_]: f(),
-                };
-
-                const cut = new PaneviewApi(<PaneviewComponent>component);
 
                 (cut as any)[_];
 

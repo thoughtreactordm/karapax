@@ -1,7 +1,5 @@
 export {
-    getPaneData,
     getPanelData,
-    PaneTransfer,
     PanelTransfer,
 } from './dnd/dataTransfer';
 
@@ -20,14 +18,11 @@ export * from './splitview/splitview';
 export type { SplitviewComponentOptions, PanelViewInitParameters, SplitviewOptions, SplitviewFrameworkOptions } from './splitview/options';
 export { PROPERTY_KEYS_SPLITVIEW } from './splitview/options';
 
-export * from './paneview/paneview';
 export * from './gridview/gridview';
 export type { GridviewComponentOptions, GridviewOptions, GridviewFrameworkOptions } from './gridview/options';
 export { PROPERTY_KEYS_GRIDVIEW } from './gridview/options';
 export * from './gridview/baseComponentGridview';
 
-export type { PaneviewDidDropEvent } from './paneview/draggablePaneviewPanel';
-export { DraggablePaneviewPanel } from './paneview/draggablePaneviewPanel';
 
 export * from './dockview/components/panel/content';
 export * from './dockview/components/tab/tab';
@@ -76,14 +71,10 @@ export type {
 } from './dockview/dockviewShell';
 export * from './gridview/gridviewComponent';
 export * from './splitview/splitviewComponent';
-export * from './paneview/paneviewComponent';
-export type { PaneviewComponentOptions, PaneviewOptions, PaneviewFrameworkOptions, PaneviewDndOverlayEvent } from './paneview/options';
-export { PROPERTY_KEYS_PANEVIEW, PaneviewUnhandledDragOverEvent } from './paneview/options';
 
 export * from './gridview/gridviewPanel';
 export type { ISplitviewPanel } from './splitview/splitviewPanel';
 export { SplitviewPanel } from './splitview/splitviewPanel';
-export * from './paneview/paneviewPanel';
 export type * from './dockview/types';
 export type { Box, AnchorPosition, AnchoredBox } from './types';
 
@@ -115,7 +106,6 @@ export type {
     PanelConstraintChangeEvent,
     SplitviewPanelApi,
 } from './api/splitviewPanelApi';
-export type { ExpansionEvent, PaneviewPanelApi } from './api/paneviewPanelApi';
 export type {
     DockviewGroupPanelApi,
     DockviewGroupPanelLocationChangeEvent,
@@ -123,11 +113,9 @@ export type {
     DockviewGroupMoveParams,
 } from './api/dockviewGroupPanelApi';
 export type { CommonApi, DockviewGetTabGroupsOptions } from './api/component.api';
-export { SplitviewApi, PaneviewApi, GridviewApi, DockviewApi } from './api/component.api';
 export {
     createDockview,
     createGridview,
-    createPaneview,
     createSplitview,
 } from './api/entryPoints';
 export type { DockviewModule, ServiceCollection } from './dockview/modules';

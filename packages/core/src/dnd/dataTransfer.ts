@@ -13,15 +13,6 @@ export class PanelTransfer extends TransferObject {
     }
 }
 
-export class PaneTransfer extends TransferObject {
-    constructor(
-        public readonly viewId: string,
-        public readonly paneId: string
-    ) {
-        super();
-    }
-}
-
 /**
  * A singleton to store transfer data during drag & drop operations that are only valid within the application.
  */
@@ -77,13 +68,3 @@ export function getPanelData(): PanelTransfer | undefined {
     return panelTransfer.getData(PanelTransfer.prototype)![0];
 }
 
-export function getPaneData(): PaneTransfer | undefined {
-    const paneTransfer = LocalSelectionTransfer.getInstance<PaneTransfer>();
-    const isPanelEvent = paneTransfer.hasData(PaneTransfer.prototype);
-
-    if (!isPanelEvent) {
-        return undefined;
-    }
-
-    return paneTransfer.getData(PaneTransfer.prototype)![0];
-}

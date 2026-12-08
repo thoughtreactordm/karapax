@@ -29,12 +29,6 @@ import type {
 import type { IGridviewPanel } from '../gridview/gridviewPanel';
 
 import type {
-    AddPaneviewComponentOptions,
-    SerializedPaneview,
-    IPaneviewComponent,
-} from '../paneview/paneviewComponent';
-import type { IPaneviewPanel } from '../paneview/paneviewPanel';
-import type {
     AddSplitviewComponentOptions,
     ISplitviewComponent,
     SerializedSplitview,
@@ -47,7 +41,6 @@ import type {
 } from '../dockview/dockviewGroupPanel';
 import type { Event } from '../events';
 import type { IDockviewPanel } from '../dockview/dockviewPanel';
-import type { PaneviewDidDropEvent } from '../paneview/draggablePaneviewPanel';
 import type {
     GroupDragEvent,
     TabDragEvent,
@@ -64,10 +57,6 @@ import type {
 } from '../dockview/events';
 import type { ITabGroup } from '../dockview/tabGroup';
 import type { DockviewTabGroupColorEntry } from '../dockview/tabGroupAccent';
-import type {
-    PaneviewComponentOptions,
-    PaneviewDndOverlayEvent,
-} from '../paneview/options';
 import type { SplitviewComponentOptions } from '../splitview/options';
 import type { GridviewComponentOptions } from '../gridview/options';
 import type { EdgeGroupPosition, EdgeGroupOptions } from '../dockview/dockviewShell';
@@ -234,163 +223,6 @@ export class SplitviewApi implements CommonApi<SerializedSplitview> {
      * Update configuratable options.
      */
     updateOptions(options: Partial<SplitviewComponentOptions>): void {
-        this.component.updateOptions(options);
-    }
-
-    /**
-     * Release resources and teardown component. Do not call when using framework versions of dockview.
-     */
-    dispose(): void {
-        this.component.dispose();
-    }
-}
-
-export class PaneviewApi implements CommonApi<SerializedPaneview> {
-    /**
-     * The minimum size  the component can reach where size is measured in the direction of orientation provided.
-     */
-    get minimumSize(): number {
-        return this.component.minimumSize;
-    }
-
-    /**
-     * The maximum size the component can reach where size is measured in the direction of orientation provided.
-     */
-    get maximumSize(): number {
-        return this.component.maximumSize;
-    }
-
-    /**
-     * Width of the component.
-     */
-    get width(): number {
-        return this.component.width;
-    }
-
-    /**
-     * Height of the component.
-     */
-    get height(): number {
-        return this.component.height;
-    }
-
-    /**
-     * All panel objects.
-     */
-    get panels(): IPaneviewPanel[] {
-        return this.component.panels;
-    }
-
-    /**
-     * Invoked when any layout change occures, an aggregation of many events.
-     */
-    get onDidLayoutChange(): Event<void> {
-        return this.component.onDidLayoutChange;
-    }
-
-    /**
-     * Invoked after a layout is deserialzied using the `fromJSON` method.
-     */
-    get onDidLayoutFromJSON(): Event<void> {
-        return this.component.onDidLayoutFromJSON;
-    }
-
-    /**
-     * Invoked when a panel is added. May be called multiple times when moving panels.
-     */
-    get onDidAddView(): Event<IPaneviewPanel> {
-        return this.component.onDidAddView;
-    }
-
-    /**
-     * Invoked when a panel is removed. May be called multiple times when moving panels.
-     */
-    get onDidRemoveView(): Event<IPaneviewPanel> {
-        return this.component.onDidRemoveView;
-    }
-
-    /**
-     * Invoked when a Drag'n'Drop event occurs that the component was unable to handle. Exposed for custom Drag'n'Drop functionality.
-     */
-    get onDidDrop(): Event<PaneviewDidDropEvent> {
-        return this.component.onDidDrop;
-    }
-
-    get onUnhandledDragOver(): Event<PaneviewDndOverlayEvent> {
-        return this.component.onUnhandledDragOver;
-    }
-
-    constructor(private readonly component: IPaneviewComponent) {}
-
-    /**
-     * Remove a panel given the panel object.
-     */
-    removePanel(panel: IPaneviewPanel): void {
-        this.component.removePanel(panel);
-    }
-
-    /**
-     * Get a panel object given a `string` id. May return `undefined`.
-     */
-    getPanel(id: string): IPaneviewPanel | undefined {
-        return this.component.getPanel(id);
-    }
-
-    /**
-     * Move a panel given it's current and desired index.
-     */
-    movePanel(from: number, to: number): void {
-        this.component.movePanel(from, to);
-    }
-
-    /**
-     *  Focus the component. Will try to focus an active panel if one exists.
-     */
-    focus(): void {
-        this.component.focus();
-    }
-
-    /**
-     * Force resize the component to an exact width and height. Read about auto-resizing before using.
-     */
-    layout(width: number, height: number): void {
-        this.component.layout(width, height);
-    }
-
-    /**
-     * Add a panel and return the created object.
-     */
-    addPanel<T extends object = Parameters>(
-        options: AddPaneviewComponentOptions<T>
-    ): IPaneviewPanel {
-        return this.component.addPanel(options);
-    }
-
-    /**
-     * Create a component from a serialized object.
-     */
-    fromJSON(data: SerializedPaneview): void {
-        this.component.fromJSON(data);
-    }
-
-    /**
-     * Create a serialized object of the current component.
-     */
-    toJSON(): SerializedPaneview {
-        return this.component.toJSON();
-    }
-
-    /**
-     * Reset the component back to an empty and default state.
-     */
-    clear(): void {
-        this.component.clear();
-    }
-
-    /**
-     * Update configuratable options.
-     */
-    updateOptions(options: Partial<PaneviewComponentOptions>): void {
         this.component.updateOptions(options);
     }
 
