@@ -200,13 +200,6 @@ export interface DockviewOptions {
     theme?: DockviewTheme;
     disableTabsOverflowList?: boolean;
     /**
-     * Select `native` to use built-in scrollbar behaviours and `custom` to use an internal implementation
-     * that allows for improved scrollbar overlay UX.
-     *
-     * This is only applied to the tab header section. Defaults to `custom`.
-     */
-    scrollbars?: 'native' | 'custom';
-    /**
      * Return the items to display in the tab context menu on right-click.
      *
      * Use built-in string shortcuts (`'close'`, `'closeOthers'`, `'closeAll'`, `'separator'`)
@@ -382,7 +375,6 @@ export const PROPERTY_KEYS_DOCKVIEW: (keyof DockviewOptions)[] = (() => {
         dndEdges: undefined,
         theme: undefined,
         disableTabsOverflowList: undefined,
-        scrollbars: undefined,
         getTabContextMenuItems: undefined,
         getTabGroupChipContextMenuItems: undefined,
         createTabGroupChipComponent: undefined,

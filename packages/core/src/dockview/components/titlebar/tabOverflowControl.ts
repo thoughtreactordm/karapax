@@ -1,4 +1,3 @@
-import { createChevronRightButton } from '../../../svg';
 
 export type DropdownElement = {
     element: HTMLElement;
@@ -12,7 +11,11 @@ export function createDropdownElementHandle(): DropdownElement {
 
     const text = document.createElement('span');
     text.textContent = ``;
-    const icon = createChevronRightButton();
+    // Headless default: a text glyph the host can restyle or replace.
+    const icon = document.createElement('span');
+    icon.className = 'dv-tabs-overflow-dropdown-glyph';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '›';
     el.appendChild(icon);
     el.appendChild(text);
 

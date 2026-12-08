@@ -90,65 +90,6 @@ function simulateDropOnTab(
 }
 
 describe('tabs', () => {
-    describe('disableCustomScrollbars', () => {
-        test('enabled by default', () => {
-            const cut = new Tabs(
-                fromPartial<DockviewGroupPanel>({}),
-                fromPartial<DockviewComponent>({
-                    options: {},
-                }),
-                {
-                    showTabsOverflowControl: true,
-                }
-            );
-
-            expect(
-                cut.element.querySelectorAll(
-                    '.dv-scrollable > .dv-tabs-container'
-                )
-            ).toHaveLength(1);
-        });
-
-        test('enabled when disabled flag is false', () => {
-            const cut = new Tabs(
-                fromPartial<DockviewGroupPanel>({}),
-                fromPartial<DockviewComponent>({
-                    options: {
-                        scrollbars: 'custom',
-                    },
-                }),
-                {
-                    showTabsOverflowControl: true,
-                }
-            );
-
-            expect(
-                cut.element.querySelectorAll(
-                    '.dv-scrollable > .dv-tabs-container'
-                )
-            ).toHaveLength(1);
-        });
-
-        test('disabled when disabled flag is true', () => {
-            const cut = new Tabs(
-                fromPartial<DockviewGroupPanel>({}),
-                fromPartial<DockviewComponent>({
-                    options: {
-                        scrollbars: 'native',
-                    },
-                }),
-                {
-                    showTabsOverflowControl: true,
-                }
-            );
-
-            expect(
-                cut.element.querySelectorAll(
-                    '.dv-scrollable > .dv-tabs-container'
-                )
-            ).toHaveLength(0);
-        });
-    });
 
     describe('updateDragAndDropState', () => {
         test('that updateDragAndDropState calls updateDragAndDropState on all tabs', () => {
@@ -790,9 +731,9 @@ describe('tabs', () => {
                 }
             );
 
-            const tabsList = cut.element.querySelector(
-                '.dv-tabs-container'
-            ) as HTMLElement;
+            // the tab list is the root element now that scrolling is native
+            const tabsList = cut.element;
+            expect(tabsList.classList.contains('dv-tabs-container')).toBe(true);
 
             expect(tabsList).toBeTruthy();
 

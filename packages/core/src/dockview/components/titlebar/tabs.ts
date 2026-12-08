@@ -16,7 +16,6 @@ import {
     Disposable,
     MutableDisposable,
 } from '../../../lifecycle';
-import { Scrollbar } from '../../../scrollbar';
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
 import type { DockviewComponent } from '../../dockviewComponent';
 import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
@@ -56,7 +55,6 @@ export class Tabs extends CompositeDisposable {
     private readonly _element: HTMLElement;
     private readonly _tabsList: HTMLElement;
     private readonly _observerDisposable = new MutableDisposable();
-    private readonly _scrollbar: Scrollbar | null = null;
 
     private _tabs: IValueDisposable<Tab>[] = [];
     private readonly _tabMap = new Map<string, IValueDisposable<Tab>>();
@@ -201,9 +199,6 @@ export class Tabs extends CompositeDisposable {
             'aria-orientation',
             value === 'vertical' ? 'vertical' : 'horizontal'
         );
-        if (this._scrollbar) {
-            this._scrollbar.orientation = value;
-        }
         removeClasses(this._tabsList, 'dv-horizontal', 'dv-vertical');
         if (value === 'vertical') {
             addClasses(
@@ -242,14 +237,8 @@ export class Tabs extends CompositeDisposable {
 
         this.showTabsOverflowControl = options.showTabsOverflowControl;
 
-        if (accessor.options.scrollbars === 'native') {
-            this._element = this._tabsList;
-        } else {
-            this._scrollbar = new Scrollbar(this._tabsList);
-            this._scrollbar.orientation = this.direction;
-            this._element = this._scrollbar.element;
-            this.addDisposables(this._scrollbar);
-        }
+        // The tab list scrolls natively; the host styles the scrollbar.
+        this._element = this._tabsList;
 
         this._tabGroupManager = new TabGroupManager(
             {

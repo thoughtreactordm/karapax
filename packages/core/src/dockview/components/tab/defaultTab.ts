@@ -1,7 +1,6 @@
 import { CompositeDisposable } from '../../../lifecycle';
 import type { ITabRenderer, GroupPanelPartInitParameters } from '../../types';
 import { addDisposableListener } from '../../../events';
-import { createCloseButton } from '../../../svg';
 
 export class DefaultTab extends CompositeDisposable implements ITabRenderer {
     private readonly _element: HTMLElement;
@@ -24,7 +23,14 @@ export class DefaultTab extends CompositeDisposable implements ITabRenderer {
 
         this.action = document.createElement('div');
         this.action.className = 'dv-default-tab-action';
-        this.action.appendChild(createCloseButton());
+        // Headless default: a text glyph the host can restyle or replace.
+        this.action.setAttribute('role', 'button');
+        this.action.setAttribute('aria-label', 'Close');
+        const glyph = document.createElement('span');
+        glyph.className = 'dv-default-tab-action-glyph';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.textContent = '×';
+        this.action.appendChild(glyph);
 
         this._element.appendChild(this._content);
         this._element.appendChild(this.action);
