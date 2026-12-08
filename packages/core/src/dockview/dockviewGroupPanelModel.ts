@@ -37,7 +37,6 @@ import type {
 import {
     TabsContainer,
 } from './components/titlebar/tabsContainer';
-import type { IWatermarkRenderer } from './types';
 import type { DockviewGroupPanel } from './dockviewGroupPanel';
 import type { IDockviewPanel } from './dockviewPanel';
 import type {
@@ -246,7 +245,6 @@ export class DockviewGroupPanelModel
     private readonly tabsContainer: ITabsContainer;
     private readonly contentContainer: IContentContainer;
     private _activePanel: IDockviewPanel | undefined;
-    private watermark?: IWatermarkRenderer;
     private _isGroupActive = false;
     private _locked: DockviewGroupPanelLocked = false;
     private _headerPosition: DockviewHeaderPosition | undefined;
@@ -409,12 +407,6 @@ export class DockviewGroupPanelModel
 
     get isEmpty(): boolean {
         return this._panels.length === 0;
-    }
-
-    get hasWatermark(): boolean {
-        return !!(
-            this.watermark && this.container.contains(this.watermark.element)
-        );
     }
 
     get header(): IHeader {
@@ -1012,15 +1004,6 @@ export class DockviewGroupPanelModel
         this.tabsContainer.refreshTabGroupAccent();
     }
 
-    refreshWatermark(): void {
-        if (this.watermark) {
-            this.watermark.element.remove();
-            this.watermark.dispose?.();
-            this.watermark = undefined;
-        }
-        this.updateContainer();
-    }
-
     getTabGroupForPanel(panelId: string): ITabGroup | undefined {
         return this._findTabGroupForPanel(panelId);
     }
@@ -1095,7 +1078,7 @@ export class DockviewGroupPanelModel
             }
         }
 
-        // All tabs are in collapsed groups — show watermark
+        // All tabs are in collapsed groups — nothing to show
         this.contentContainer.closePanel();
         this.doSetActivePanel(undefined);
         this.updateContainer();
@@ -1106,7 +1089,7 @@ export class DockviewGroupPanelModel
             return;
         }
 
-        // Watermark is showing because all groups were collapsed.
+        // Nothing is showing because all groups were collapsed.
         // Activate the first panel in the newly expanded group.
         const firstPanelId = tabGroup.panelIds[0];
         if (firstPanelId) {
@@ -1641,29 +1624,6 @@ export class DockviewGroupPanelModel
     private updateContainer(): void {
         this.panels.forEach((panel) => panel.runEvents());
 
-        const shouldShowWatermark = this.isEmpty || !this._activePanel;
-
-        if (shouldShowWatermark && !this.watermark) {
-            const watermark = this.accessor.createWatermarkComponent();
-            watermark.init({
-                containerApi: this._api,
-                group: this.groupPanel,
-            });
-            this.watermark = watermark;
-
-            addDisposableListener(this.watermark.element, 'pointerdown', () => {
-                if (!this.isActive) {
-                    this.accessor.doSetGroupActive(this.groupPanel);
-                }
-            });
-
-            this.contentContainer.element.appendChild(this.watermark.element);
-        }
-        if (!shouldShowWatermark && this.watermark) {
-            this.watermark.element.remove();
-            this.watermark.dispose?.();
-            this.watermark = undefined;
-        }
     }
 
     canDisplayOverlay(
@@ -1806,9 +1766,6 @@ export class DockviewGroupPanelModel
     public override dispose(): void {
         super.dispose();
 
-        this.watermark?.element.remove();
-        this.watermark?.dispose?.();
-        this.watermark = undefined;
 
         // Dispose all tab groups
         for (const tabGroup of [...this._tabGroups]) {

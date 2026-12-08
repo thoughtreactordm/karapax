@@ -42,7 +42,6 @@ export type {
     IDockviewPanelProps,
     IDockviewHeaderActionsProps,
     IGroupHeaderProps,
-    IWatermarkPanelProps,
     DockviewReadyEvent,
     ITabGroupChipRenderer,
     IGroupDragGhostRenderer,

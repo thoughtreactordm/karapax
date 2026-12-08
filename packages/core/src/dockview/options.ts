@@ -1,7 +1,7 @@
 import type { DockviewApi } from '../api/component.api';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type { IGridView } from '../gridview/gridview';
-import type { IContentRenderer, ITabRenderer, IWatermarkRenderer } from './types';
+import type { IContentRenderer, ITabRenderer } from './types';
 import type { Parameters } from '../panel/types';
 import type { DockviewGroupPanel } from './dockviewGroupPanel';
 import type { DockviewMessages } from './accessibilityMessages';
@@ -192,9 +192,11 @@ export interface DockviewOptions {
     locked?: boolean;
     className?: string;
     /**
-     * Define the behaviour of the dock when there are no panels to display. Defaults to `watermark`.
+     * Set to `emptyGroup` to keep one empty group in the grid when the last
+     * panel is removed. By default the grid is left empty and the host app
+     * renders its own empty state.
      */
-    noPanelsOverlay?: 'emptyGroup' | 'watermark';
+    noPanelsOverlay?: 'emptyGroup';
     theme?: DockviewTheme;
     disableTabsOverflowList?: boolean;
     /**
@@ -424,7 +426,6 @@ export interface DockviewFrameworkOptions {
         options: CreateComponentOptions
     ) => ITabRenderer | undefined;
     createComponent: (options: CreateComponentOptions) => IContentRenderer;
-    createWatermarkComponent?: () => IWatermarkRenderer;
     createContextMenuItemComponent?: (
         options: CreateContextMenuItemComponentOptions
     ) => IContextMenuItemRenderer | undefined;

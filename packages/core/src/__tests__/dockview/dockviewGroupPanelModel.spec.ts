@@ -1420,115 +1420,6 @@ describe('dockviewGroupPanelModel', () => {
         ).toHaveLength(0);
     });
 
-    test('that the watermark is removed when dispose is called', () => {
-        const groupviewMock = vi.fn(
-            function () {
-                return {
-                    canDisplayOverlay: vi.fn(),
-                };
-            }
-        );
-
-        const groupView = new groupviewMock() as DockviewGroupPanelModel;
-
-        const groupPanelMock = vi.fn(function () {
-            return {
-                id: 'testgroupid',
-                model: groupView,
-            };
-        });
-
-        const container = document.createElement('div');
-
-        const cut = new DockviewGroupPanelModel(
-            container,
-            dockview,
-            'groupviewid',
-            {},
-            new groupPanelMock() as DockviewGroupPanel
-        );
-
-        cut.initialize();
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(1);
-
-        cut.dispose();
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(0);
-    });
-
-    test('that watermark is added', () => {
-        const groupviewMock = vi.fn(
-            function () {
-                return {
-                    canDisplayOverlay: vi.fn(),
-                };
-            }
-        );
-
-        const groupView = new groupviewMock() as DockviewGroupPanelModel;
-
-        const groupPanelMock = vi.fn(function () {
-            return {
-                id: 'testgroupid',
-                model: groupView,
-            };
-        });
-
-        const container = document.createElement('div');
-
-        const cut = new DockviewGroupPanelModel(
-            container,
-            dockview,
-            'groupviewid',
-            {},
-            new groupPanelMock() as DockviewGroupPanel
-        );
-
-        cut.initialize();
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(1);
-
-        cut.openPanel(new TestPanel('panel1', panelApi));
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(0);
-        expect(
-            container.getElementsByClassName('dv-tabs-and-actions-container')
-        ).toHaveLength(1);
-
-        cut.openPanel(new TestPanel('panel2', panelApi));
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(0);
-
-        cut.removePanel('panel1');
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(0);
-
-        cut.removePanel('panel2');
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(1);
-
-        cut.openPanel(new TestPanel('panel1', panelApi));
-
-        expect(
-            container.getElementsByClassName('watermark-test-container')
-        ).toHaveLength(0);
-    });
-
     describe('tab groups', () => {
         test('createTabGroup creates a new tab group', () => {
             const tabGroup = groupview.model.createTabGroup({
@@ -1855,44 +1746,6 @@ describe('dockviewGroupPanelModel', () => {
             expect(groups).toHaveLength(0);
         });
 
-        test('collapsing all tab groups shows watermark', () => {
-            const panel1 = new TestPanel('panel1', panelApi);
-            const panel2 = new TestPanel('panel2', panelApi);
-            groupview.model.openPanel(panel1);
-            groupview.model.openPanel(panel2);
-
-            const tg = groupview.model.createTabGroup({ label: 'All' });
-            groupview.model.addPanelToTabGroup(tg.id, 'panel1');
-            groupview.model.addPanelToTabGroup(tg.id, 'panel2');
-
-            expect(groupview.model.hasWatermark).toBe(false);
-            expect(groupview.model.activePanel).toBeDefined();
-
-            tg.collapse();
-
-            expect(groupview.model.activePanel).toBeUndefined();
-            expect(groupview.model.hasWatermark).toBe(true);
-        });
-
-        test('expanding a tab group removes watermark and activates panel', () => {
-            const panel1 = new TestPanel('panel1', panelApi);
-            const panel2 = new TestPanel('panel2', panelApi);
-            groupview.model.openPanel(panel1);
-            groupview.model.openPanel(panel2);
-
-            const tg = groupview.model.createTabGroup({ label: 'All' });
-            groupview.model.addPanelToTabGroup(tg.id, 'panel1');
-            groupview.model.addPanelToTabGroup(tg.id, 'panel2');
-
-            tg.collapse();
-            expect(groupview.model.hasWatermark).toBe(true);
-
-            tg.expand();
-            expect(groupview.model.hasWatermark).toBe(false);
-            expect(groupview.model.activePanel).toBeDefined();
-            expect(groupview.model.activePanel!.id).toBe('panel1');
-        });
-
         test('collapsing group with active panel activates panel in another group', () => {
             const panel1 = new TestPanel('panel1', panelApi);
             const panel2 = new TestPanel('panel2', panelApi);
@@ -1911,7 +1764,6 @@ describe('dockviewGroupPanelModel', () => {
 
             // Should activate panel1 from the non-collapsed group
             expect(groupview.model.activePanel?.id).toBe('panel1');
-            expect(groupview.model.hasWatermark).toBe(false);
         });
 
         test('collapsing all groups then expanding one restores correctly', () => {
@@ -1928,12 +1780,10 @@ describe('dockviewGroupPanelModel', () => {
             tg1.collapse();
             tg2.collapse();
 
-            expect(groupview.model.hasWatermark).toBe(true);
             expect(groupview.model.activePanel).toBeUndefined();
 
             tg2.expand();
 
-            expect(groupview.model.hasWatermark).toBe(false);
             expect(groupview.model.activePanel?.id).toBe('panel2');
         });
 

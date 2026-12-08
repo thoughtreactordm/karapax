@@ -20,8 +20,7 @@ import { DockviewPanel } from './dockviewPanel';
 import type { IDisposable } from '../lifecycle';
 import { CompositeDisposable, Disposable } from '../lifecycle';
 import { Event, Emitter, addDisposableListener } from '../events';
-import { Watermark } from './components/watermark/watermark';
-import type { IWatermarkRenderer, GroupviewPanelState } from './types';
+import type { GroupviewPanelState } from './types';
 import { sequentialNumberGenerator } from '../math';
 import { DefaultDockviewDeserialzier } from './deserializer';
 import type {
@@ -87,7 +86,6 @@ import {
     ModuleRegistry,
 } from './modules';
 import { AllModules } from './allModules';
-import type { IWatermarkHost } from './watermarkService';
 import type { IEdgeGroupServiceHost } from './edgeGroupService';
 import type {
     IAccessibilityHost,
@@ -282,7 +280,6 @@ export interface IDockviewComponent extends IBaseGrid<DockviewGroupPanel> {
     ): IDockviewPanel;
     removePanel(panel: IDockviewPanel): void;
     getGroupPanel: (id: string) => IDockviewPanel | undefined;
-    createWatermarkComponent(): IWatermarkRenderer;
     // lifecycle
     addGroup(options?: AddGroupOptions): DockviewGroupPanel;
     closeAllGroups(): void;
@@ -345,7 +342,6 @@ export class DockviewComponent
     extends BaseGrid<DockviewGroupPanel>
     implements
         IDockviewComponent,
-        IWatermarkHost,
         IEdgeGroupServiceHost,
         ITabGroupChipsHost,
         IContextMenuHost,
@@ -550,12 +546,6 @@ export class DockviewComponent
 
     get api(): DockviewApi {
         return this._api;
-    }
-
-    private get _watermarkService() {
-        // Tier 1 module — optional. Callers must `?.`-guard so the module
-        // can be removed from AllModules without crashing the component.
-        return this._moduleRegistry.services.watermarkService;
     }
 
     private get _edgeGroupService() {
@@ -1091,13 +1081,6 @@ export class DockviewComponent
             this.headerActionsService?.refreshAll();
         }
 
-        if ('createWatermarkComponent' in options) {
-            this._watermarkService?.refresh();
-            for (const group of this.groups) {
-                group.model.refreshWatermark();
-            }
-        }
-
         if ('tabGroupColors' in options || 'tabGroupAccent' in options) {
             this._tabGroupColorPalette.setEntries(
                 this._options.tabGroupColors ?? DEFAULT_TAB_GROUP_COLORS
@@ -1549,11 +1532,6 @@ export class DockviewComponent
                 }
             }
 
-            // `gridview.deserialize()` rebuilds the grid without firing the
-            // BaseGrid add events the watermark module reacts to, so the
-            // watermark mounted during `clear()` would otherwise persist over
-            // the restored layout. Re-evaluate now the layout is in place.
-            this._watermarkService?.update();
         } catch (err) {
             console.error(
                 'dockview: failed to deserialize layout. Reverting changes',
@@ -1922,13 +1900,6 @@ export class DockviewComponent
         if (group.size === 0 && options.removeEmptyGroup) {
             this.removeGroup(group, { skipActive: options.skipSetActiveGroup });
         }
-    }
-
-    createWatermarkComponent(): IWatermarkRenderer {
-        if (this.options.createWatermarkComponent) {
-            return this.options.createWatermarkComponent();
-        }
-        return new Watermark();
     }
 
     addGroup(options?: AddGroupOptions): DockviewGroupPanel {

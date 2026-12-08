@@ -16,25 +16,12 @@ export interface GroupPanelPartInitParameters
     containerApi: DockviewApi;
 }
 
-export interface WatermarkRendererInitParameters {
-    containerApi: DockviewApi;
-    group?: IDockviewGroupPanel;
-}
-
 type RendererMethodOptionalList =
     | 'dispose'
     | 'update'
     | 'layout'
     | 'toJSON'
     | 'focus';
-
-export interface IWatermarkRenderer extends Optional<
-    Omit<IPanel, 'id' | 'init'>,
-    RendererMethodOptionalList
-> {
-    readonly element: HTMLElement;
-    init: (params: WatermarkRendererInitParameters) => void;
-}
 
 export interface TabPartInitParameters extends GroupPanelPartInitParameters {
     tabLocation: TabLocation;
@@ -57,8 +44,6 @@ export interface IContentRenderer extends Optional<
     onShow?(): void;
     onHide?(): void;
 }
-
-// watermark component
 
 // constructors
 

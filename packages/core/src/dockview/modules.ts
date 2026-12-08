@@ -10,7 +10,6 @@
  */
 
 import type { IDisposable } from '../lifecycle';
-import type { IWatermarkService } from './watermarkService';
 import type { IEdgeGroupService } from './edgeGroupService';
 import type { IRootDropTargetService } from './rootDropTargetService';
 import type { IHeaderActionsService } from './headerActionsService';
@@ -24,7 +23,6 @@ import type {
 } from './moduleContracts';
 
 export interface ServiceCollection {
-    watermarkService?: IWatermarkService;
     edgeGroupService?: IEdgeGroupService;
     tabGroupChipsService?: ITabGroupChipsService;
     contextMenuService?: IContextMenuService;
