@@ -1,4 +1,4 @@
-.dv-drop-target-container {
+.kx-drop-target-container {
     position: absolute;
     z-index: 9999;
     top: 0px;
@@ -7,12 +7,12 @@
     width: 100%;
     pointer-events: none;
     overflow: hidden;
-    --dv-transition-duration: 300ms;
+    --kx-transition-duration: 300ms;
 
-    .dv-drop-target-anchor {
+    .kx-drop-target-anchor {
         position: relative;
-        border: var(--dv-drag-over-border);
-        background-color: var(--dv-drag-over-background-color);
+        border: var(--kx-drag-over-border);
+        background-color: var(--kx-drag-over-background-color);
 
         opacity: 1;
 
@@ -23,10 +23,10 @@
         contain: layout paint;
 
         transition:
-            opacity var(--dv-transition-duration) ease-in,
-            top var(--dv-transition-duration) ease-out,
-            left var(--dv-transition-duration) ease-out,
-            width var(--dv-transition-duration) ease-out,
-            height var(--dv-transition-duration) ease-out;
+            opacity var(--kx-transition-duration) ease-in,
+            top var(--kx-transition-duration) ease-out,
+            left var(--kx-transition-duration) ease-out,
+            width var(--kx-transition-duration) ease-out,
+            height var(--kx-transition-duration) ease-out;
     }
 }

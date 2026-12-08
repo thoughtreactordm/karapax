@@ -34,7 +34,7 @@ describe('droptarget', () => {
         fireEvent(element, event);
 
         expect(
-            (event as any)['__dockview_droptarget_event_is_used__']
+            (event as any)['__dock_droptarget_event_is_used__']
         ).toBeTruthy();
     });
 
@@ -54,15 +54,15 @@ describe('droptarget', () => {
         fireEvent.dragOver(element);
 
         const target = element.querySelector(
-            '.dv-drop-target-dropzone'
+            '.kx-drop-target-dropzone'
         ) as HTMLElement;
         fireEvent.drop(target);
         expect(position).toBe('center');
 
         const event = new Event('dragover');
-        (event as any)['__dockview_droptarget_event_is_used__'] = true;
+        (event as any)['__dock_droptarget_event_is_used__'] = true;
         fireEvent(element, event);
-        expect(element.querySelector('.dv-drop-target-dropzone')).toBeNull();
+        expect(element.querySelector('.kx-drop-target-dropzone')).toBeNull();
     });
 
     test('directionToPosition', () => {
@@ -103,7 +103,7 @@ describe('droptarget', () => {
         fireEvent.dragOver(element);
 
         const target = element.querySelector(
-            '.dv-drop-target-dropzone'
+            '.kx-drop-target-dropzone'
         ) as HTMLElement;
         fireEvent.drop(target);
         expect(position).toBe('center');
@@ -125,7 +125,7 @@ describe('droptarget', () => {
         fireEvent.dragOver(element);
 
         const target = element.querySelector(
-            '.dv-drop-target-dropzone'
+            '.kx-drop-target-dropzone'
         ) as HTMLElement;
 
         vi.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
@@ -156,12 +156,12 @@ describe('droptarget', () => {
         fireEvent.dragOver(element);
 
         let viewQuery = element.querySelectorAll(
-            '.dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection'
+            '.kx-drop-target > .kx-drop-target-dropzone > .kx-drop-target-selection'
         );
         expect(viewQuery).toHaveLength(1);
 
         const target = element.querySelector(
-            '.dv-drop-target-dropzone'
+            '.kx-drop-target-dropzone'
         ) as HTMLElement;
 
         vi.spyOn(target, 'clientHeight', 'get').mockImplementation(() => 100);
@@ -191,13 +191,13 @@ describe('droptarget', () => {
         }
 
         viewQuery = element.querySelectorAll(
-            '.dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection'
+            '.kx-drop-target > .kx-drop-target-dropzone > .kx-drop-target-selection'
         );
         expect(viewQuery).toHaveLength(1);
         expect(droptarget.state).toBe('left');
         check(
             element
-                .getElementsByClassName('dv-drop-target-selection')
+                .getElementsByClassName('kx-drop-target-selection')
                 .item(0) as HTMLDivElement,
             {
                 top: '0px',
@@ -213,13 +213,13 @@ describe('droptarget', () => {
         );
 
         viewQuery = element.querySelectorAll(
-            '.dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection'
+            '.kx-drop-target > .kx-drop-target-dropzone > .kx-drop-target-selection'
         );
         expect(viewQuery).toHaveLength(1);
         expect(droptarget.state).toBe('top');
         check(
             element
-                .getElementsByClassName('dv-drop-target-selection')
+                .getElementsByClassName('kx-drop-target-selection')
                 .item(0) as HTMLDivElement,
             {
                 top: '0px',
@@ -235,13 +235,13 @@ describe('droptarget', () => {
         );
 
         viewQuery = element.querySelectorAll(
-            '.dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection'
+            '.kx-drop-target > .kx-drop-target-dropzone > .kx-drop-target-selection'
         );
         expect(viewQuery).toHaveLength(1);
         expect(droptarget.state).toBe('bottom');
         check(
             element
-                .getElementsByClassName('dv-drop-target-selection')
+                .getElementsByClassName('kx-drop-target-selection')
                 .item(0) as HTMLDivElement,
             {
                 top: '50%',
@@ -257,13 +257,13 @@ describe('droptarget', () => {
         );
 
         viewQuery = element.querySelectorAll(
-            '.dv-drop-target > .dv-drop-target-dropzone > .dv-drop-target-selection'
+            '.kx-drop-target > .kx-drop-target-dropzone > .kx-drop-target-selection'
         );
         expect(viewQuery).toHaveLength(1);
         expect(droptarget.state).toBe('right');
         check(
             element
-                .getElementsByClassName('dv-drop-target-selection')
+                .getElementsByClassName('kx-drop-target-selection')
                 .item(0) as HTMLDivElement,
             {
                 top: '0px',
@@ -281,14 +281,14 @@ describe('droptarget', () => {
         expect(
             (
                 element
-                    .getElementsByClassName('dv-drop-target-selection')
+                    .getElementsByClassName('kx-drop-target-selection')
                     .item(0) as HTMLDivElement
             ).style.transform
         ).toBe('translate3d(0, 0, 0)');
 
         fireEvent.dragLeave(target);
         expect(droptarget.state).toBe('center');
-        viewQuery = element.querySelectorAll('.dv-drop-target');
+        viewQuery = element.querySelectorAll('.kx-drop-target');
         expect(viewQuery).toHaveLength(0);
     });
 
@@ -371,16 +371,16 @@ describe('droptarget', () => {
             );
 
             const selection = smallEl.querySelector(
-                '.dv-drop-target-selection'
+                '.kx-drop-target-selection'
             ) as HTMLElement;
             expect(selection).not.toBeNull();
             // 4px strip at left edge
             expect(selection.style.width).toBe('4px');
             expect(
-                selection.classList.contains('dv-drop-target-small-horizontal')
+                selection.classList.contains('kx-drop-target-small-horizontal')
             ).toBeTruthy();
             expect(
-                selection.classList.contains('dv-drop-target-selection-line')
+                selection.classList.contains('kx-drop-target-selection-line')
             ).toBeTruthy();
 
             dt.dispose();
@@ -409,14 +409,14 @@ describe('droptarget', () => {
             );
 
             const selection = smallEl.querySelector(
-                '.dv-drop-target-selection'
+                '.kx-drop-target-selection'
             ) as HTMLElement;
             expect(selection).not.toBeNull();
             expect(dt.state).toBe('left');
             expect(selection.style.width).toBe('50%');
             expect(selection.style.left).toBe('0px');
             expect(
-                selection.classList.contains('dv-drop-target-small-horizontal')
+                selection.classList.contains('kx-drop-target-small-horizontal')
             ).toBeFalsy();
 
             // right half
@@ -428,7 +428,7 @@ describe('droptarget', () => {
             expect(selection.style.width).toBe('50%');
             expect(selection.style.left).toBe('50%');
             expect(
-                selection.classList.contains('dv-drop-target-small-horizontal')
+                selection.classList.contains('kx-drop-target-small-horizontal')
             ).toBeFalsy();
 
             dt.dispose();

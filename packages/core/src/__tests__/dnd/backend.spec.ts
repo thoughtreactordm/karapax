@@ -9,7 +9,7 @@ import { html5Backend } from '../../dnd/backend';
 describe('Html5DragSource (html5Backend.createDragSource)', () => {
     const noopGetData = () => ({ dispose: () => undefined });
 
-    test('adds dv-dragged class on dragstart, removes after timeout', () => {
+    test('adds kx-dragged class on dragstart, removes after timeout', () => {
         vi.useFakeTimers();
 
         const element = document.createElement('div');
@@ -17,13 +17,13 @@ describe('Html5DragSource (html5Backend.createDragSource)', () => {
             getData: noopGetData,
         });
 
-        expect(element.classList.contains('dv-dragged')).toBeFalsy();
+        expect(element.classList.contains('kx-dragged')).toBeFalsy();
 
         fireEvent.dragStart(element);
-        expect(element.classList.contains('dv-dragged')).toBeTruthy();
+        expect(element.classList.contains('kx-dragged')).toBeTruthy();
 
         vi.runAllTimers();
-        expect(element.classList.contains('dv-dragged')).toBeFalsy();
+        expect(element.classList.contains('kx-dragged')).toBeFalsy();
 
         source.dispose();
     });

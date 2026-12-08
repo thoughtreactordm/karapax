@@ -7,7 +7,7 @@ import {
 } from './gridview';
 import { tail, sequenceEquals } from '../array';
 import { CompositeDisposable } from '../lifecycle';
-import type { IPanelDeserializer } from '../dockview/deserializer';
+import type { IPanelDeserializer } from '../dock/deserializer';
 import type { GridviewComponentOptions } from './options';
 import type {
     Direction,

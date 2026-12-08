@@ -88,14 +88,14 @@ export class DropTargetAnchorContainer extends CompositeDisposable {
 
     private createContainer(): HTMLElement {
         const el = document.createElement('div');
-        el.className = 'dv-drop-target-container';
+        el.className = 'kx-drop-target-container';
 
         return el;
     }
 
     private createAnchor(): HTMLElement {
         const el = document.createElement('div');
-        el.className = 'dv-drop-target-anchor';
+        el.className = 'kx-drop-target-anchor';
         el.style.visibility = 'hidden';
 
         return el;

@@ -1,5 +1,5 @@
 // jsdom does not implement PointerEvent or document.elementsFromPoint.
-// These shims provide the minimal surface dockview's pointer drag tests need.
+// These shims provide the minimal surface dock's pointer drag tests need.
 
 if (typeof window.PointerEvent === 'undefined') {
     class PointerEvent extends MouseEvent {

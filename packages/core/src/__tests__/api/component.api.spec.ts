@@ -1,11 +1,11 @@
 import {
     SplitviewApi,
     GridviewApi,
-    DockviewApi,
+    DockApi,
 } from '../../api/component.api';
 import type { GridviewComponent } from '../../gridview/gridviewComponent';
 import type { SplitviewComponent } from '../../splitview/splitviewComponent';
-import type { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { DockComponent } from '../../dock/dockComponent';
 
 describe('component.api', () => {
     describe('splitview', () => {
@@ -76,9 +76,9 @@ describe('component.api', () => {
         });
     });
 
-    describe('dockview', () => {
-        test('dockviewapi', () => {
-            const list: (keyof DockviewComponent)[] = [
+    describe('dock', () => {
+        test('dockapi', () => {
+            const list: (keyof DockComponent)[] = [
                 'minimumHeight',
                 'maximumHeight',
                 'minimumWidth',
@@ -107,11 +107,11 @@ describe('component.api', () => {
             for (const _ of list) {
                 const f = vi.fn();
 
-                const component: Partial<DockviewComponent> = {
+                const component: Partial<DockComponent> = {
                     [_]: f(),
                 };
 
-                const cut = new DockviewApi(<DockviewComponent>component);
+                const cut = new DockApi(<DockComponent>component);
 
                 (cut as any)[_];
 

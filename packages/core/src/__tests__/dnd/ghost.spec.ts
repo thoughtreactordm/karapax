@@ -18,7 +18,7 @@ describe('ghost', () => {
 
         addGhostImage(dataTransfer, element);
 
-        expect(element.className).toBe('dv-dragged');
+        expect(element.className).toBe('kx-dragged');
         expect(element.parentElement).toBe(document.body);
         expect(dataTransfer.setDragImage).toHaveBeenCalledTimes(1);
         expect(dataTransfer.setDragImage).toHaveBeenCalledWith(element, 0, 0);

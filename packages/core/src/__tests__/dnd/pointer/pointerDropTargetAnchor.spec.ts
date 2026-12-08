@@ -85,7 +85,7 @@ describe('PointerDropTarget — anchor / override target path', () => {
 
         // No in-place dropzone should have been added to the drop element.
         expect(
-            dropEl.getElementsByClassName('dv-drop-target-dropzone')
+            dropEl.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
         // The anchor overlay should have been positioned (any non-empty
         // dimensions are fine — we just want to confirm the anchor path ran).

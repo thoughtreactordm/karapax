@@ -179,7 +179,7 @@ export class PointerDropTarget
             this._targetElement = els.dropzone;
             this._overlayElement = els.selection;
             this._state = 'center';
-            this.element.classList.add('dv-drop-target');
+            this.element.classList.add('kx-drop-target');
             this.element.append(this._targetElement);
         }
 
@@ -255,7 +255,7 @@ export class PointerDropTarget
         if (this._targetElement) {
             this._state = undefined;
             this._targetElement.parentElement?.classList.remove(
-                'dv-drop-target'
+                'kx-drop-target'
             );
             this._targetElement.remove();
             this._targetElement = undefined;

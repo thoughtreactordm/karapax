@@ -7,8 +7,8 @@ import {
     CompositeDisposable,
     Disposable,
 } from '../lifecycle';
-import type { IDockviewPanel } from '../dockview/dockviewPanel';
-import type { DockviewComponent } from '../dockview/dockviewComponent';
+import type { IDockPanel } from '../dock/dockPanel';
+import type { DockComponent } from '../dock/dockComponent';
 
 class PositionCache {
     private readonly cache = new Map<
@@ -51,7 +51,7 @@ class PositionCache {
     }
 }
 
-export type DockviewPanelRenderer = 'onlyWhenVisible' | 'always';
+export type DockPanelRenderer = 'onlyWhenVisible' | 'always';
 
 export interface IRenderable {
     readonly element: HTMLElement;
@@ -68,7 +68,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
     private readonly map: Record<
         string,
         {
-            panel: IDockviewPanel;
+            panel: IDockPanel;
             disposable: IDisposable;
             destroy: IDisposable;
             element: HTMLElement;
@@ -82,7 +82,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
 
     constructor(
         readonly element: HTMLElement,
-        readonly accessor: DockviewComponent
+        readonly accessor: DockComponent
     ) {
         super();
 
@@ -113,7 +113,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
         }
     }
 
-    detatch(panel: IDockviewPanel): boolean {
+    detatch(panel: IDockPanel): boolean {
         if (this.map[panel.api.id]) {
             const { disposable, destroy } = this.map[panel.api.id];
             disposable.dispose();
@@ -125,14 +125,14 @@ export class OverlayRenderContainer extends CompositeDisposable {
     }
 
     attach(options: {
-        panel: IDockviewPanel;
+        panel: IDockPanel;
         referenceContainer: IRenderable;
     }): HTMLElement {
         const { panel, referenceContainer } = options;
 
         if (!this.map[panel.api.id]) {
             const element = createFocusableElement();
-            element.className = 'dv-render-overlay';
+            element.className = 'kx-render-overlay';
             // Hide until the first RAF-based position is applied to prevent a
             // one-frame flash at position 0,0 when the element is first attached.
             element.style.visibility = 'hidden';
@@ -150,7 +150,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
 
         // Capture the content element now so the destroy disposable below
         // does not re-query the renderer's `element` getter during teardown.
-        // Some framework adapters (e.g. dockview-angular) tear down their
+        // Some framework adapters (e.g. dock-angular) tear down their
         // backing renderer before this disposable fires; reading through the
         // getter at that point can throw.
         const contentElement = panel.view.content.element;

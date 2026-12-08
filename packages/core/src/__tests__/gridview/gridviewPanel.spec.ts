@@ -1,4 +1,4 @@
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import { DockGroupPanel } from '../../dock/dockGroupPanel';
 
 describe('gridviewPanel', () => {
     test('get panel', () => {
@@ -13,7 +13,7 @@ describe('gridviewPanel', () => {
 
         const accessor = new accessorMock();
 
-        const cut = new DockviewGroupPanel(accessor, 'id', {});
+        const cut = new DockGroupPanel(accessor, 'id', {});
 
         expect(cut.params).toBeUndefined();
 

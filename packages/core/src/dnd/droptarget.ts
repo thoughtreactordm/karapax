@@ -1,5 +1,5 @@
 import type { Event } from '../events';
-import { DockviewEvent, Emitter } from '../events';
+import { DockEvent, Emitter } from '../events';
 import type { IDisposable } from '../lifecycle';
 import { CompositeDisposable } from '../lifecycle';
 import { DragAndDropObserver } from './dnd';
@@ -17,7 +17,7 @@ export interface DroptargetEvent {
 }
 
 export class WillShowOverlayEvent
-    extends DockviewEvent
+    extends DockEvent
     implements DroptargetEvent
 {
     get nativeEvent(): DragEvent | PointerEvent {
@@ -154,7 +154,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
 
     readonly dnd: DragAndDropObserver;
 
-    private static USED_EVENT_ID = '__dockview_droptarget_event_is_used__';
+    private static USED_EVENT_ID = '__dock_droptarget_event_is_used__';
 
     private static ACTUAL_TARGET: Droptarget | undefined;
 
@@ -271,7 +271,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
                     this.overlayElement = els.selection;
                     this._state = 'center';
 
-                    target.classList.add('dv-drop-target');
+                    target.classList.add('kx-drop-target');
                     target.append(this.targetElement);
                 }
 
@@ -429,7 +429,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
         if (this.targetElement) {
             this._state = undefined;
             this.targetElement.parentElement?.classList.remove(
-                'dv-drop-target'
+                'kx-drop-target'
             );
             this.targetElement.remove();
             this.targetElement = undefined;
@@ -452,7 +452,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
             const els = createOverlayElements();
             this.targetElement = els.dropzone;
             this.overlayElement = els.selection;
-            target.classList.add('dv-drop-target');
+            target.classList.add('kx-drop-target');
             target.append(this.targetElement);
         }
 

@@ -1,8 +1,8 @@
-.dv-drop-target {
+.kx-drop-target {
     position: relative;
-    --dv-transition-duration: 70ms;
+    --kx-transition-duration: 70ms;
 
-    > .dv-drop-target-dropzone {
+    > .kx-drop-target-dropzone {
         position: absolute;
         left: 0px;
         top: 0px;
@@ -11,44 +11,44 @@
         z-index: 1000;
         pointer-events: none;
 
-        > .dv-drop-target-selection {
+        > .kx-drop-target-selection {
             position: relative;
             box-sizing: border-box;
             height: 100%;
             width: 100%;
-            border: var(--dv-drag-over-border);
-            background-color: var(--dv-drag-over-background-color);
+            border: var(--kx-drag-over-border);
+            background-color: var(--kx-drag-over-background-color);
 
             transition:
-                top var(--dv-transition-duration) ease-out,
-                left var(--dv-transition-duration) ease-out,
-                width var(--dv-transition-duration) ease-out,
-                height var(--dv-transition-duration) ease-out,
-                opacity var(--dv-transition-duration) ease-out;
+                top var(--kx-transition-duration) ease-out,
+                left var(--kx-transition-duration) ease-out,
+                width var(--kx-transition-duration) ease-out,
+                height var(--kx-transition-duration) ease-out,
+                opacity var(--kx-transition-duration) ease-out;
             will-change: transform;
             pointer-events: none;
 
-            &.dv-drop-target-top {
-                &.dv-drop-target-small-vertical {
-                    border-top: 1px solid var(--dv-drag-over-border-color);
+            &.kx-drop-target-top {
+                &.kx-drop-target-small-vertical {
+                    border-top: 1px solid var(--kx-drag-over-border-color);
                 }
             }
 
-            &.dv-drop-target-bottom {
-                &.dv-drop-target-small-vertical {
-                    border-bottom: 1px solid var(--dv-drag-over-border-color);
+            &.kx-drop-target-bottom {
+                &.kx-drop-target-small-vertical {
+                    border-bottom: 1px solid var(--kx-drag-over-border-color);
                 }
             }
 
-            &.dv-drop-target-left {
-                &.dv-drop-target-small-horizontal {
-                    border-left: 1px solid var(--dv-drag-over-border-color);
+            &.kx-drop-target-left {
+                &.kx-drop-target-small-horizontal {
+                    border-left: 1px solid var(--kx-drag-over-border-color);
                 }
             }
 
-            &.dv-drop-target-right {
-                &.dv-drop-target-small-horizontal {
-                    border-right: 1px solid var(--dv-drag-over-border-color);
+            &.kx-drop-target-right {
+                &.kx-drop-target-small-horizontal {
+                    border-right: 1px solid var(--kx-drag-over-border-color);
                 }
             }
         }

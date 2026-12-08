@@ -198,7 +198,7 @@ describe('gridview', () => {
             },
         });
 
-        expect(container.querySelectorAll('.dv-grid-view')).toHaveLength(1);
+        expect(container.querySelectorAll('.kx-grid-view')).toHaveLength(1);
 
         gridview.layout(800, 400);
         gridview.fromJSON({
@@ -245,7 +245,7 @@ describe('gridview', () => {
             activePanel: 'panel_1',
         });
 
-        expect(container.querySelectorAll('.dv-grid-view')).toHaveLength(1);
+        expect(container.querySelectorAll('.kx-grid-view')).toHaveLength(1);
 
         gridview.layout(800, 400, true);
 
@@ -2795,7 +2795,7 @@ describe('gridview', () => {
             },
         });
 
-        let el = gridview.element.querySelector('.dv-view-container');
+        let el = gridview.element.querySelector('.kx-view-container');
         expect(el).toBeTruthy();
         expect(el!.childNodes).toHaveLength(0);
 
@@ -2860,7 +2860,7 @@ describe('gridview', () => {
 
         expect(gridview.groups).toHaveLength(0);
 
-        el = gridview.element.querySelector('.dv-view-container');
+        el = gridview.element.querySelector('.kx-view-container');
         expect(el).toBeTruthy();
         expect(el!.childNodes).toHaveLength(0);
     });
