@@ -5,12 +5,12 @@ export {
 
 /**
  * Events, Emitters and Disposables are very common concepts that many codebases will contain, however we need
- * to export them for dockview framework packages to use.
- * To be a good citizen these are exported with a `Dockview` prefix to prevent accidental use by others.
+ * to export them for dock framework packages to use.
+ * To be a good citizen these are exported with a `Dock` prefix to prevent accidental use by others.
  */
-export { Emitter as DockviewEmitter, Event as DockviewEvent } from './events';
-export type { IDisposable as DockviewIDisposable } from './lifecycle';
-export { MutableDisposable as DockviewMutableDisposable, CompositeDisposable as DockviewCompositeDisposable, Disposable as DockviewDisposable } from './lifecycle';
+export { Emitter as DockEmitter, Event as DockEvent } from './events';
+export type { IDisposable as DockIDisposable } from './lifecycle';
+export { MutableDisposable as DockMutableDisposable, CompositeDisposable as DockCompositeDisposable, Disposable as DockDisposable } from './lifecycle';
 
 export type * from './panel/types';
 
@@ -24,60 +24,60 @@ export { PROPERTY_KEYS_GRIDVIEW } from './gridview/options';
 export * from './gridview/baseComponentGridview';
 
 
-export * from './dockview/components/panel/content';
-export * from './dockview/components/tab/tab';
-export type { DockviewGroupChangeEvent, DockviewGroupActivePanelChangeEvent, DockviewGroupLocation } from './dockview/dockviewGroupPanelModel';
-export { DockviewGroupPanelModel, DockviewDidDropEvent, DockviewWillDropEvent } from './dockview/dockviewGroupPanelModel';
-export type { DockviewTabGroupChangeEvent, DockviewTabGroupCollapsedChangeEvent, DockviewTabGroupPanelChangeEvent, DockviewGroupDropLocation } from './dockview/events';
-export { DockviewWillShowOverlayLocationEvent } from './dockview/events';
+export * from './dock/components/panel/content';
+export * from './dock/components/tab/tab';
+export type { DockGroupChangeEvent, DockGroupActivePanelChangeEvent, DockGroupLocation } from './dock/dockGroupPanelModel';
+export { DockGroupPanelModel, DockDidDropEvent, DockWillDropEvent } from './dock/dockGroupPanelModel';
+export type { DockTabGroupChangeEvent, DockTabGroupCollapsedChangeEvent, DockTabGroupPanelChangeEvent, DockGroupDropLocation } from './dock/events';
+export { DockWillShowOverlayLocationEvent } from './dock/events';
 export type {
     TabDragEvent,
     GroupDragEvent,
-} from './dockview/components/titlebar/tabsContainer';
-export type * from './dockview/types';
-export * from './dockview/dockviewGroupPanel';
+} from './dock/components/titlebar/tabsContainer';
+export type * from './dock/types';
+export * from './dock/dockGroupPanel';
 export type {
     IGroupPanelBaseProps,
-    IDockviewPanelHeaderProps,
-    IDockviewPanelProps,
-    IDockviewHeaderActionsProps,
+    IDockPanelHeaderProps,
+    IDockPanelProps,
+    IDockHeaderActionsProps,
     IGroupHeaderProps,
-    DockviewReadyEvent,
+    DockReadyEvent,
     ITabGroupChipRenderer,
     IGroupDragGhostRenderer,
-} from './dockview/framework';
+} from './dock/framework';
 
-export * from './dockview/options';
-export * from './dockview/theme';
-export * from './dockview/dockviewPanel';
+export * from './dock/options';
+export * from './dock/theme';
+export * from './dock/dockPanel';
 export type {
-    DockviewTabGroupColor,
+    DockTabGroupColor,
     ITabGroup,
     SerializedTabGroup,
     TabGroupOptions,
-} from './dockview/tabGroup';
-export type { DockviewTabGroupColorEntry } from './dockview/tabGroupAccent';
-export { DEFAULT_TAB_GROUP_COLORS, TabGroupColorPalette, applyTabGroupAccent, resolveTabGroupAccent } from './dockview/tabGroupAccent';
-export { DefaultTab } from './dockview/components/tab/defaultTab';
-export type { IPanelDeserializer } from './dockview/deserializer';
-export { DefaultDockviewDeserialzier } from './dockview/deserializer';
+} from './dock/tabGroup';
+export type { DockTabGroupColorEntry } from './dock/tabGroupAccent';
+export { DEFAULT_TAB_GROUP_COLORS, TabGroupColorPalette, applyTabGroupAccent, resolveTabGroupAccent } from './dock/tabGroupAccent';
+export { DefaultTab } from './dock/components/tab/defaultTab';
+export type { IPanelDeserializer } from './dock/deserializer';
+export { DefaultDockDeserialzier } from './dock/deserializer';
 
-export * from './dockview/dockviewComponent';
+export * from './dock/dockComponent';
 export type {
     EdgeGroupOptions,
     EdgeGroupPosition,
     SerializedEdgeGroups,
-} from './dockview/dockviewShell';
+} from './dock/dockShell';
 export * from './gridview/gridviewComponent';
 export * from './splitview/splitviewComponent';
 
 export * from './gridview/gridviewPanel';
 export type { ISplitviewPanel } from './splitview/splitviewPanel';
 export { SplitviewPanel } from './splitview/splitviewPanel';
-export type * from './dockview/types';
+export type * from './dock/types';
 export type { Box, AnchorPosition, AnchoredBox } from './types';
 
-export type { DockviewPanelRenderer } from './overlay/overlayRenderContainer';
+export type { DockPanelRenderer } from './overlay/overlayRenderContainer';
 
 export type { Position, MeasuredValue, DroptargetOverlayModel } from './dnd/droptarget';
 export { positionToDirection, directionToPosition } from './dnd/droptarget';
@@ -97,29 +97,29 @@ export type {
 export type {
     TitleEvent,
     RendererChangedEvent,
-    DockviewPanelApi,
-    DockviewPanelMoveParams,
-} from './api/dockviewPanelApi';
+    DockPanelApi,
+    DockPanelMoveParams,
+} from './api/dockPanelApi';
 export type {
     PanelSizeEvent,
     PanelConstraintChangeEvent,
     SplitviewPanelApi,
 } from './api/splitviewPanelApi';
 export type {
-    DockviewGroupPanelApi,
-    DockviewGroupPanelLocationChangeEvent,
-    DockviewGroupPanelCollapsedChangeEvent,
-    DockviewGroupMoveParams,
-} from './api/dockviewGroupPanelApi';
-export type { CommonApi, DockviewGetTabGroupsOptions } from './api/component.api';
-export { SplitviewApi, GridviewApi, DockviewApi } from './api/component.api';
+    DockGroupPanelApi,
+    DockGroupPanelLocationChangeEvent,
+    DockGroupPanelCollapsedChangeEvent,
+    DockGroupMoveParams,
+} from './api/dockGroupPanelApi';
+export type { CommonApi, DockGetTabGroupsOptions } from './api/component.api';
+export { SplitviewApi, GridviewApi, DockApi } from './api/component.api';
 export {
-    createDockview,
+    createDock,
     createGridview,
     createSplitview,
 } from './api/entryPoints';
-export type { DockviewModule, ServiceCollection } from './dockview/modules';
-export { registerModules, getRegisteredModules, clearRegisteredModules, markDockviewPackageLoaded, isDockviewPackageLoaded, defineModule } from './dockview/modules';
+export type { DockModule, ServiceCollection } from './dock/modules';
+export { registerModules, getRegisteredModules, clearRegisteredModules, defineModule } from './dock/modules';
 export type {
     IAccessibilityHost,
     IAccessibilityService,
@@ -128,8 +128,8 @@ export type {
     IKeyboardDockingService,
     ITabGroupChipsHost,
     ITabGroupChipsService,
-} from './dockview/moduleContracts';
-export { resolveMessages } from './dockview/accessibilityMessages';
+} from './dock/moduleContracts';
+export { resolveMessages } from './dock/accessibilityMessages';
 export { findRelativeZIndexParent } from './dom';
 export type { IDragGhostSpec } from './dnd/backend';
-export { LiveRegionModule } from './dockview/liveRegionService';
+export { LiveRegionModule } from './dock/liveRegionService';

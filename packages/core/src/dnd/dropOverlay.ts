@@ -21,9 +21,9 @@ export interface OverlayElements {
 
 export function createOverlayElements(): OverlayElements {
     const dropzone = document.createElement('div');
-    dropzone.className = 'dv-drop-target-dropzone';
+    dropzone.className = 'kx-drop-target-dropzone';
     const selection = document.createElement('div');
-    selection.className = 'dv-drop-target-selection';
+    selection.className = 'kx-drop-target-selection';
     dropzone.appendChild(selection);
     return { dropzone, selection };
 }
@@ -145,14 +145,14 @@ export function renderInPlaceOverlay(
         (shape.isSmallX && (shape.isLeft || shape.isRight)) ||
         (shape.isSmallY && (shape.isTop || shape.isBottom));
 
-    toggleClass(overlay, 'dv-drop-target-small-vertical', shape.isSmallY);
-    toggleClass(overlay, 'dv-drop-target-small-horizontal', shape.isSmallX);
-    toggleClass(overlay, 'dv-drop-target-selection-line', isLine);
-    toggleClass(overlay, 'dv-drop-target-left', shape.isLeft);
-    toggleClass(overlay, 'dv-drop-target-right', shape.isRight);
-    toggleClass(overlay, 'dv-drop-target-top', shape.isTop);
-    toggleClass(overlay, 'dv-drop-target-bottom', shape.isBottom);
-    toggleClass(overlay, 'dv-drop-target-center', quadrant === 'center');
+    toggleClass(overlay, 'kx-drop-target-small-vertical', shape.isSmallY);
+    toggleClass(overlay, 'kx-drop-target-small-horizontal', shape.isSmallX);
+    toggleClass(overlay, 'kx-drop-target-selection-line', isLine);
+    toggleClass(overlay, 'kx-drop-target-left', shape.isLeft);
+    toggleClass(overlay, 'kx-drop-target-right', shape.isRight);
+    toggleClass(overlay, 'kx-drop-target-top', shape.isTop);
+    toggleClass(overlay, 'kx-drop-target-bottom', shape.isBottom);
+    toggleClass(overlay, 'kx-drop-target-center', quadrant === 'center');
 }
 
 interface AnchoredBounds {
@@ -257,28 +257,28 @@ export function renderAnchoredOverlay(args: {
     }
     applyAnchoredBounds(overlay, box);
 
-    overlay.className = `dv-drop-target-anchor${
+    overlay.className = `kx-drop-target-anchor${
         args.className ? ` ${args.className}` : ''
     }`;
 
-    toggleClass(overlay, 'dv-drop-target-left', shape.isLeft);
-    toggleClass(overlay, 'dv-drop-target-right', shape.isRight);
-    toggleClass(overlay, 'dv-drop-target-top', shape.isTop);
-    toggleClass(overlay, 'dv-drop-target-bottom', shape.isBottom);
+    toggleClass(overlay, 'kx-drop-target-left', shape.isLeft);
+    toggleClass(overlay, 'kx-drop-target-right', shape.isRight);
+    toggleClass(overlay, 'kx-drop-target-top', shape.isTop);
+    toggleClass(overlay, 'kx-drop-target-bottom', shape.isBottom);
     toggleClass(
         overlay,
-        'dv-drop-target-anchor-line',
+        'kx-drop-target-anchor-line',
         (shape.isSmallX && (shape.isLeft || shape.isRight)) ||
             (shape.isSmallY && (shape.isTop || shape.isBottom))
     );
-    toggleClass(overlay, 'dv-drop-target-center', args.quadrant === 'center');
+    toggleClass(overlay, 'kx-drop-target-center', args.quadrant === 'center');
 
     if (ta.changed) {
-        toggleClass(overlay, 'dv-drop-target-anchor-container-changed', true);
+        toggleClass(overlay, 'kx-drop-target-anchor-container-changed', true);
         setTimeout(() => {
             toggleClass(
                 overlay,
-                'dv-drop-target-anchor-container-changed',
+                'kx-drop-target-anchor-container-changed',
                 false
             );
         }, 10);

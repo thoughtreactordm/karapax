@@ -133,8 +133,8 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
                     dispose: () => iframes.release(),
                 };
 
-                this.el.classList.add('dv-dragged');
-                setTimeout(() => this.el.classList.remove('dv-dragged'), 0);
+                this.el.classList.add('kx-dragged');
+                setTimeout(() => this.el.classList.remove('kx-dragged'), 0);
 
                 this._dataDisposable.value = this.opts.getData(event);
 

@@ -1,21 +1,21 @@
 import type {
-    DockviewApi} from '../api/component.api';
+    DockApi} from '../api/component.api';
 import {
     GridviewApi,
     SplitviewApi,
 } from '../api/component.api';
-import { DockviewComponent } from '../dockview/dockviewComponent';
-import type { DockviewComponentOptions } from '../dockview/options';
+import { DockComponent } from '../dock/dockComponent';
+import type { DockComponentOptions } from '../dock/options';
 import { GridviewComponent } from '../gridview/gridviewComponent';
 import type { GridviewComponentOptions } from '../gridview/options';
 import type { SplitviewComponentOptions } from '../splitview/options';
 import { SplitviewComponent } from '../splitview/splitviewComponent';
 
-export function createDockview(
+export function createDock(
     element: HTMLElement,
-    options: DockviewComponentOptions
-): DockviewApi {
-    const component = new DockviewComponent(element, options);
+    options: DockComponentOptions
+): DockApi {
+    const component = new DockComponent(element, options);
     return component.api;
 }
 

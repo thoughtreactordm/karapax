@@ -1,17 +1,17 @@
-.dv-debug {
-    .dv-split-view-container {
-        .dv-sash-container {
-            .dv-sash {
-                &.dv-enabled {
+.kx-debug {
+    .kx-split-view-container {
+        .kx-sash-container {
+            .kx-sash {
+                &.kx-enabled {
                     background-color: black;
                 }
-                &.dv-disabled {
+                &.kx-disabled {
                     background-color: orange;
                 }
-                &.dv-maximum {
+                &.kx-maximum {
                     background-color: green;
                 }
-                &.dv-minimum {
+                &.kx-minimum {
                     background-color: red;
                 }
             }
@@ -19,21 +19,21 @@
     }
 }
 
-.dv-split-view-container {
+.kx-split-view-container {
     position: relative;
     overflow: hidden;
     height: 100%;
     width: 100%;
 
-    &.dv-splitview-disabled {
-        & > .dv-sash-container > .dv-sash {
+    &.kx-splitview-disabled {
+        & > .kx-sash-container > .kx-sash {
             pointer-events: none;
         }
     }
 
-    &.dv-animation {
-        .dv-view,
-        .dv-sash {
+    &.kx-animation {
+        .kx-view,
+        .kx-sash {
             /* GPU optimizations for smooth animations */
             will-change: transform;
             transform: translate3d(0, 0, 0);
@@ -43,27 +43,27 @@
         }
     }
 
-    &.dv-horizontal {
+    &.kx-horizontal {
         height: 100%;
 
-        & > .dv-sash-container > .dv-sash {
+        & > .kx-sash-container > .kx-sash {
             height: 100%;
             width: 4px;
-            &.dv-enabled {
+            &.kx-enabled {
                 cursor: ew-resize;
             }
-            &.dv-disabled {
+            &.kx-disabled {
                 cursor: default;
             }
-            &.dv-maximum {
+            &.kx-maximum {
                 cursor: w-resize;
             }
-            &.dv-minimum {
+            &.kx-minimum {
                 cursor: e-resize;
             }
         }
 
-        & > .dv-view-container > .dv-view {
+        & > .kx-view-container > .kx-view {
             &:not(:first-child) {
                 &::before {
                     height: 100%;
@@ -73,28 +73,28 @@
         }
     }
 
-    &.dv-vertical {
+    &.kx-vertical {
         width: 100%;
 
-        & > .dv-sash-container > .dv-sash {
+        & > .kx-sash-container > .kx-sash {
             width: 100%;
             height: 4px;
 
-            &.dv-enabled {
+            &.kx-enabled {
                 cursor: ns-resize;
             }
-            &.dv-disabled {
+            &.kx-disabled {
                 cursor: default;
             }
-            &.dv-maximum {
+            &.kx-maximum {
                 cursor: n-resize;
             }
-            &.dv-minimum {
+            &.kx-minimum {
                 cursor: s-resize;
             }
         }
 
-        & > .dv-view-container > .dv-view {
+        & > .kx-view-container > .kx-view {
             width: 100%;
 
             &:not(:first-child) {
@@ -106,12 +106,12 @@
         }
     }
 
-    .dv-sash-container {
+    .kx-sash-container {
         height: 100%;
         width: 100%;
         position: absolute;
 
-        .dv-sash {
+        .kx-sash {
             position: absolute;
             z-index: 99;
             outline: none;
@@ -120,18 +120,18 @@
             -moz-user-select: none; // Firefox
             -ms-user-select: none; // IE 10 and IE 11
             touch-action: none;
-            background-color: var(--dv-sash-color, transparent);
+            background-color: var(--kx-sash-color, transparent);
 
             &:not(.disabled):active,
             &:not(.disabled):hover {
-                background-color: var(--dv-active-sash-color, transparent);
+                background-color: var(--kx-active-sash-color, transparent);
                 transition-property: background-color;
                 transition-timing-function: ease-in-out;
                 transition-duration: var(
-                    --dv-active-sash-transition-duration,
+                    --kx-active-sash-transition-duration,
                     0.1s
                 );
-                transition-delay: var(--dv-active-sash-transition-delay, 0.5s);
+                transition-delay: var(--kx-active-sash-transition-delay, 0.5s);
             }
         }
     }
@@ -141,20 +141,20 @@
     // bubble to the sash so the existing drag wiring still fires. The
     // visible 4px band (and its active-color highlight) is unchanged.
     @media (pointer: coarse) {
-        .dv-sash-container > .dv-sash:not(.dv-disabled)::before {
+        .kx-sash-container > .kx-sash:not(.kx-disabled)::before {
             content: '';
             position: absolute;
             background: transparent;
         }
 
-        &.dv-horizontal > .dv-sash-container > .dv-sash:not(.dv-disabled)::before {
+        &.kx-horizontal > .kx-sash-container > .kx-sash:not(.kx-disabled)::before {
             top: 0;
             bottom: 0;
             left: -10px;
             right: -10px;
         }
 
-        &.dv-vertical > .dv-sash-container > .dv-sash:not(.dv-disabled)::before {
+        &.kx-vertical > .kx-sash-container > .kx-sash:not(.kx-disabled)::before {
             left: 0;
             right: 0;
             top: -10px;
@@ -162,12 +162,12 @@
         }
     }
 
-    .dv-view-container {
+    .kx-view-container {
         position: relative;
         height: 100%;
         width: 100%;
 
-        .dv-view {
+        .kx-view {
             height: 100%;
             box-sizing: border-box;
             overflow: auto;
@@ -175,15 +175,15 @@
         }
     }
 
-    &.dv-separator-border {
-        .dv-view:not(:first-child)::before {
+    &.kx-separator-border {
+        .kx-view:not(:first-child)::before {
             content: ' ';
             position: absolute;
             top: 0;
             left: 0;
             z-index: 5;
             pointer-events: none;
-            background-color: var(--dv-separator-border);
+            background-color: var(--kx-separator-border);
         }
     }
 }

@@ -396,7 +396,7 @@ describe('componentSplitview', () => {
         splitview.layout(400, 6);
 
         expect(
-            container.querySelectorAll('.dv-split-view-container')
+            container.querySelectorAll('.kx-split-view-container')
         ).toHaveLength(1);
 
         splitview.fromJSON({
@@ -419,7 +419,7 @@ describe('componentSplitview', () => {
         });
 
         expect(
-            container.querySelectorAll('.dv-split-view-container')
+            container.querySelectorAll('.kx-split-view-container')
         ).toHaveLength(1);
 
         expect(splitview).toHaveLength(3);

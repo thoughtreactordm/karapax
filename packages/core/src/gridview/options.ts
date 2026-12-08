@@ -1,6 +1,6 @@
 import type { GridviewPanel } from './gridviewPanel';
 import type { Orientation } from '../splitview/splitview';
-import type { CreateComponentOptions } from '../dockview/options';
+import type { CreateComponentOptions } from '../dock/options';
 
 export interface GridviewOptions {
     disableAutoResizing?: boolean;
@@ -20,7 +20,7 @@ export type GridviewComponentOptions = GridviewOptions &
 export const PROPERTY_KEYS_GRIDVIEW: (keyof GridviewOptions)[] = (() => {
     /**
      * by readong the keys from an empty value object TypeScript will error
-     * when we add or remove new properties to `DockviewOptions`
+     * when we add or remove new properties to `DockOptions`
      */
     const properties: Record<keyof GridviewOptions, undefined> = {
         disableAutoResizing: undefined,

@@ -1,19 +1,19 @@
 import type {
-    DockviewActivePanelChangeEvent,
-    DockviewLayoutMutationEvent,
-    DockviewMaximizedGroupChangeEvent,
+    DockActivePanelChangeEvent,
+    DockLayoutMutationEvent,
+    DockMaximizedGroupChangeEvent,
     GroupNavigationDirection,
-    IDockviewComponent,
+    IDockComponent,
     MovePanelEvent,
-    SerializedDockview,
-} from '../dockview/dockviewComponent';
+    SerializedDock,
+} from '../dock/dockComponent';
 import type {
     AddGroupOptions,
     AddPanelOptions,
-    DockviewComponentOptions,
-    DockviewDndOverlayEvent,
+    DockComponentOptions,
+    DockDndOverlayEvent,
     MovementOptions,
-} from '../dockview/options';
+} from '../dock/options';
 import type { Parameters } from '../panel/types';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type {
@@ -31,31 +31,31 @@ import type {
 import type { IView, Orientation, Sizing } from '../splitview/splitview';
 import type { ISplitviewPanel } from '../splitview/splitviewPanel';
 import type {
-    DockviewGroupPanel,
-    IDockviewGroupPanel,
-} from '../dockview/dockviewGroupPanel';
+    DockGroupPanel,
+    IDockGroupPanel,
+} from '../dock/dockGroupPanel';
 import type { Event } from '../events';
-import type { IDockviewPanel } from '../dockview/dockviewPanel';
+import type { IDockPanel } from '../dock/dockPanel';
 import type {
     GroupDragEvent,
     TabDragEvent,
-} from '../dockview/components/titlebar/tabsContainer';
+} from '../dock/components/titlebar/tabsContainer';
 import type {
-    DockviewDidDropEvent,
-    DockviewWillDropEvent,
-} from '../dockview/dockviewGroupPanelModel';
+    DockDidDropEvent,
+    DockWillDropEvent,
+} from '../dock/dockGroupPanelModel';
 import type {
-    DockviewWillShowOverlayLocationEvent,
-    DockviewTabGroupChangeEvent,
-    DockviewTabGroupCollapsedChangeEvent,
-    DockviewTabGroupPanelChangeEvent,
-} from '../dockview/events';
-import type { ITabGroup } from '../dockview/tabGroup';
-import type { DockviewTabGroupColorEntry } from '../dockview/tabGroupAccent';
+    DockWillShowOverlayLocationEvent,
+    DockTabGroupChangeEvent,
+    DockTabGroupCollapsedChangeEvent,
+    DockTabGroupPanelChangeEvent,
+} from '../dock/events';
+import type { ITabGroup } from '../dock/tabGroup';
+import type { DockTabGroupColorEntry } from '../dock/tabGroupAccent';
 import type { SplitviewComponentOptions } from '../splitview/options';
 import type { GridviewComponentOptions } from '../gridview/options';
-import type { EdgeGroupPosition, EdgeGroupOptions } from '../dockview/dockviewShell';
-import type { DockviewGroupPanelApi } from './dockviewGroupPanelApi';
+import type { EdgeGroupPosition, EdgeGroupOptions } from '../dock/dockShell';
+import type { DockGroupPanelApi } from './dockGroupPanelApi';
 
 export interface CommonApi<T = any> {
     readonly height: number;
@@ -222,7 +222,7 @@ export class SplitviewApi implements CommonApi<SerializedSplitview> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dockview.
+     * Release resources and teardown component. Do not call when using framework versions of dock.
      */
     dispose(): void {
         this.component.dispose();
@@ -400,18 +400,18 @@ export class GridviewApi implements CommonApi<SerializedGridviewComponent> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dockview.
+     * Release resources and teardown component. Do not call when using framework versions of dock.
      */
     dispose(): void {
         this.component.dispose();
     }
 }
 
-export interface DockviewGetTabGroupsOptions {
+export interface DockGetTabGroupsOptions {
     groupId: string;
 }
 
-export class DockviewApi implements CommonApi<SerializedDockview> {
+export class DockApi implements CommonApi<SerializedDock> {
     /**
      * The unique identifier for this instance. Used to manage scope of Drag'n'Drop events.
      */
@@ -474,7 +474,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      * Useful for custom chip renderers that want to roll their own
      * picker UI.
      */
-    get tabGroupColors(): readonly DockviewTabGroupColorEntry[] {
+    get tabGroupColors(): readonly DockTabGroupColorEntry[] {
         return this.component.tabGroupColorPalette.entries();
     }
 
@@ -488,44 +488,44 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Invoked when the active group changes. May be undefined if no group is active.
      */
-    get onDidActiveGroupChange(): Event<DockviewGroupPanel | undefined> {
+    get onDidActiveGroupChange(): Event<DockGroupPanel | undefined> {
         return this.component.onDidActiveGroupChange;
     }
 
     /**
      * Invoked when a group is added. May be called multiple times when moving groups.
      */
-    get onDidAddGroup(): Event<DockviewGroupPanel> {
+    get onDidAddGroup(): Event<DockGroupPanel> {
         return this.component.onDidAddGroup;
     }
 
     /**
      * Invoked when a group is removed. May be called multiple times when moving groups.
      */
-    get onDidRemoveGroup(): Event<DockviewGroupPanel> {
+    get onDidRemoveGroup(): Event<DockGroupPanel> {
         return this.component.onDidRemoveGroup;
     }
 
     /**
      * Invoked when the active panel changes. The event carries the active
      * `panel` (may be undefined if no panel is active) and the
-     * {@link DockviewOrigin} (`'user'` vs `'api'`) of the change.
+     * {@link DockOrigin} (`'user'` vs `'api'`) of the change.
      */
-    get onDidActivePanelChange(): Event<DockviewActivePanelChangeEvent> {
+    get onDidActivePanelChange(): Event<DockActivePanelChangeEvent> {
         return this.component.onDidActivePanelChange;
     }
 
     /**
      * Invoked when a panel is added. May be called multiple times when moving panels.
      */
-    get onDidAddPanel(): Event<IDockviewPanel> {
+    get onDidAddPanel(): Event<IDockPanel> {
         return this.component.onDidAddPanel;
     }
 
     /**
      * Invoked when a panel is removed. May be called multiple times when moving panels.
      */
-    get onDidRemovePanel(): Event<IDockviewPanel> {
+    get onDidRemovePanel(): Event<IDockPanel> {
         return this.component.onDidRemovePanel;
     }
 
@@ -550,17 +550,17 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Invoked when a Drag'n'Drop event occurs that the component was unable to handle. Exposed for custom Drag'n'Drop functionality.
      */
-    get onDidDrop(): Event<DockviewDidDropEvent> {
+    get onDidDrop(): Event<DockDidDropEvent> {
         return this.component.onDidDrop;
     }
 
     /**
-     * Invoked when a Drag'n'Drop event occurs but before dockview handles it giving the user an opportunity to intecept and
+     * Invoked when a Drag'n'Drop event occurs but before dock handles it giving the user an opportunity to intecept and
      * prevent the event from occuring using the standard `preventDefault()` syntax.
      *
      * Preventing certain events may causes unexpected behaviours, use carefully.
      */
-    get onWillDrop(): Event<DockviewWillDropEvent> {
+    get onWillDrop(): Event<DockWillDropEvent> {
         return this.component.onWillDrop;
     }
 
@@ -570,12 +570,12 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      * (e.g. a drag) fire once. Pair with `onDidMutateLayout` to bracket a
      * change — useful for undo/redo, autosave and dirty-tracking.
      */
-    get onWillMutateLayout(): Event<DockviewLayoutMutationEvent> {
+    get onWillMutateLayout(): Event<DockLayoutMutationEvent> {
         return this.component.onWillMutateLayout;
     }
 
     /** Fires after each top-level structural layout mutation. See `onWillMutateLayout`. */
-    get onDidMutateLayout(): Event<DockviewLayoutMutationEvent> {
+    get onDidMutateLayout(): Event<DockLayoutMutationEvent> {
         return this.component.onDidMutateLayout;
     }
 
@@ -585,7 +585,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      * Calling `event.preventDefault()` will prevent the overlay being shown and prevent
      * the any subsequent drop event.
      */
-    get onWillShowOverlay(): Event<DockviewWillShowOverlayLocationEvent> {
+    get onWillShowOverlay(): Event<DockWillShowOverlayLocationEvent> {
         return this.component.onWillShowOverlay;
     }
 
@@ -608,63 +608,63 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
         return this.component.onWillDragPanel;
     }
 
-    get onUnhandledDragOver(): Event<DockviewDndOverlayEvent> {
+    get onUnhandledDragOver(): Event<DockDndOverlayEvent> {
         return this.component.onUnhandledDragOver;
     }
 
     /**
      * Invoked when a tab group is created in any group.
      */
-    get onDidCreateTabGroup(): Event<DockviewTabGroupChangeEvent> {
+    get onDidCreateTabGroup(): Event<DockTabGroupChangeEvent> {
         return this.component.onDidCreateTabGroup;
     }
 
     /**
      * Invoked when a tab group is destroyed in any group.
      */
-    get onDidDestroyTabGroup(): Event<DockviewTabGroupChangeEvent> {
+    get onDidDestroyTabGroup(): Event<DockTabGroupChangeEvent> {
         return this.component.onDidDestroyTabGroup;
     }
 
     /**
      * Invoked when a panel is added to a tab group.
      */
-    get onDidAddPanelToTabGroup(): Event<DockviewTabGroupPanelChangeEvent> {
+    get onDidAddPanelToTabGroup(): Event<DockTabGroupPanelChangeEvent> {
         return this.component.onDidAddPanelToTabGroup;
     }
 
     /**
      * Invoked when a panel is removed from a tab group.
      */
-    get onDidRemovePanelFromTabGroup(): Event<DockviewTabGroupPanelChangeEvent> {
+    get onDidRemovePanelFromTabGroup(): Event<DockTabGroupPanelChangeEvent> {
         return this.component.onDidRemovePanelFromTabGroup;
     }
 
     /**
      * Invoked when a tab group's properties (label, color) change.
      */
-    get onDidTabGroupChange(): Event<DockviewTabGroupChangeEvent> {
+    get onDidTabGroupChange(): Event<DockTabGroupChangeEvent> {
         return this.component.onDidTabGroupChange;
     }
 
     /**
      * Invoked when a tab group is collapsed or expanded.
      */
-    get onDidTabGroupCollapsedChange(): Event<DockviewTabGroupCollapsedChangeEvent> {
+    get onDidTabGroupCollapsedChange(): Event<DockTabGroupCollapsedChangeEvent> {
         return this.component.onDidTabGroupCollapsedChange;
     }
 
     /**
      * All panel objects.
      */
-    get panels(): IDockviewPanel[] {
+    get panels(): IDockPanel[] {
         return this.component.panels;
     }
 
     /**
      * All group objects.
      */
-    get groups(): DockviewGroupPanel[] {
+    get groups(): DockGroupPanel[] {
         return this.component.groups;
     }
 
@@ -676,11 +676,11 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      * spatial navigation.
      */
     adjacentGroupInDirection(
-        group: IDockviewGroupPanel,
+        group: IDockGroupPanel,
         direction: GroupNavigationDirection
-    ): IDockviewGroupPanel | undefined {
+    ): IDockGroupPanel | undefined {
         return this.component.adjacentGroupInDirection(
-            <DockviewGroupPanel>group,
+            <DockGroupPanel>group,
             direction
         );
     }
@@ -688,18 +688,18 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      *  Active panel object.
      */
-    get activePanel(): IDockviewPanel | undefined {
+    get activePanel(): IDockPanel | undefined {
         return this.component.activePanel;
     }
 
     /**
      * Active group object.
      */
-    get activeGroup(): DockviewGroupPanel | undefined {
+    get activeGroup(): DockGroupPanel | undefined {
         return this.component.activeGroup;
     }
 
-    constructor(private readonly component: IDockviewComponent) {}
+    constructor(private readonly component: IDockComponent) {}
 
     /**
      *  Focus the component. Will try to focus an active panel if one exists.
@@ -711,7 +711,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Get a panel object given a `string` id. May return `undefined`.
      */
-    getPanel(id: string): IDockviewPanel | undefined {
+    getPanel(id: string): IDockPanel | undefined {
         return this.component.getGroupPanel(id);
     }
 
@@ -727,7 +727,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      */
     addPanel<T extends object = Parameters>(
         options: AddPanelOptions<T>
-    ): IDockviewPanel {
+    ): IDockPanel {
         return this.component.withOrigin('api', () =>
             this.component.addPanel(options)
         );
@@ -736,7 +736,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Remove a panel given the panel object.
      */
-    removePanel(panel: IDockviewPanel): void {
+    removePanel(panel: IDockPanel): void {
         this.component.withOrigin('api', () =>
             this.component.removePanel(panel)
         );
@@ -745,7 +745,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Add a group and return the created object.
      */
-    addGroup(options?: AddGroupOptions): DockviewGroupPanel {
+    addGroup(options?: AddGroupOptions): DockGroupPanel {
         return this.component.addGroup(options);
     }
 
@@ -761,16 +761,16 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Remove a group and any panels within the group.
      */
-    removeGroup(group: IDockviewGroupPanel): void {
+    removeGroup(group: IDockGroupPanel): void {
         this.component.withOrigin('api', () =>
-            this.component.removeGroup(<DockviewGroupPanel>group)
+            this.component.removeGroup(<DockGroupPanel>group)
         );
     }
 
     /**
      * Get a group object given a `string` id. May return undefined.
      */
-    getGroup(id: string): IDockviewGroupPanel | undefined {
+    getGroup(id: string): IDockGroupPanel | undefined {
         return this.component.getPanel(id);
     }
 
@@ -778,7 +778,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      * Create a component from a serialized object.
      */
     fromJSON(
-        data: SerializedDockview,
+        data: SerializedDock,
         options?: { reuseExistingPanels: boolean }
     ): void {
         this.component.withOrigin('api', () =>
@@ -789,7 +789,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     /**
      * Create a serialized object of the current component.
      */
-    toJSON(): SerializedDockview {
+    toJSON(): SerializedDock {
         return this.component.toJSON();
     }
 
@@ -814,7 +814,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
         this.component.moveToPrevious(options);
     }
 
-    maximizeGroup(panel: IDockviewPanel): void {
+    maximizeGroup(panel: IDockPanel): void {
         this.component.maximizeGroup(panel.group);
     }
 
@@ -826,7 +826,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
         this.component.exitMaximizedGroup();
     }
 
-    get onDidMaximizedGroupChange(): Event<DockviewMaximizedGroupChangeEvent> {
+    get onDidMaximizedGroupChange(): Event<DockMaximizedGroupChangeEvent> {
         return this.component.onDidMaximizedGroupChange;
     }
 
@@ -837,7 +837,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     addEdgeGroup(
         position: EdgeGroupPosition,
         options: EdgeGroupOptions
-    ): DockviewGroupPanelApi {
+    ): DockGroupPanelApi {
         return this.component.addEdgeGroup(position, options);
     }
 
@@ -847,7 +847,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
      */
     getEdgeGroup(
         position: EdgeGroupPosition
-    ): DockviewGroupPanelApi | undefined {
+    ): DockGroupPanelApi | undefined {
         return this.component.getEdgeGroup(position);
     }
 
@@ -873,7 +873,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
         this.component.removeEdgeGroup(position);
     }
 
-    updateOptions(options: Partial<DockviewComponentOptions>) {
+    updateOptions(options: Partial<DockComponentOptions>) {
         this.component.updateOptions(options);
     }
 
@@ -882,7 +882,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     private _getGroupModel(groupId: string) {
         const group = this.component.getPanel(groupId);
         if (!group) {
-            throw new Error(`dockview: group '${groupId}' not found`);
+            throw new Error(`karapax: group '${groupId}' not found`);
         }
         return group.model;
     }
@@ -936,7 +936,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
         );
     }
 
-    getTabGroups(options: DockviewGetTabGroupsOptions): readonly ITabGroup[] {
+    getTabGroups(options: DockGetTabGroupsOptions): readonly ITabGroup[] {
         const model = this._getGroupModel(options.groupId);
         return model.getTabGroups();
     }
@@ -959,7 +959,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dockview.
+     * Release resources and teardown component. Do not call when using framework versions of dock.
      */
     dispose(): void {
         this.component.dispose();

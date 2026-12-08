@@ -5,8 +5,8 @@ export function addGhostImage(
     ghostElement: HTMLElement,
     options?: { x?: number; y?: number }
 ): void {
-    // class dockview provides to force ghost image to be drawn on a different layer and prevent weird rendering issues
-    addClasses(ghostElement, 'dv-dragged');
+    // class dock provides to force ghost image to be drawn on a different layer and prevent weird rendering issues
+    addClasses(ghostElement, 'kx-dragged');
 
     // move the element off-screen initially otherwise it may in some cases be rendered at (0,0) momentarily
     ghostElement.style.top = '-9999px';
@@ -15,7 +15,7 @@ export function addGhostImage(
     dataTransfer.setDragImage(ghostElement, options?.x ?? 0, options?.y ?? 0);
 
     setTimeout(() => {
-        removeClasses(ghostElement, 'dv-dragged');
+        removeClasses(ghostElement, 'kx-dragged');
         ghostElement.remove();
     }, 0);
 }

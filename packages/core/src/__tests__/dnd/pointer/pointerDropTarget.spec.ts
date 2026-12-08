@@ -47,7 +47,7 @@ describe('PointerDropTarget', () => {
         (target as any)._onDragOver(makeDragEvent(10, 20));
 
         const dropzones = element.getElementsByClassName(
-            'dv-drop-target-dropzone'
+            'kx-drop-target-dropzone'
         );
         expect(dropzones).toHaveLength(1);
         expect(target.state).toBe('left');
@@ -82,7 +82,7 @@ describe('PointerDropTarget', () => {
         (target as any)._onDragOver(makeDragEvent(10, 20));
 
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
 
         target.dispose();
@@ -114,12 +114,12 @@ describe('PointerDropTarget', () => {
 
         (target as any)._onDragOver(makeDragEvent(10, 20));
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(1);
 
         (target as any)._removeOverlay();
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
 
         target.dispose();
@@ -163,7 +163,7 @@ describe('PointerDropTarget', () => {
             expect.objectContaining({ position: 'right' })
         );
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
 
         target.dispose();
@@ -195,17 +195,17 @@ describe('PointerDropTarget', () => {
 
         (target as any)._onDragOver(makeDragEvent(10, 20));
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(1);
 
         target.disabled = true;
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
 
         (target as any)._onDragOver(makeDragEvent(10, 20));
         expect(
-            element.getElementsByClassName('dv-drop-target-dropzone')
+            element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
 
         target.dispose();

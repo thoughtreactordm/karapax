@@ -25,12 +25,12 @@ export namespace Event {
     };
 }
 
-export interface IDockviewEvent {
+export interface IDockEvent {
     readonly defaultPrevented: boolean;
     preventDefault(): void;
 }
 
-export class DockviewEvent implements IDockviewEvent {
+export class DockEvent implements IDockEvent {
     private _defaultPrevented = false;
 
     get defaultPrevented(): boolean {
@@ -87,7 +87,7 @@ class Stacktrace {
     private constructor(readonly value: string) {}
 
     print(): void {
-        console.warn('dockview: stacktrace', this.value);
+        console.warn('karapax: stacktrace', this.value);
     }
 }
 
@@ -144,7 +144,7 @@ export class Emitter<T> implements IDisposable {
                             this._listeners.splice(index, 1);
                         } else if (Emitter.ENABLE_TRACKING) {
                             // console.warn(
-                            //     `dockview: listener already disposed`,
+                            //     `karapax: listener already disposed`,
                             //     Stacktrace.create().print()
                             // );
                         }
@@ -192,7 +192,7 @@ export class Emitter<T> implements IDisposable {
                         // don't check until stack of execution is completed to allow for out-of-order disposals within the same execution block
                         for (const listener of this._listeners) {
                             console.warn(
-                                'dockview: stacktrace',
+                                'karapax: stacktrace',
                                 listener.stacktrace?.print()
                             );
                         }

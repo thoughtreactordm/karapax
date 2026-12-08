@@ -97,7 +97,7 @@ describe('splitview', () => {
         expect(splitview.orientation).toBe(Orientation.HORIZONTAL);
 
         const viewQuery = container.querySelectorAll(
-            '.dv-split-view-container dv-horizontal'
+            '.kx-split-view-container kx-horizontal'
         );
         expect(viewQuery).toBeTruthy();
 
@@ -112,7 +112,7 @@ describe('splitview', () => {
         expect(splitview.orientation).toBe(Orientation.VERTICAL);
 
         const viewQuery = container.querySelectorAll(
-            '.dv-split-view-container dv-vertical'
+            '.kx-split-view-container kx-vertical'
         );
         expect(viewQuery).toBeTruthy();
 
@@ -129,48 +129,48 @@ describe('splitview', () => {
         splitview.addView(new Testview(50, 50));
 
         let viewQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-view-container > .dv-view'
+            '.kx-split-view-container > .kx-view-container > .kx-view'
         );
         expect(viewQuery).toHaveLength(3);
 
         let sashQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-sash-container > .dv-sash'
+            '.kx-split-view-container > .kx-sash-container > .kx-sash'
         );
         expect(sashQuery).toHaveLength(2);
 
         splitview.removeView(2);
 
         viewQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-view-container > .dv-view'
+            '.kx-split-view-container > .kx-view-container > .kx-view'
         );
         expect(viewQuery).toHaveLength(2);
 
         sashQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-sash-container > .dv-sash'
+            '.kx-split-view-container > .kx-sash-container > .kx-sash'
         );
         expect(sashQuery).toHaveLength(1);
 
         splitview.removeView(0);
 
         viewQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-view-container > .dv-view'
+            '.kx-split-view-container > .kx-view-container > .kx-view'
         );
         expect(viewQuery).toHaveLength(1);
 
         sashQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-sash-container > .dv-sash'
+            '.kx-split-view-container > .kx-sash-container > .kx-sash'
         );
         expect(sashQuery).toHaveLength(0);
 
         splitview.removeView(0);
 
         viewQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-view-container > .dv-view'
+            '.kx-split-view-container > .kx-view-container > .kx-view'
         );
         expect(viewQuery).toHaveLength(0);
 
         sashQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-sash-container > .dv-sash'
+            '.kx-split-view-container > .kx-sash-container > .kx-sash'
         );
         expect(sashQuery).toHaveLength(0);
 
@@ -189,14 +189,14 @@ describe('splitview', () => {
         splitview.addView(view2);
 
         let viewQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-view-container > .dv-view.visible'
+            '.kx-split-view-container > .kx-view-container > .kx-view.visible'
         );
         expect(viewQuery).toHaveLength(2);
 
         splitview.setViewVisible(1, false);
 
         viewQuery = container.querySelectorAll(
-            '.dv-split-view-container > .dv-view-container > .dv-view.visible'
+            '.kx-split-view-container > .kx-view-container > .kx-view.visible'
         );
         expect(viewQuery).toHaveLength(1);
 
@@ -620,7 +620,7 @@ describe('splitview', () => {
         );
 
         const sashElement = container
-            .getElementsByClassName('dv-sash')
+            .getElementsByClassName('kx-sash')
             .item(0) as HTMLElement;
 
         // validate the expected state before drag
@@ -700,7 +700,7 @@ describe('splitview', () => {
         splitview.addView(view2);
 
         const sashElement = otherContainer
-            .getElementsByClassName('dv-sash')
+            .getElementsByClassName('kx-sash')
             .item(0) as HTMLElement;
 
         expect(sashElement).toBeTruthy();
@@ -752,7 +752,7 @@ describe('splitview', () => {
         splitview.addView(view2, Sizing.Distribute);
 
         const sashElement = container
-            .getElementsByClassName('dv-sash')
+            .getElementsByClassName('kx-sash')
             .item(0) as HTMLElement;
 
         // validate the expected state before drag
@@ -911,7 +911,7 @@ describe('splitview', () => {
         let viewQuery = Array.from(
             container
                 .querySelectorAll(
-                    '.dv-split-view-container > .dv-view-container > .dv-view'
+                    '.kx-split-view-container > .kx-view-container > .kx-view'
                 )
                 .entries()
         )
@@ -926,7 +926,7 @@ describe('splitview', () => {
         let sashQuery = Array.from(
             container
                 .querySelectorAll(
-                    '.dv-split-view-container > .dv-sash-container > .dv-sash'
+                    '.kx-split-view-container > .kx-sash-container > .kx-sash'
                 )
                 .entries()
         )
@@ -968,7 +968,7 @@ describe('splitview', () => {
         viewQuery = Array.from(
             container
                 .querySelectorAll(
-                    '.dv-split-view-container > .dv-view-container > .dv-view'
+                    '.kx-split-view-container > .kx-view-container > .kx-view'
                 )
                 .entries()
         )
@@ -983,7 +983,7 @@ describe('splitview', () => {
         sashQuery = Array.from(
             container
                 .querySelectorAll(
-                    '.dv-split-view-container > .dv-sash-container > .dv-sash'
+                    '.kx-split-view-container > .kx-sash-container > .kx-sash'
                 )
                 .entries()
         )

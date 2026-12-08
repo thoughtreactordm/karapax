@@ -149,7 +149,7 @@ export function getGridLocation(element: HTMLElement): number[] {
         throw new Error('Invalid grid element');
     }
 
-    if (/\bdv-grid-view\b/.test(parentElement.className)) {
+    if (/\bkx-grid-view\b/.test(parentElement.className)) {
         return [];
     }
 
@@ -862,7 +862,7 @@ export class Gridview implements IDisposable {
         margin?: number
     ) {
         this.element = document.createElement('div');
-        this.element.className = 'dv-grid-view';
+        this.element.className = 'kx-grid-view';
 
         this._locked = locked ?? false;
         this._margin = margin ?? 0;

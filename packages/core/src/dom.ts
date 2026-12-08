@@ -1,5 +1,5 @@
 import type {
-    Event as DockviewEvent} from './events';
+    Event as DockEvent} from './events';
 import {
     Emitter,
     addDisposableListener,
@@ -121,8 +121,8 @@ export function getElementsByTagName(
 }
 
 export interface IFocusTracker extends IDisposable {
-    readonly onDidFocus: DockviewEvent<void>;
-    readonly onDidBlur: DockviewEvent<void>;
+    readonly onDidFocus: DockEvent<void>;
+    readonly onDidBlur: DockEvent<void>;
     refreshState?(): void;
 }
 
@@ -135,10 +135,10 @@ export function trackFocus(element: HTMLElement): IFocusTracker {
  */
 class FocusTracker extends CompositeDisposable implements IFocusTracker {
     private readonly _onDidFocus = new Emitter<void>();
-    public readonly onDidFocus: DockviewEvent<void> = this._onDidFocus.event;
+    public readonly onDidFocus: DockEvent<void> = this._onDidFocus.event;
 
     private readonly _onDidBlur = new Emitter<void>();
-    public readonly onDidBlur: DockviewEvent<void> = this._onDidBlur.event;
+    public readonly onDidBlur: DockEvent<void> = this._onDidBlur.event;
 
     private readonly _refreshStateHandler: () => void;
 
@@ -199,7 +199,7 @@ class FocusTracker extends CompositeDisposable implements IFocusTracker {
 }
 
 // quasi: apparently, but not really; seemingly
-const QUASI_PREVENT_DEFAULT_KEY = 'dv-quasiPreventDefault';
+const QUASI_PREVENT_DEFAULT_KEY = 'kx-quasiPreventDefault';
 
 // mark an event directly for other listeners to check
 export function quasiPreventDefault(event: Event): void {
@@ -251,7 +251,7 @@ export function addStyles(
             }
         } catch (err) {
             console.warn(
-                'dockview: failed to access stylesheet rules due to security restrictions',
+                'karapax: failed to access stylesheet rules due to security restrictions',
                 err
             );
         }

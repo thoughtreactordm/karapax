@@ -2,7 +2,7 @@ import type { PanelInitParameters } from '../panel/types';
 import type { SplitViewOptions, LayoutPriority } from './splitview';
 import type { SplitviewPanel } from './splitviewPanel';
 import type { SplitviewComponent } from './splitviewComponent';
-import type { CreateComponentOptions } from '../dockview/options';
+import type { CreateComponentOptions } from '../dock/options';
 
 export interface PanelViewInitParameters extends PanelInitParameters {
     minimumSize?: number;
@@ -27,7 +27,7 @@ export type SplitviewComponentOptions = SplitviewOptions &
 export const PROPERTY_KEYS_SPLITVIEW: (keyof SplitviewOptions)[] = (() => {
     /**
      * by readong the keys from an empty value object TypeScript will error
-     * when we add or remove new properties to `DockviewOptions`
+     * when we add or remove new properties to `DockOptions`
      */
     const properties: Record<keyof SplitviewOptions, undefined> = {
         orientation: undefined,

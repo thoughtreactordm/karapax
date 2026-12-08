@@ -160,11 +160,11 @@ export class Splitview {
         this.size = this.orthogonalSize;
         this.orthogonalSize = tmp;
 
-        removeClasses(this.element, 'dv-horizontal', 'dv-vertical');
+        removeClasses(this.element, 'kx-horizontal', 'kx-vertical');
         this.element.classList.add(
             this.orientation == Orientation.HORIZONTAL
-                ? 'dv-horizontal'
-                : 'dv-vertical'
+                ? 'kx-horizontal'
+                : 'kx-vertical'
         );
     }
 
@@ -211,7 +211,7 @@ export class Splitview {
     set disabled(value: boolean) {
         this._disabled = value;
 
-        toggleClass(this.element, 'dv-splitview-disabled', value);
+        toggleClass(this.element, 'kx-splitview-disabled', value);
     }
 
     get margin(): number {
@@ -221,7 +221,7 @@ export class Splitview {
     set margin(value: number) {
         this._margin = value;
 
-        toggleClass(this.element, 'dv-splitview-has-margin', value !== 0);
+        toggleClass(this.element, 'kx-splitview-has-margin', value !== 0);
     }
 
     constructor(
@@ -279,13 +279,13 @@ export class Splitview {
 
     style(styles?: ISplitviewStyles): void {
         if (styles?.separatorBorder === 'transparent') {
-            removeClasses(this.element, 'dv-separator-border');
-            this.element.style.removeProperty('--dv-separator-border');
+            removeClasses(this.element, 'kx-separator-border');
+            this.element.style.removeProperty('--kx-separator-border');
         } else {
-            addClasses(this.element, 'dv-separator-border');
+            addClasses(this.element, 'kx-separator-border');
             if (styles?.separatorBorder) {
                 this.element.style.setProperty(
-                    '--dv-separator-border',
+                    '--kx-separator-border',
                     styles.separatorBorder
                 );
             }
@@ -392,7 +392,7 @@ export class Splitview {
         skipLayout?: boolean
     ): void {
         const container = document.createElement('div');
-        container.className = 'dv-view';
+        container.className = 'kx-view';
 
         container.appendChild(view.element);
 
@@ -433,7 +433,7 @@ export class Splitview {
         if (this.viewItems.length > 1) {
             //add sash
             const sash = document.createElement('div');
-            sash.className = 'dv-sash';
+            sash.className = 'kx-sash';
 
             const onPointerStart = (event: PointerEvent) => {
                 for (const item of this.viewItems) {
@@ -997,12 +997,12 @@ export class Splitview {
     private updateSash(sash: ISashItem, state: SashState): void {
         toggleClass(
             sash.container,
-            'dv-disabled',
+            'kx-disabled',
             state === SashState.DISABLED
         );
-        toggleClass(sash.container, 'dv-enabled', state === SashState.ENABLED);
-        toggleClass(sash.container, 'dv-maximum', state === SashState.MAXIMUM);
-        toggleClass(sash.container, 'dv-minimum', state === SashState.MINIMUM);
+        toggleClass(sash.container, 'kx-enabled', state === SashState.ENABLED);
+        toggleClass(sash.container, 'kx-maximum', state === SashState.MAXIMUM);
+        toggleClass(sash.container, 'kx-minimum', state === SashState.MINIMUM);
     }
 
     private readonly resize = (
@@ -1136,13 +1136,13 @@ export class Splitview {
 
     private createViewContainer(): HTMLElement {
         const element = document.createElement('div');
-        element.className = 'dv-view-container';
+        element.className = 'kx-view-container';
         return element;
     }
 
     private createSashContainer(): HTMLElement {
         const element = document.createElement('div');
-        element.className = 'dv-sash-container';
+        element.className = 'kx-sash-container';
         return element;
     }
 
@@ -1150,9 +1150,9 @@ export class Splitview {
         const element = document.createElement('div');
         const orientationClassname =
             this._orientation === Orientation.HORIZONTAL
-                ? 'dv-horizontal'
-                : 'dv-vertical';
-        element.className = `dv-split-view-container ${orientationClassname}`;
+                ? 'kx-horizontal'
+                : 'kx-vertical';
+        element.className = `kx-split-view-container ${orientationClassname}`;
         return element;
     }
 

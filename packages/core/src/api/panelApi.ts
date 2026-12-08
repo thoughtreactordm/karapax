@@ -1,5 +1,5 @@
 import type { Event } from '../events';
-import { DockviewEvent, Emitter } from '../events';
+import { DockEvent, Emitter } from '../events';
 import { CompositeDisposable, MutableDisposable } from '../lifecycle';
 import type { IPanel, Parameters } from '../panel/types';
 
@@ -63,7 +63,7 @@ export interface PanelApi {
     getParameters<T extends Parameters = Parameters>(): T;
 }
 
-export class WillFocusEvent extends DockviewEvent {
+export class WillFocusEvent extends DockEvent {
     constructor() {
         super();
     }

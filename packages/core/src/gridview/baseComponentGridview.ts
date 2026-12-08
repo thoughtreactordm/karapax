@@ -8,7 +8,7 @@ import { sequentialNumberGenerator } from '../math';
 import type { ISplitviewStyles, Orientation} from '../splitview/splitview';
 import { Sizing } from '../splitview/splitview';
 import type { IPanel } from '../panel/types';
-import type { MovementOptions2 } from '../dockview/options';
+import type { MovementOptions2 } from '../dock/options';
 import { Resizable } from '../resizable';
 import { Classnames } from '../dom';
 

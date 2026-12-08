@@ -16,7 +16,7 @@ export interface ActiveDrag {
 /**
  * Singleton — only one pointer-driven drag active at a time.
  *
- * State is shared across every Dockview instance on the page. Targets
+ * State is shared across every Dock instance on the page. Targets
  * from instance B receive hit-tests from drags originating in instance A;
  * that's intentional for cross-instance drops since `LocalSelectionTransfer`
  * is also process-wide. The corollary is that every Tabs subscriber to

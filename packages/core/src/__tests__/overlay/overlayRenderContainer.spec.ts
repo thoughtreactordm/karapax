@@ -1,6 +1,6 @@
 import type { Mocked } from 'vitest';
 import type { Droptarget } from '../../dnd/droptarget';
-import type { IDockviewPanel } from '../../dockview/dockviewPanel';
+import type { IDockPanel } from '../../dock/dockPanel';
 import { Emitter } from '../../events';
 import type {
     IRenderable} from '../../overlay/overlayRenderContainer';
@@ -14,7 +14,7 @@ import {
     exhaustMicrotaskQueue,
     exhaustAnimationFrame,
 } from '../__test_utils__/utils';
-import type { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { DockComponent } from '../../dock/dockComponent';
 
 describe('overlayRenderContainer', () => {
     let referenceContainer: IRenderable;
@@ -32,7 +32,7 @@ describe('overlayRenderContainer', () => {
     test('that attach(...) and detach(...) mutate the DOM as expected', () => {
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -41,7 +41,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange = new Emitter<any>();
         const onDidLocationChange = new Emitter<any>();
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -76,7 +76,7 @@ describe('overlayRenderContainer', () => {
     test('add a view that is not currently in the DOM', async () => {
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -85,7 +85,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange = new Emitter<any>();
         const onDidLocationChange = new Emitter<any>();
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -195,7 +195,7 @@ describe('overlayRenderContainer', () => {
             referenceContainer.element.getBoundingClientRect
         ).toHaveBeenCalledTimes(2);
 
-        (panel as Writable<IDockviewPanel>).api.isVisible = false;
+        (panel as Writable<IDockPanel>).api.isVisible = false;
         onDidVisibilityChange.fire({});
         expect(container.style.visibility).toBe('hidden');
         expect(container.style.pointerEvents).toBe('none');
@@ -203,7 +203,7 @@ describe('overlayRenderContainer', () => {
             referenceContainer.element.getBoundingClientRect
         ).toHaveBeenCalledTimes(2);
 
-        (panel as Writable<IDockviewPanel>).api.isVisible = true;
+        (panel as Writable<IDockPanel>).api.isVisible = true;
         onDidVisibilityChange.fire({});
         expect(container.style.pointerEvents).toBe('');
         await exhaustAnimationFrame();
@@ -221,7 +221,7 @@ describe('overlayRenderContainer', () => {
     test('that frequent resize calls are batched to prevent shaking (issue #988)', async () => {
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -229,7 +229,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange = new Emitter<any>();
         const onDidLocationChange = new Emitter<any>();
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -308,7 +308,7 @@ describe('overlayRenderContainer', () => {
     test('overlay element is hidden until first position is applied', async () => {
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -316,7 +316,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange = new Emitter<any>();
         const onDidLocationChange = new Emitter<any>();
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -361,7 +361,7 @@ describe('overlayRenderContainer', () => {
     test('overlay element is hidden again on re-attach (e.g. after fromJSON)', async () => {
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -369,7 +369,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange = new Emitter<any>();
         const onDidLocationChange = new Emitter<any>();
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -430,7 +430,7 @@ describe('overlayRenderContainer', () => {
         //      neighbouring panel areas.
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -438,7 +438,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange = new Emitter<any>();
         const onDidLocationChange = new Emitter<any>();
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -476,16 +476,16 @@ describe('overlayRenderContainer', () => {
 
         // Flip the panel to non-visible so the queued post-resize rAF sees
         // `panel.api.isVisible === false`.
-        (panel as Writable<IDockviewPanel>).api.isVisible = false;
+        (panel as Writable<IDockPanel>).api.isVisible = false;
         onDidVisibilityChange.fire({});
         expect(container.style.visibility).toBe('hidden');
         expect(container.style.pointerEvents).toBe('none');
 
         // Now simulate an in-flight resize completing AFTER the visibility flip.
         // The rAF runs and must NOT clobber `visibility:hidden`.
-        (panel as Writable<IDockviewPanel>).api.isVisible = true;
+        (panel as Writable<IDockPanel>).api.isVisible = true;
         onDidVisibilityChange.fire({}); // schedules a resize rAF
-        (panel as Writable<IDockviewPanel>).api.isVisible = false;
+        (panel as Writable<IDockPanel>).api.isVisible = false;
         onDidVisibilityChange.fire({}); // hides again before rAF
         await exhaustAnimationFrame();
 
@@ -496,7 +496,7 @@ describe('overlayRenderContainer', () => {
     test('updateAllPositions forces position recalculation for visible panels', async () => {
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl1 = document.createElement('div');
@@ -510,7 +510,7 @@ describe('overlayRenderContainer', () => {
         const onDidDimensionsChange2 = new Emitter<any>();
         const onDidLocationChange2 = new Emitter<any>();
 
-        const panel1 = fromPartial<IDockviewPanel>({
+        const panel1 = fromPartial<IDockPanel>({
             api: {
                 id: 'panel1',
                 onDidVisibilityChange: onDidVisibilityChange1.event,
@@ -531,7 +531,7 @@ describe('overlayRenderContainer', () => {
             },
         });
 
-        const panel2 = fromPartial<IDockviewPanel>({
+        const panel2 = fromPartial<IDockPanel>({
             api: {
                 id: 'panel2',
                 onDidVisibilityChange: onDidVisibilityChange2.event,
@@ -606,13 +606,13 @@ describe('overlayRenderContainer', () => {
 
     test('disposes cleanly when the renderer element getter throws (#1220)', () => {
         // Reproduces the disposal-order failure from #1220: framework
-        // adapters such as dockview-angular may tear down their renderer
+        // adapters such as dock-angular may tear down their renderer
         // before OverlayRenderContainer's destroy disposable runs, after
         // which their `element` getter throws. The container should hold
         // a direct reference captured at attach time and not re-query.
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -631,7 +631,7 @@ describe('overlayRenderContainer', () => {
             },
         };
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,
@@ -666,7 +666,7 @@ describe('overlayRenderContainer', () => {
         // report's stack trace.
         const cut = new OverlayRenderContainer(
             parentContainer,
-            fromPartial<DockviewComponent>({})
+            fromPartial<DockComponent>({})
         );
 
         const panelContentEl = document.createElement('div');
@@ -685,7 +685,7 @@ describe('overlayRenderContainer', () => {
             },
         };
 
-        const panel = fromPartial<IDockviewPanel>({
+        const panel = fromPartial<IDockPanel>({
             api: {
                 id: 'test_panel_id',
                 onDidVisibilityChange: onDidVisibilityChange.event,

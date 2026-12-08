@@ -9,19 +9,19 @@ import {
 describe('dom', () => {
     test('quasiPreventDefault', () => {
         const event = new Event('myevent');
-        expect((event as any)['dv-quasiPreventDefault']).toBeUndefined();
+        expect((event as any)['kx-quasiPreventDefault']).toBeUndefined();
         quasiPreventDefault(event);
-        expect((event as any)['dv-quasiPreventDefault']).toBe(true);
+        expect((event as any)['kx-quasiPreventDefault']).toBe(true);
     });
 
     test('quasiDefaultPrevented', () => {
         const event = new Event('myevent');
         expect(quasiDefaultPrevented(event)).toBeFalsy();
 
-        (event as any)['dv-quasiPreventDefault'] = false;
+        (event as any)['kx-quasiPreventDefault'] = false;
         expect(quasiDefaultPrevented(event)).toBeFalsy();
 
-        (event as any)['dv-quasiPreventDefault'] = true;
+        (event as any)['kx-quasiPreventDefault'] = true;
         expect(quasiDefaultPrevented(event)).toBeTruthy();
     });
 
