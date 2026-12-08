@@ -29,7 +29,7 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = vi.fn<IDisposable, []>(() => ({
+        const getData = vi.fn<() => IDisposable>(() => ({
             dispose: vi.fn(),
         }));
         const onDragStart = vi.fn();
@@ -117,7 +117,7 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = vi.fn<IDisposable, []>(() => ({
+        const getData = vi.fn<() => IDisposable>(() => ({
             dispose: vi.fn(),
         }));
         const onDragStart = vi.fn();
@@ -142,7 +142,7 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = vi.fn<IDisposable, []>(() => ({
+        const getData = vi.fn<() => IDisposable>(() => ({
             dispose: vi.fn(),
         }));
         const onDragStart = vi.fn();
@@ -197,7 +197,7 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = vi.fn<IDisposable, []>(() => ({
+        const getData = vi.fn<() => IDisposable>(() => ({
             dispose: vi.fn(),
         }));
         const source = new PointerDragSource(element, { getData });
@@ -217,7 +217,7 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = vi.fn<IDisposable, []>(() => ({
+        const getData = vi.fn<() => IDisposable>(() => ({
             dispose: vi.fn(),
         }));
         const source = new PointerDragSource(element, { getData });
@@ -235,7 +235,7 @@ describe('PointerDragSource', () => {
         const element = document.createElement('div');
         document.body.appendChild(element);
 
-        const getData = vi.fn<IDisposable, []>(() => ({
+        const getData = vi.fn<() => IDisposable>(() => ({
             dispose: vi.fn(),
         }));
         const isCancelled = vi.fn(() => true);

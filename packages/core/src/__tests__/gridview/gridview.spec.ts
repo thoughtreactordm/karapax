@@ -89,7 +89,7 @@ describe('gridview', () => {
 
             for (const child of root.children) {
                 if (child.orientation !== orthogonalOrientation) {
-                    fail('child cannot have the same orientation as parent');
+                    expect.fail('child cannot have the same orientation as parent');
                 }
                 if (child instanceof BranchNode) {
                     checkOrientationFlipsAtEachLevel(child);
@@ -121,7 +121,7 @@ describe('gridview', () => {
 
             for (const child of root.children) {
                 if (child.orientation !== orthogonalOrientation) {
-                    fail('child cannot have the same orientation as parent');
+                    expect.fail('child cannot have the same orientation as parent');
                 }
                 if (child instanceof BranchNode) {
                     checkOrientationFlipsAtEachLevel(child);
