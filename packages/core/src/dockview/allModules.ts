@@ -4,6 +4,7 @@ import { RootDropTargetModule } from './rootDropTargetService';
 import { HeaderActionsModule } from './headerActionsService';
 import { LiveRegionModule } from './liveRegionService';
 import { TabGroupChipsModule } from './tabGroupChipsService';
+import { AdvancedDnDModule } from './advancedDnDService';
 
 /**
  * Internal list of the built-in modules that ship with the core. Registered
@@ -17,4 +18,5 @@ export const AllModules: DockviewModule<any>[] = [
     HeaderActionsModule,
     LiveRegionModule,
     TabGroupChipsModule,
+    AdvancedDnDModule,
 ];
