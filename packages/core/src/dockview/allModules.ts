@@ -1,6 +1,4 @@
 import type { DockviewModule } from './modules';
-import { FloatingGroupModule } from './floatingGroupService';
-import { PopoutWindowModule } from './popoutWindowService';
 import { WatermarkModule } from './watermarkService';
 import { EdgeGroupModule } from './edgeGroupService';
 import { RootDropTargetModule } from './rootDropTargetService';
@@ -14,8 +12,6 @@ import { LiveRegionModule } from './liveRegionService';
  * `registerModules(...)`) are appended at construction.
  */
 export const AllModules: DockviewModule<any>[] = [
-    FloatingGroupModule,
-    PopoutWindowModule,
     WatermarkModule,
     EdgeGroupModule,
     RootDropTargetModule,

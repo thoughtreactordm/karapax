@@ -269,38 +269,6 @@ export class TabsContainer
                         }
                     }
                 }
-            ),
-            addDisposableListener(
-                this.voidContainer.element,
-                'pointerdown',
-                (event) => {
-                    if (event.defaultPrevented) {
-                        return;
-                    }
-
-                    const isFloatingGroupsEnabled =
-                        !this.accessor.options.disableFloatingGroups;
-
-                    if (
-                        isFloatingGroupsEnabled &&
-                        event.shiftKey &&
-                        this.group.api.location.type !== 'floating' &&
-                        this.group.api.location.type !== 'edge'
-                    ) {
-                        event.preventDefault();
-
-                        const { top, left } =
-                            this.element.getBoundingClientRect();
-                        const { top: rootTop, left: rootLeft } =
-                            this.accessor.element.getBoundingClientRect();
-
-                        this.accessor.addFloatingGroup(this.group, {
-                            x: left - rootLeft + 20,
-                            y: top - rootTop + 20,
-                            inDragMode: true,
-                        });
-                    }
-                }
             )
         );
     }
@@ -505,8 +473,7 @@ export class TabsContainer
                         }
 
                         groupHeader.addEventListener('click', () => {
-                            this.accessor
-                                .getPopupServiceForGroup(this.group)
+                            this.accessor.popupService
                                 .close();
                             if (tg.collapsed) {
                                 tg.expand();
@@ -552,8 +519,7 @@ export class TabsContainer
                     }
 
                     wrapper.addEventListener('click', (event) => {
-                        this.accessor
-                            .getPopupServiceForGroup(this.group)
+                        this.accessor.popupService
                             .close();
 
                         if (event.defaultPrevented) {
@@ -575,8 +541,7 @@ export class TabsContainer
 
                 const relativeParent = findRelativeZIndexParent(root);
 
-                this.accessor
-                    .getPopupServiceForGroup(this.group)
+                this.accessor.popupService
                     .openPopover(el, {
                         x: event.clientX,
                         y: event.clientY,

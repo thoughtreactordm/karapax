@@ -118,12 +118,11 @@ export class DockviewGroupPanelApiImpl extends GridviewPanelApiImpl {
 
     /**
      * The group's bounding box relative to the top-left of the dockview root,
-     * in pixels. Covers grid and floating groups; returns `undefined` for a
-     * popout group (it lives in a separate window). Reflects the live rendered
-     * geometry, so it is only meaningful once the layout has been sized.
+     * in pixels. Reflects the live rendered geometry, so it is only meaningful
+     * once the layout has been sized.
      */
     get boundingBox(): Box | undefined {
-        if (!this._group || this._group.model.location.type === 'popout') {
+        if (!this._group) {
             return undefined;
         }
         const root = this.accessor.element.getBoundingClientRect();
@@ -186,9 +185,7 @@ export class DockviewGroupPanelApiImpl extends GridviewPanelApiImpl {
     }
 
     getWindow(): Window {
-        return this.location.type === 'popout'
-            ? this.location.getWindow()
-            : globalThis.window;
+        return globalThis.window;
     }
 
     setHeaderPosition(position: DockviewHeaderPosition): void {

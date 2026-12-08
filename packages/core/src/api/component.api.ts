@@ -2,14 +2,9 @@ import type {
     DockviewActivePanelChangeEvent,
     DockviewLayoutMutationEvent,
     DockviewMaximizedGroupChangeEvent,
-    DockviewPopoutGroupOptions,
-    FloatingGroupOptions,
     GroupNavigationDirection,
     IDockviewComponent,
     MovePanelEvent,
-    PopoutGroup,
-    PopoutGroupChangePositionEvent,
-    PopoutGroupChangeSizeEvent,
     SerializedDockview,
 } from '../dockview/dockviewComponent';
 import type {
@@ -571,7 +566,7 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
 
     /**
      * Fires before each top-level structural layout mutation (add / remove /
-     * move / float / popout / maximize / load / clear). Compound operations
+     * move / maximize / load / clear). Compound operations
      * (e.g. a drag) fire once. Pair with `onDidMutateLayout` to bracket a
      * change — useful for undo/redo, autosave and dirty-tracking.
      */
@@ -615,41 +610,6 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
 
     get onUnhandledDragOver(): Event<DockviewDndOverlayEvent> {
         return this.component.onUnhandledDragOver;
-    }
-
-    get onDidPopoutGroupSizeChange(): Event<PopoutGroupChangeSizeEvent> {
-        return this.component.onDidPopoutGroupSizeChange;
-    }
-
-    get onDidPopoutGroupPositionChange(): Event<PopoutGroupChangePositionEvent> {
-        return this.component.onDidPopoutGroupPositionChange;
-    }
-
-    /**
-     * Fires when a popout group successfully opens in its own window, carrying
-     * the live `Window` handle. Use it to route focus or attach per-document
-     * listeners. Enumerate the current popouts at any time with `getPopouts()`.
-     */
-    get onDidAddPopoutGroup(): Event<PopoutGroup> {
-        return this.component.onDidAddPopoutGroup;
-    }
-
-    /**
-     * Fires when a popout group is removed — whether the user closed its window
-     * or it was docked back programmatically. Symmetric with
-     * {@link onDidAddPopoutGroup}; not fired during component disposal.
-     */
-    get onDidRemovePopoutGroup(): Event<PopoutGroup> {
-        return this.component.onDidRemovePopoutGroup;
-    }
-
-    get onDidOpenPopoutWindowFail(): Event<void> {
-        return this.component.onDidOpenPopoutWindowFail;
-    }
-
-    /** Enumerate the popout groups currently open in their own windows. */
-    getPopouts(): PopoutGroup[] {
-        return this.component.getPopouts();
     }
 
     /**
@@ -815,18 +775,6 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
     }
 
     /**
-     * Add a floating group
-     */
-    addFloatingGroup(
-        item: IDockviewPanel | DockviewGroupPanel,
-        options?: FloatingGroupOptions
-    ): void {
-        return this.component.withOrigin('api', () =>
-            this.component.addFloatingGroup(item, options)
-        );
-    }
-
-    /**
      * Create a component from a serialized object.
      */
     fromJSON(
@@ -880,18 +828,6 @@ export class DockviewApi implements CommonApi<SerializedDockview> {
 
     get onDidMaximizedGroupChange(): Event<DockviewMaximizedGroupChangeEvent> {
         return this.component.onDidMaximizedGroupChange;
-    }
-
-    /**
-     * Add a popout group in a new Window
-     */
-    addPopoutGroup(
-        item: IDockviewPanel | DockviewGroupPanel,
-        options?: DockviewPopoutGroupOptions
-    ): Promise<boolean> {
-        return this.component.withOrigin('api', () =>
-            this.component.addPopoutGroup(item, options)
-        );
     }
 
     /**

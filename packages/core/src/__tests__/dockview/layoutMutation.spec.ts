@@ -89,17 +89,6 @@ describe('layout mutation events', () => {
         expect(did).toEqual(['remove']);
     });
 
-    test('addFloatingGroup brackets one "float" transaction', () => {
-        const p1 = dockview.addPanel({ id: 'p1', component: 'default' });
-        dockview.addPanel({ id: 'p2', component: 'default' });
-        will.length = 0;
-        did.length = 0;
-
-        dockview.addFloatingGroup(p1);
-        expect(will).toEqual(['float']);
-        expect(did).toEqual(['float']);
-    });
-
     test('clear brackets one "clear" transaction', () => {
         dockview.addPanel({ id: 'p1', component: 'default' });
         dockview.addPanel({ id: 'p2', component: 'default' });
@@ -326,25 +315,6 @@ describe('layout mutation events', () => {
             origins.length = 0;
 
             dockview.api.createTabGroup({ groupId: p1.group.id });
-            expect(origins).toEqual(['api']);
-        });
-
-        test('a compound api mutation stays "api" through nested teardown', () => {
-            const p1 = dockview.api.addPanel({
-                id: 'p1',
-                component: 'default',
-            });
-            dockview.api.addPanel({
-                id: 'p2',
-                component: 'default',
-                position: { direction: 'right' },
-            });
-            origins.length = 0;
-
-            // Floating p1 brackets one 'float' transaction whose body removes
-            // the source group (a nested mutation). The outer api origin must
-            // survive — a nested call must not reset it to 'user'.
-            dockview.api.addFloatingGroup(p1);
             expect(origins).toEqual(['api']);
         });
 

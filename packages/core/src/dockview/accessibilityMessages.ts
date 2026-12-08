@@ -15,9 +15,7 @@ export interface DockviewMessages {
     panelClosed(title: string): string;
     groupMaximized(title: string): string;
     groupRestored(title: string): string;
-    groupFloated(title: string): string;
     groupDocked(title: string): string;
-    groupPoppedOut(title: string): string;
 
     // --- keyboard-docking narration ---
     /** Target phase: which group is highlighted, and how to proceed. */
@@ -56,9 +54,7 @@ export const DEFAULT_MESSAGES: DockviewMessages = {
     panelClosed: (title) => `${title} closed`,
     groupMaximized: (title) => `${title} maximized`,
     groupRestored: (title) => `${title} restored`,
-    groupFloated: (title) => `${title} floated`,
     groupDocked: (title) => `${title} docked`,
-    groupPoppedOut: (title) => `${title} opened in a new window`,
 
     movePickTarget: (source, target, current, total) =>
         `Moving ${source}. Target ${target}, ${current} of ${total}. Enter to choose where, Escape to cancel.`,

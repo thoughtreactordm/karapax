@@ -19,7 +19,6 @@ import type {
     IGroupHeaderProps,
     ITabGroupChipRenderer,
 } from './framework';
-import type { FloatingGroupOptions } from './dockviewComponent';
 import type { Constraints } from '../gridview/gridviewPanel';
 import type { IAcceptableEvent } from '../events';
 import { AcceptableEvent } from '../events';
@@ -73,18 +72,15 @@ export interface LiveRegionEvent {
     /**
      * What changed: a panel was added (`'open'`) or removed (`'close'`); a
      * group was maximized (`'maximize'`) / restored (`'restore'`); or a group
-     * moved to a floating window (`'float'`), back into the grid (`'dock'`), or
-     * out to a popout window (`'popout'`). `panel` is the affected panel — for
-     * group events, the group's active panel.
+     * moved between an edge rail and the grid (`'dock'`). `panel` is the
+     * affected panel — for group events, the group's active panel.
      */
     kind:
         | 'open'
         | 'close'
         | 'maximize'
         | 'restore'
-        | 'float'
-        | 'dock'
-        | 'popout';
+        | 'dock';
     panel: IDockviewPanel;
 }
 
@@ -164,24 +160,6 @@ export type DockviewHeaderDirection = 'horizontal' | 'vertical';
 
 export type DockviewDndStrategy = 'auto' | 'pointer' | 'html5';
 
-/**
- * Context handed to {@link DockviewOptions.transformFloatingGroupDrag} on each
- * pointer-move frame while a floating group is being dragged.
- */
-export interface FloatingGroupDragContext {
-    /** The floating group being dragged. */
-    readonly group: DockviewGroupPanel;
-    /** Proposed top-left + size this frame, in container pixels (pre-clamp). */
-    readonly proposed: Box;
-    /** Size of the container the floating group is dragged within. */
-    readonly container: { width: number; height: number };
-    /**
-     * Bounds of the other floating groups (relative to the same container),
-     * snapshotted at drag start.
-     */
-    readonly others: readonly Box[];
-}
-
 export interface DockviewOptions {
     /**
      * Disable the auto-resizing which is controlled through a `ResizeObserver`.
@@ -190,40 +168,6 @@ export interface DockviewOptions {
     disableAutoResizing?: boolean;
     hideBorders?: boolean;
     singleTabMode?: 'fullwidth' | 'default';
-    disableFloatingGroups?: boolean;
-    floatingGroupBounds?:
-        | 'boundedWithinViewport'
-        | {
-              minimumHeightWithinViewport?: number;
-              minimumWidthWithinViewport?: number;
-          };
-    /**
-     * Adjust a floating group's position while it is being dragged. Runs on
-     * each pointer-move frame with the proposed top-left (before the container
-     * clamp) and returns an adjusted top-left, or nothing to leave it
-     * unchanged. Use it for snapping, alignment, or custom bounds. Move only —
-     * resizing a floating group is unaffected.
-     *
-     * `context.others` holds the bounds of the other floating groups (relative
-     * to the same container), snapshotted at drag start, so the callback can
-     * align the dragged group against its siblings.
-     */
-    transformFloatingGroupDrag?: (
-        context: FloatingGroupDragContext
-    ) => { top: number; left: number } | void;
-    /**
-     * Selects which element moves a floating group when dragged.
-     *
-     * - `'titlebar'` (default): a dedicated, blank drag-handle bar is rendered
-     *   above the group's tab bar. Dragging it moves the floating window;
-     *   shift+drag (mouse) / long-press (touch) redocks into the grid. Style
-     *   it with the `--dv-floating-titlebar-*` theme variables.
-     * - `'tabbar'`: the legacy behaviour — the empty space in the tab bar
-     *   (the "void container") doubles as the move handle. No dedicated bar
-     *   is rendered.
-     */
-    floatingGroupDragHandle?: 'titlebar' | 'tabbar';
-    popoutUrl?: string;
     nonce?: CspNonceProvider;
     defaultRenderer?: DockviewPanelRenderer;
     defaultHeaderPosition?: DockviewHeaderPosition;
@@ -424,11 +368,6 @@ export const PROPERTY_KEYS_DOCKVIEW: (keyof DockviewOptions)[] = (() => {
         disableAutoResizing: undefined,
         hideBorders: undefined,
         singleTabMode: undefined,
-        disableFloatingGroups: undefined,
-        floatingGroupBounds: undefined,
-        transformFloatingGroupDrag: undefined,
-        floatingGroupDragHandle: undefined,
-        popoutUrl: undefined,
         nonce: undefined,
         defaultRenderer: undefined,
         defaultHeaderPosition: undefined,
@@ -547,17 +486,9 @@ export function isPanelOptionsWithGroup(
     return false;
 }
 
-type AddPanelFloatingGroupUnion = {
-    floating: Partial<FloatingGroupOptions> | true;
-    position: never;
-};
-
-type AddPanelPositionUnion = {
-    floating: false;
+type AddPanelOptionsUnion = {
     position: AddPanelPositionOptions;
 };
-
-type AddPanelOptionsUnion = AddPanelFloatingGroupUnion | AddPanelPositionUnion;
 
 export type AddPanelOptions<P extends object = Parameters> = {
     params?: P;

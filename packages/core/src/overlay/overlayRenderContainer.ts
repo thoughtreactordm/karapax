@@ -209,12 +209,6 @@ export class OverlayRenderContainer extends CompositeDisposable {
                     focusContainer.style.visibility = 'hidden';
                     focusContainer.style.pointerEvents = 'none';
                 }
-
-                toggleClass(
-                    focusContainer,
-                    'dv-render-overlay-float',
-                    panel.group.api.location.type === 'floating'
-                );
             });
         };
 
@@ -229,52 +223,11 @@ export class OverlayRenderContainer extends CompositeDisposable {
             }
         };
 
-        const observerDisposable = new MutableDisposable();
-
         const correctLayerPosition = () => {
-            if (panel.api.location.type === 'floating') {
-                queueMicrotask(() => {
-                    const floatingGroup = this.accessor.floatingGroups.find(
-                        (group) => group.group === panel.api.group
-                    );
-
-                    if (!floatingGroup) {
-                        return;
-                    }
-
-                    const element = floatingGroup.overlay.element;
-
-                    const update = () => {
-                        const level = Number(
-                            element.getAttribute('aria-level')
-                        );
-                        focusContainer.style.zIndex = `calc(var(--dv-overlay-z-index, 999) + ${
-                            level * 2 + 1
-                        })`;
-                    };
-
-                    const observer = new MutationObserver(() => {
-                        update();
-                    });
-
-                    observerDisposable.value = Disposable.from(() =>
-                        observer.disconnect()
-                    );
-
-                    observer.observe(element, {
-                        attributeFilter: ['aria-level'],
-                        attributes: true,
-                    });
-
-                    update();
-                });
-            } else {
-                focusContainer.style.zIndex = ''; // reset the z-index, perhaps CSS will take over here
-            }
+            focusContainer.style.zIndex = ''; // reset the z-index, perhaps CSS will take over here
         };
 
         const disposable = new CompositeDisposable(
-            observerDisposable,
             /**
              * since container is positioned absoutely we must explicitly forward
              * the dnd events for the expect behaviours to continue to occur in terms of dnd

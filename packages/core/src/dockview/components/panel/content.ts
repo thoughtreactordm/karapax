@@ -96,11 +96,7 @@ export class ContentContainer
 
             const data = getPanelData();
 
-            if (
-                !data &&
-                event.shiftKey &&
-                this.group.location.type !== 'floating'
-            ) {
+            if (!data && event.shiftKey) {
                 return false;
             }
 

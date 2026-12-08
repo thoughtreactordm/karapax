@@ -63,18 +63,11 @@ export class VoidContainer extends CompositeDisposable {
             )
         );
 
-        // The drag-source (move-the-float disambiguation, redock ghost and
-        // group-level PanelTransfer) is shared with the floating title bar.
+        // The drag-source publishes the group-level PanelTransfer and ghost.
         this.dragSource = new GroupDragSource({
             element: this._element,
             accessor: this.accessor,
             group: this.group,
-            // The void container is the float's move handle only when there is
-            // no dedicated title bar. When a title bar moves the float (the
-            // overlay is `.dv-resize-container-with-titlebar`), the void
-            // container redocks with a plain drag, like a group in the grid.
-            isFloatingMoveHandle: () =>
-                !this._element.closest('.dv-resize-container-with-titlebar'),
         });
 
         const canDisplayOverlay = (

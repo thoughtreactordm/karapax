@@ -10,8 +10,6 @@
  */
 
 import type { IDisposable } from '../lifecycle';
-import type { IFloatingGroupService } from './floatingGroupService';
-import type { IPopoutWindowService } from './popoutWindowService';
 import type { IWatermarkService } from './watermarkService';
 import type { IEdgeGroupService } from './edgeGroupService';
 import type { IRootDropTargetService } from './rootDropTargetService';
@@ -26,8 +24,6 @@ import type {
 } from './moduleContracts';
 
 export interface ServiceCollection {
-    floatingGroupService?: IFloatingGroupService;
-    popoutWindowService?: IPopoutWindowService;
     watermarkService?: IWatermarkService;
     edgeGroupService?: IEdgeGroupService;
     tabGroupChipsService?: ITabGroupChipsService;

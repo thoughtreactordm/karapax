@@ -154,13 +154,7 @@ export class LiveRegionService
             if (!panel) {
                 return;
             }
-            const kind =
-                next === 'floating'
-                    ? 'float'
-                    : next === 'popout'
-                      ? 'popout'
-                      : 'dock';
-            this._announce(panel, kind);
+            this._announce(panel, 'dock');
         });
         this._locationSubs.set(group.id, sub);
     }
@@ -219,12 +213,8 @@ export class LiveRegionService
                 return m.groupMaximized(name);
             case 'restore':
                 return m.groupRestored(name);
-            case 'float':
-                return m.groupFloated(name);
             case 'dock':
                 return m.groupDocked(name);
-            case 'popout':
-                return m.groupPoppedOut(name);
         }
     }
 }

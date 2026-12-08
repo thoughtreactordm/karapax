@@ -12,52 +12,21 @@ import {
 } from '../../../dnd/backend';
 import type { DockviewComponent } from '../../dockviewComponent';
 import { Emitter } from '../../../events';
-import {
-    CompositeDisposable,
-    Disposable,
-    MutableDisposable,
-} from '../../../lifecycle';
+import { CompositeDisposable } from '../../../lifecycle';
 import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
 import { toggleClass } from '../../../dom';
 import { resolveDndCapabilities } from '../../dndCapabilities';
 
-// Floating-group redock via touch: require a deliberate long press so the
-// "move the float around" gesture doesn't double-trigger the redock ghost.
-// Infinity pressTolerance disables the pre-arm flick override; any motion
-// during the wait is treated as drag-the-float, not redock intent.
-const FLOATING_REDOCK_INITIATION_DELAY_MS = 500;
-
 export interface GroupDragSourceOptions {
     readonly element: HTMLElement;
     readonly accessor: DockviewComponent;
-    /**
-     * The group this handle drags. Pass a function when the handle outlives the
-     * group it represents and can be retargeted — e.g. a floating window's
-     * dedicated title bar, whose anchor group is reassigned when the original
-     * anchor leaves a multi-group window. A fixed reference (the tab-bar void
-     * container, which lives inside its own group's DOM) is also accepted.
-     */
+    /** The group this handle drags. */
     readonly group: DockviewGroupPanel | (() => DockviewGroupPanel);
-    /**
-     * Whether this element is the floating window's move handle. Only the move
-     * handle needs the floating disambiguation (shift for mouse / long-press
-     * for touch) that keeps the redock gesture from firing alongside the
-     * move-the-float gesture. Other handles on a floating group (e.g. the tab
-     * bar's void container when a dedicated title bar is the move handle) drag
-     * to redock with a plain drag, exactly like a group in the main grid.
-     * Defaults to `() => true`.
-     */
-    readonly isFloatingMoveHandle?: () => boolean;
 }
 
 /**
  * The drag-source half of a group drag handle: html5 + pointer drag sources
- * that publish a group-level `PanelTransfer`, the "Multiple Panels (N)" ghost,
- * and the floating-group disambiguation that keeps the redock gesture from
- * firing alongside the overlay's move-the-float gesture.
- *
- * Shared by the tab-bar void container and the dedicated floating title bar so
- * both grab handles redock identically.
+ * that publish a group-level `PanelTransfer` and the "Multiple Panels (N)" ghost.
  */
 export class GroupDragSource extends CompositeDisposable {
     private readonly _element: HTMLElement;
@@ -71,10 +40,6 @@ export class GroupDragSource extends CompositeDisposable {
     private readonly _onDragStart = new Emitter<DragEvent | PointerEvent>();
     readonly onDragStart = this._onDragStart.event;
 
-    private readonly isFloatingMoveHandle: () => boolean;
-
-    // Resolved lazily so a retargetable handle (the floating title bar) always
-    // drags the window's *current* anchor group, not the one captured here.
     private get group(): DockviewGroupPanel {
         return this.groupAccessor();
     }
@@ -86,8 +51,6 @@ export class GroupDragSource extends CompositeDisposable {
         this.accessor = options.accessor;
         const group = options.group;
         this.groupAccessor = typeof group === 'function' ? group : () => group;
-        this.isFloatingMoveHandle =
-            options.isFloatingMoveHandle ?? (() => true);
 
         const caps = resolveDndCapabilities(this.accessor.options);
 
@@ -160,18 +123,6 @@ export class GroupDragSource extends CompositeDisposable {
             ...sharedDragOptions,
             disabled: !caps.html5,
             isCancelled: (event) => {
-                // HTML5: when this element is the floating window's move
-                // handle, redock needs shift+drag (otherwise click-and-drag
-                // conflicts with moving the float). A non-move-handle (e.g. the
-                // void container when a title bar moves the float) redocks with
-                // a plain drag, like a group in the main grid.
-                if (
-                    this.group.api.location.type === 'floating' &&
-                    this.isFloatingMoveHandle() &&
-                    !(event as DragEvent).shiftKey
-                ) {
-                    return true;
-                }
                 if (
                     this.group.api.location.type === 'edge' &&
                     this.group.size === 0
@@ -182,33 +133,20 @@ export class GroupDragSource extends CompositeDisposable {
             },
         });
 
-        // Only the move handle needs the touch disambiguation; other handles
-        // redock with the normal grid press behaviour.
-        const isFloating = () =>
-            this.group?.api?.location?.type === 'floating' &&
-            this.isFloatingMoveHandle();
-
         this.pointerDragSource = pointerBackend.createDragSource(
             this._element,
             {
                 ...sharedDragOptions,
                 disabled: !caps.pointer,
                 touchOnly: !caps.pointerHandlesMouse,
-                // Floating groups share this element with the overlay's
-                // move-the-float drag. Without a longer hold + tolerance
-                // override, both gestures commit simultaneously and the
-                // user sees the float follow their finger *and* a ghost.
-                touchInitiationDelay: () =>
-                    isFloating() ? FLOATING_REDOCK_INITIATION_DELAY_MS : 250,
-                pressTolerance: () => (isFloating() ? Infinity : 8),
+                touchInitiationDelay: () => 250,
+                pressTolerance: () => 8,
                 isCancelled: () => {
                     if (
                         !resolveDndCapabilities(this.accessor.options).pointer
                     ) {
                         return true;
                     }
-                    // Pointer: long-press IS the deliberate gesture, so
-                    // floating groups don't need the shift gate.
                     if (
                         this.group.api.location.type === 'edge' &&
                         this.group.size === 0
@@ -218,33 +156,10 @@ export class GroupDragSource extends CompositeDisposable {
                     return false;
                 },
                 onDragStart: (event) => {
-                    // Redock just committed — abort any in-flight overlay
-                    // move so the float stops following the finger while
-                    // the ghost takes over.
-                    this.getFloatingOverlay()?.cancelPendingDrag();
                     this._onDragStart.fire(event);
                 },
             }
         );
-
-        // Mirror direction: once the overlay's move-the-float gesture has
-        // actually moved something, cancel the pending redock arm so the
-        // ghost doesn't appear mid-drag if the user holds past 500ms.
-        const overlayMoveSub = new MutableDisposable();
-        const refreshOverlayMoveSub = () => {
-            const overlay = this.getFloatingOverlay();
-            overlayMoveSub.value = overlay
-                ? overlay.onDidStartMoving(() => {
-                      this.pointerDragSource.cancelPending();
-                  })
-                : Disposable.NONE;
-        };
-        refreshOverlayMoveSub();
-        this.addDisposables(overlayMoveSub);
-        const locationChange = this.group?.api?.onDidLocationChange;
-        if (locationChange) {
-            this.addDisposables(locationChange(refreshOverlayMoveSub));
-        }
 
         this.addDisposables(this.html5DragSource, this.pointerDragSource);
     }
@@ -257,15 +172,4 @@ export class GroupDragSource extends CompositeDisposable {
         this.pointerDragSource.setDisabled(!caps.pointer);
         this.pointerDragSource.setTouchOnly(!caps.pointerHandlesMouse);
     }
-
-    private getFloatingOverlay() {
-        if (!this.group) {
-            return undefined;
-        }
-        return this.accessor.floatingGroups?.find(
-            (fg) => fg.group === this.group
-        )?.overlay;
-    }
 }
-
-export { FLOATING_REDOCK_INITIATION_DELAY_MS };

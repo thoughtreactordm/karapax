@@ -217,64 +217,6 @@ describe('overlayRenderContainer', () => {
         ).toHaveBeenCalledTimes(3);
     });
 
-    test('related z-index from `aria-level` set on floating panels', async () => {
-        const group = fromPartial<DockviewGroupPanel>({});
-
-        const element = document.createElement('div');
-        element.setAttribute('aria-level', '2');
-        const spy = vi.spyOn(element, 'getAttribute');
-
-        const accessor = fromPartial<DockviewComponent>({
-            floatingGroups: [
-                {
-                    group,
-                    overlay: {
-                        element,
-                    },
-                },
-            ],
-        });
-
-        const cut = new OverlayRenderContainer(parentContainer, accessor);
-
-        const panelContentEl = document.createElement('div');
-
-        const onDidVisibilityChange = new Emitter<any>();
-        const onDidDimensionsChange = new Emitter<any>();
-        const onDidLocationChange = new Emitter<any>();
-
-        const panel = fromPartial<IDockviewPanel>({
-            api: {
-                id: 'test_panel_id',
-                onDidVisibilityChange: onDidVisibilityChange.event,
-                onDidDimensionsChange: onDidDimensionsChange.event,
-                onDidLocationChange: onDidLocationChange.event,
-                isVisible: true,
-                group,
-                location: { type: 'floating' },
-            },
-            view: {
-                content: {
-                    element: panelContentEl,
-                },
-            },
-            group: {
-                api: {
-                    location: { type: 'floating' },
-                },
-            },
-        });
-
-        cut.attach({ panel, referenceContainer });
-
-        await exhaustMicrotaskQueue();
-
-        expect(spy).toHaveBeenCalledWith('aria-level');
-        expect(panelContentEl.parentElement!.style.zIndex).toBe(
-            'calc(var(--dv-overlay-z-index, 999) + 5)'
-        );
-    });
-
     test('that frequent resize calls are batched to prevent shaking (issue #988)', async () => {
         const cut = new OverlayRenderContainer(
             parentContainer,

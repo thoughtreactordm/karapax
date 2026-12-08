@@ -237,8 +237,6 @@ export interface IDockviewGroupPanelModel extends IPanel {
 
 export type DockviewGroupLocation =
     | { type: 'grid' }
-    | { type: 'floating' }
-    | { type: 'popout'; getWindow: () => Window; popoutUrl?: string }
     | { type: 'edge'; position: EdgeGroupPosition };
 
 export class DockviewGroupPanelModel
@@ -469,8 +467,6 @@ export class DockviewGroupPanelModel
     set location(value: DockviewGroupLocation) {
         this._location = value;
 
-        toggleClass(this.container, 'dv-groupview-floating', false);
-        toggleClass(this.container, 'dv-groupview-popout', false);
         toggleClass(this.container, 'dv-groupview-edge', false);
 
         // Mouse and touch drop targets must agree on accepted zones.
@@ -482,22 +478,6 @@ export class DockviewGroupPanelModel
         switch (value.type) {
             case 'grid':
                 applyZones(['top', 'bottom', 'left', 'right', 'center']);
-                break;
-            case 'floating':
-                // Floating windows host their own nested gridview, so an edge
-                // drop splits the window's layout just like the main grid.
-                applyZones(['top', 'bottom', 'left', 'right', 'center']);
-
-                toggleClass(this.container, 'dv-groupview-floating', true);
-
-                break;
-            case 'popout':
-                // Popout windows host their own nested gridview, so an edge
-                // drop splits the window's layout just like the main grid.
-                applyZones(['top', 'bottom', 'left', 'right', 'center']);
-
-                toggleClass(this.container, 'dv-groupview-popout', true);
-
                 break;
             case 'edge':
                 applyZones(['center']);
