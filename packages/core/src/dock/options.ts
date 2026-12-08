@@ -94,6 +94,8 @@ export interface ViewFactoryData {
 }
 
 export type DockHeaderPosition = 'top' | 'bottom' | 'left' | 'right';
+
+export type DockSpacing = 'flush' | 'spaced';
 export type DockHeaderDirection = 'horizontal' | 'vertical';
 
 export type DockDndStrategy = 'auto' | 'pointer' | 'html5';
@@ -136,6 +138,13 @@ export interface DockOptions {
      */
     noPanelsOverlay?: 'emptyGroup';
     theme?: DockTheme;
+    /**
+     * Card geometry, exposed as `data-spacing` on the dock root.
+     *
+     * - `'flush'` (default): groups sit edge to edge.
+     * - `'spaced'`: groups are separate cards with a gap between them.
+     */
+    spacing?: DockSpacing;
     disableTabsOverflowList?: boolean;
     /**
      * Factory to create custom tab group chip renderers.
@@ -286,6 +295,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
         noPanelsOverlay: undefined,
         dndEdges: undefined,
         theme: undefined,
+        spacing: undefined,
         disableTabsOverflowList: undefined,
         createTabGroupChipComponent: undefined,
         createGroupDragGhostComponent: undefined,

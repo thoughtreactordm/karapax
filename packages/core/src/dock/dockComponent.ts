@@ -19,7 +19,8 @@ import type { IDockPanel } from './dockPanel';
 import { DockPanel } from './dockPanel';
 import type { IDisposable } from '../lifecycle';
 import { CompositeDisposable, Disposable } from '../lifecycle';
-import { Event, Emitter } from '../events';
+import { Event, Emitter, addDisposableListener } from '../events';
+import { markDragging } from '../dnd/dragState';
 import type { GroupviewPanelState } from './types';
 import { sequentialNumberGenerator } from '../math';
 import { DefaultDockDeserialzier } from './deserializer';
@@ -760,6 +761,30 @@ export class DockComponent
         toggleClass(this.element, 'kx-debug', !!options.debug);
 
         this.updateTheme();
+        this.updateSpacing();
+
+        // Sashes mark themselves `data-dragging` on pointerdown (splitview);
+        // mirror that on the root for as long as the resize gesture lasts.
+        this.addDisposables(
+            addDisposableListener(this.rootElement, 'pointerdown', (event) => {
+                const target = event.target as Element | null;
+                const sash = target?.closest?.('.kx-sash[data-dragging]');
+                if (!sash) {
+                    return;
+                }
+                const dragState = markDragging(this.rootElement);
+                const doc = sash.ownerDocument;
+                const end = () => {
+                    dragState.dispose();
+                    doc.removeEventListener('pointerup', end);
+                    doc.removeEventListener('pointercancel', end);
+                    doc.removeEventListener('contextmenu', end);
+                };
+                doc.addEventListener('pointerup', end);
+                doc.addEventListener('pointercancel', end);
+                doc.addEventListener('contextmenu', end);
+            })
+        );
 
         if (options.debug) {
             this.addDisposables(new StrictEventsSequencing(this));
@@ -1004,6 +1029,10 @@ export class DockComponent
 
         if ('theme' in options) {
             this.updateTheme();
+        }
+
+        if ('spacing' in options) {
+            this.updateSpacing();
         }
 
         if (
@@ -2920,6 +2949,10 @@ export class DockComponent
         return location.length % 2 == 1
             ? rootOrientation
             : orthogonal(rootOrientation);
+    }
+
+    private updateSpacing(): void {
+        this.rootElement.dataset.spacing = this._options.spacing ?? 'flush';
     }
 
     private updateTheme(): void {

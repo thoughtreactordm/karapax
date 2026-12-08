@@ -64,6 +64,15 @@ function createFocusableElement(): HTMLDivElement {
     return element;
 }
 
+function syncStripSide(overlay: HTMLElement, reference: HTMLElement): void {
+    const side = reference.dataset.stripSide;
+    if (side) {
+        overlay.dataset.stripSide = side;
+    } else {
+        delete overlay.dataset.stripSide;
+    }
+}
+
 export class OverlayRenderContainer extends CompositeDisposable {
     private readonly map: Record<
         string,
@@ -72,6 +81,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
             disposable: IDisposable;
             destroy: IDisposable;
             element: HTMLElement;
+            referenceContainer?: IRenderable;
             resize?: () => void;
         }
     > = {};
@@ -113,6 +123,19 @@ export class OverlayRenderContainer extends CompositeDisposable {
         }
     }
 
+    /**
+     * Mirror the reference container's `data-strip-side` onto every overlay
+     * that tracks it, so hosts can style always-rendered content by strip
+     * side exactly like inline content.
+     */
+    updateStripSide(referenceContainer: IRenderable): void {
+        for (const entry of Object.values(this.map)) {
+            if (entry.referenceContainer === referenceContainer) {
+                syncStripSide(entry.element, referenceContainer.element);
+            }
+        }
+    }
+
     detatch(panel: IDockPanel): boolean {
         if (this.map[panel.api.id]) {
             const { disposable, destroy } = this.map[panel.api.id];
@@ -147,6 +170,8 @@ export class OverlayRenderContainer extends CompositeDisposable {
         }
 
         const focusContainer = this.map[panel.api.id].element;
+        this.map[panel.api.id].referenceContainer = referenceContainer;
+        syncStripSide(focusContainer, referenceContainer.element);
 
         // Capture the content element now so the destroy disposable below
         // does not re-query the renderer's `element` getter during teardown.

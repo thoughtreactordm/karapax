@@ -620,39 +620,39 @@ describe('dockGroupPanelModel', () => {
         );
 
         expect(
-            container.classList.contains('kx-groupview-header-top')
+            container.dataset.stripSide === 'top'
         ).toBeTruthy();
 
         cut.headerPosition = 'left';
         expect(
-            container.classList.contains('kx-groupview-header-left')
+            container.dataset.stripSide === 'left'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-top')
+            container.dataset.stripSide === 'top'
         ).toBeFalsy();
 
         cut.headerPosition = 'bottom';
         expect(
-            container.classList.contains('kx-groupview-header-bottom')
+            container.dataset.stripSide === 'bottom'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-left')
+            container.dataset.stripSide === 'left'
         ).toBeFalsy();
 
         cut.headerPosition = 'right';
         expect(
-            container.classList.contains('kx-groupview-header-right')
+            container.dataset.stripSide === 'right'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-bottom')
+            container.dataset.stripSide === 'bottom'
         ).toBeFalsy();
 
         cut.headerPosition = 'top';
         expect(
-            container.classList.contains('kx-groupview-header-top')
+            container.dataset.stripSide === 'top'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-right')
+            container.dataset.stripSide === 'right'
         ).toBeFalsy();
     });
 
@@ -757,7 +757,7 @@ describe('dockGroupPanelModel', () => {
 
         expect(cut.headerPosition).toBe('right');
         expect(
-            container.classList.contains('kx-groupview-header-right')
+            container.dataset.stripSide === 'right'
         ).toBeTruthy();
     });
 

@@ -82,7 +82,7 @@ describe('EdgeGroupView', () => {
                 'horizontal'
             );
             expect(view.isCollapsed).toBe(true);
-            expect(group.element.classList.contains('kx-edge-collapsed')).toBe(
+            expect(group.element.hasAttribute('data-collapsed')).toBe(
                 true
             );
         });
@@ -141,23 +141,23 @@ describe('EdgeGroupView', () => {
     });
 
     describe('setCollapsed', () => {
-        test('setCollapsed(true): isCollapsed becomes true and adds kx-edge-collapsed class', () => {
+        test('setCollapsed(true): isCollapsed becomes true and adds data-collapsed', () => {
             const group = makeGroup();
             const view = new EdgeGroupView({ id: 'test' }, group, 'horizontal');
             view.setCollapsed(true);
             expect(view.isCollapsed).toBe(true);
-            expect(group.element.classList.contains('kx-edge-collapsed')).toBe(
+            expect(group.element.hasAttribute('data-collapsed')).toBe(
                 true
             );
         });
 
-        test('setCollapsed(false): isCollapsed becomes false and removes kx-edge-collapsed class', () => {
+        test('setCollapsed(false): isCollapsed becomes false and removes data-collapsed', () => {
             const group = makeGroup();
             const view = new EdgeGroupView({ id: 'test' }, group, 'horizontal');
             view.setCollapsed(true);
             view.setCollapsed(false);
             expect(view.isCollapsed).toBe(false);
-            expect(group.element.classList.contains('kx-edge-collapsed')).toBe(
+            expect(group.element.hasAttribute('data-collapsed')).toBe(
                 false
             );
         });

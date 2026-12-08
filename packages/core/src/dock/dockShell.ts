@@ -158,7 +158,7 @@ export class EdgeGroupView implements IView {
 
         if (options.collapsed) {
             this._isCollapsed = true;
-            group.element.classList.add('kx-edge-collapsed');
+            group.element.setAttribute('data-collapsed', '');
         }
 
         this._observeTabStrip();
@@ -223,7 +223,7 @@ export class EdgeGroupView implements IView {
             return;
         }
         this._isCollapsed = collapsed;
-        this._group.element.classList.toggle('kx-edge-collapsed', collapsed);
+        this._group.element.toggleAttribute('data-collapsed', collapsed);
         // ShellManager calls resizeView directly after this; no _onDidChange needed
     }
 

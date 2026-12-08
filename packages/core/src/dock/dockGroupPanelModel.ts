@@ -3,7 +3,7 @@ import type { PanelTransfer } from '../dnd/dataTransfer';
 import { getPanelData } from '../dnd/dataTransfer';
 import type { Droptarget, Position } from '../dnd/droptarget';
 import type { DockComponent, DockOrigin } from './dockComponent';
-import { addClasses, isAncestor, removeClasses, toggleClass } from '../dom';
+import { isAncestor, toggleClass } from '../dom';
 import type {
     Event} from '../events';
 import {
@@ -428,14 +428,13 @@ export class DockGroupPanelModel
 
     set headerPosition(value: DockHeaderPosition) {
         this._headerPosition = value;
-        removeClasses(
-            this.container,
-            'kx-groupview-header-top',
-            'kx-groupview-header-bottom',
-            'kx-groupview-header-left',
-            'kx-groupview-header-right'
-        );
-        addClasses(this.container, `kx-groupview-header-${value}`);
+        // `data-strip-side` is the only strip-position hook: it sits on the
+        // group, the tab strip, the content container and (for
+        // `renderer: 'always'` panels) the render overlay.
+        this.container.dataset.stripSide = value;
+        this.tabsContainer.element.dataset.stripSide = value;
+        this.contentContainer.element.dataset.stripSide = value;
+        this.renderContainer?.updateStripSide(this.contentContainer);
 
         const direction =
             value === 'top' || value === 'bottom' ? 'horizontal' : 'vertical';
@@ -1435,8 +1434,7 @@ export class DockGroupPanelModel
 
         this._isGroupActive = isGroupActive;
 
-        toggleClass(this.container, 'kx-active-group', isGroupActive);
-        toggleClass(this.container, 'kx-inactive-group', !isGroupActive);
+        this.container.toggleAttribute('data-active', isGroupActive);
 
         this.tabsContainer.setActive(this.isActive);
 
@@ -1570,7 +1568,9 @@ export class DockGroupPanelModel
             return;
         }
 
+        this._activePanel?.view.content.element.removeAttribute('data-active');
         this._activePanel = panel;
+        panel?.view.content.element.setAttribute('data-active', '');
 
         if (panel) {
             this.tabsContainer.setActivePanel(panel);
