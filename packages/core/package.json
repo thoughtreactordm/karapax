@@ -25,7 +25,8 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json && pnpm run typecheck:tests",
     "typecheck:tests": "tsc -p tsconfig.tests.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests && pnpm run test:browser",
+    "test:browser": "vitest run -c vitest.browser.config.ts"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

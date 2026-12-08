@@ -37,7 +37,9 @@ import {
     isGroupOptionsWithGroup,
     isGroupOptionsWithPanel,
     isPanelOptionsWithGroup,
-    isPanelOptionsWithPanel
+    isPanelOptionsWithPanel,
+    resolveGap,
+    resolveSpacing,
 } from './options';
 import type {
     Direction,
@@ -702,7 +704,7 @@ export class DockComponent
                 : undefined,
             disableAutoResizing: options.disableAutoResizing,
             locked: options.locked,
-            margin: options.theme?.gap ?? 0,
+            margin: resolveGap(options),
             className: options.className,
         });
 
@@ -737,7 +739,7 @@ export class DockComponent
             container,
             this.element,
             (w, h) => this._layoutFromShell(w, h),
-            options.theme?.gap ?? 0,
+            resolveGap(options),
             options.theme?.edgeGroupCollapsedSize
         );
         // The shell wraps the dock element, so move the popup anchor
@@ -761,7 +763,6 @@ export class DockComponent
         toggleClass(this.element, 'kx-debug', !!options.debug);
 
         this.updateTheme();
-        this.updateSpacing();
 
         // Sashes mark themselves `data-dragging` on pointerdown (splitview);
         // mirror that on the root for as long as the resize gesture lasts.
@@ -1031,7 +1032,7 @@ export class DockComponent
             this.updateTheme();
         }
 
-        if ('spacing' in options) {
+        if ('spacing' in options && !('theme' in options)) {
             this.updateSpacing();
         }
 
@@ -2951,8 +2952,20 @@ export class DockComponent
             : orthogonal(rootOrientation);
     }
 
+    /**
+     * `data-spacing` and `--kx-gap` on the root are the host's styling hooks
+     * for card geometry; the same gap drives the splitview margins.
+     */
     private updateSpacing(): void {
-        this.rootElement.dataset.spacing = this._options.spacing ?? 'flush';
+        const gap = resolveGap(this._options);
+        this.rootElement.dataset.spacing = resolveSpacing(this._options);
+        this.rootElement.style.setProperty('--kx-gap', `${gap}px`);
+
+        this.gridview.margin = gap;
+        this._shellManager?.updateTheme(
+            gap,
+            this._options.theme?.edgeGroupCollapsedSize ?? 35
+        );
     }
 
     private updateTheme(): void {
@@ -2963,12 +2976,9 @@ export class DockComponent
         // set on the shell from reaching the dock subtree.
         this._shellThemeClassnames?.setClassNames(theme.className);
 
-        const gap = theme.gap ?? 0;
-        this.gridview.margin = gap;
-        this._shellManager?.updateTheme(
-            gap,
-            theme.edgeGroupCollapsedSize ?? 35
-        );
+        if (this._shellManager) {
+            this.updateSpacing();
+        }
 
         if (theme.dndOverlayBorder === undefined) {
             this.element.style.removeProperty('--kx-drag-over-border');

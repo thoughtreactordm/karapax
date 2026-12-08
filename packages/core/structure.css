@@ -49,6 +49,11 @@
     :where(.kx-sash.kx-disabled) { cursor: default; }
     :where(.kx-splitview-disabled > .kx-sash-container > .kx-sash) { pointer-events: none; }
 
+    /* Spaced cards: the hit area fills the gap (--kx-gap is set on the root). */
+    :where([data-spacing='spaced'] .kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }
+    :where([data-spacing='spaced'] .kx-horizontal > .kx-sash-container > .kx-sash)::before { inset-inline: min(0px, (4px - var(--kx-gap, 0px)) / 2); }
+    :where([data-spacing='spaced'] .kx-vertical > .kx-sash-container > .kx-sash)::before { inset-block: min(0px, (4px - var(--kx-gap, 0px)) / 2); }
+
     /* Wider hit area for fingers; the 4px sash itself stays the same. */
     @media (pointer: coarse) {
         :where(.kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }

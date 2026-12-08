@@ -96,6 +96,33 @@ export interface ViewFactoryData {
 export type DockHeaderPosition = 'top' | 'bottom' | 'left' | 'right';
 
 export type DockSpacing = 'flush' | 'spaced';
+
+/** Gap used by `spacing: 'spaced'` when the theme does not set one. */
+export const DEFAULT_SPACED_GAP = 8;
+
+/**
+ * `spacing` wins when set; otherwise a theme with a non-zero `gap` is
+ * spaced and everything else is flush.
+ */
+export function resolveSpacing(options: {
+    spacing?: DockSpacing;
+    theme?: { gap?: number };
+}): DockSpacing {
+    return (
+        options.spacing ?? ((options.theme?.gap ?? 0) > 0 ? 'spaced' : 'flush')
+    );
+}
+
+/** The gap between groups in px: zero when flush, the theme gap when spaced. */
+export function resolveGap(options: {
+    spacing?: DockSpacing;
+    theme?: { gap?: number };
+}): number {
+    if (resolveSpacing(options) === 'flush') {
+        return 0;
+    }
+    return options.theme?.gap || DEFAULT_SPACED_GAP;
+}
 export type DockHeaderDirection = 'horizontal' | 'vertical';
 
 export type DockDndStrategy = 'auto' | 'pointer' | 'html5';
@@ -141,8 +168,12 @@ export interface DockOptions {
     /**
      * Card geometry, exposed as `data-spacing` on the dock root.
      *
-     * - `'flush'` (default): groups sit edge to edge.
-     * - `'spaced'`: groups are separate cards with a gap between them.
+     * - `'flush'`: groups sit edge to edge (zero gap).
+     * - `'spaced'`: groups are separate cards, `theme.gap` px apart
+     *   (8px when the theme sets none).
+     *
+     * When unset, a theme with a non-zero `gap` is spaced and anything else
+     * is flush. The resolved gap is also exposed as `--kx-gap` on the root.
      */
     spacing?: DockSpacing;
     disableTabsOverflowList?: boolean;
