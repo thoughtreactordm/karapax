@@ -68,7 +68,6 @@ import { getPanelData } from '../dnd/dataTransfer';
 import type { Parameters } from '../panel/types';
 import {
     Classnames,
-    getDockviewTheme,
     onDidWindowResizeEnd,
     onDidWindowMoveEnd,
     toggleClass,
@@ -105,7 +104,7 @@ import type { IRootDropTargetHost } from './rootDropTargetService';
 import type { ILiveRegionHost } from './liveRegionService';
 import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
-import { themeAbyss } from './theme';
+import { defaultTheme } from './theme';
 import type {
     EdgeGroupPosition,
     EdgeGroupOptions,
@@ -2981,7 +2980,7 @@ export class DockviewComponent
     }
 
     private updateTheme(): void {
-        const theme = this._options.theme ?? themeAbyss;
+        const theme = this._options.theme ?? defaultTheme;
         // Apply the theme class only to the shell so edge groups and the
         // main grid both inherit its CSS custom properties via the cascade.
         // Re-declaring it on `.dv-dockview` would block consumer overrides
