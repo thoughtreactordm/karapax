@@ -1,0 +1,23 @@
+{
+  "name": "@karapax/core",
+  "version": "0.0.0",
+  "description": "Headless, keyboard-first app-shell layout engine.",
+  "license": "MIT",
+  "homepage": "https://karapax.dev",
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  }
+}
