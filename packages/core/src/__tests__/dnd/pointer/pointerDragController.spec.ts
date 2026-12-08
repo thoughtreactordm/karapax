@@ -1,10 +1,9 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
-import { fireEvent } from '@testing-library/dom';
+import type { Mock } from 'vitest';
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
-import {
-    IPointerDropTargetHandle,
-    PointerDragEvent,
-} from '../../../dnd/pointer/types';
+import type {
+    IPointerDropTargetHandle} from '../../../dnd/pointer/types';
+
+
 
 describe('PointerDragController', () => {
     afterEach(() => {

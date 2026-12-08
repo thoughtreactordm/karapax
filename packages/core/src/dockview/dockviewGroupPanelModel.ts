@@ -7,7 +7,6 @@ import { addClasses, isAncestor, removeClasses, toggleClass } from '../dom';
 import type {
     Event} from '../events';
 import {
-    addDisposableListener,
     DockviewEvent,
     Emitter
 } from '../events';

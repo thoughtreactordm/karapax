@@ -1,6 +1,7 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
+import type { MockInstance } from 'vitest';
+import type {
+    DockviewModule} from '../../dockview/modules';
 import {
-    DockviewModule,
     ModuleRegistry,
     _resetMissingModuleWarnings,
     assertModule,

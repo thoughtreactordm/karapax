@@ -1,8 +1,8 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
+import type { Mock } from 'vitest';
+import type {
+    IEdgeGroupHost} from '../../dockview/dockviewShell';
 import {
     EdgeGroupView,
-    EdgeGroupOptions,
-    IEdgeGroupHost,
     ShellManager,
 } from '../../dockview/dockviewShell';
 

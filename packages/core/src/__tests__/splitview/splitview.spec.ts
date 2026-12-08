@@ -1,7 +1,8 @@
 import { Emitter } from '../../events';
 import { CompositeDisposable } from '../../lifecycle';
+import type {
+    IView} from '../../splitview/splitview';
 import {
-    IView,
     LayoutPriority,
     Orientation,
     Sizing,

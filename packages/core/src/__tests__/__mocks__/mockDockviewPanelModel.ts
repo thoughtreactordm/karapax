@@ -1,12 +1,12 @@
-import { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
-import {
+import type { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
+import type { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import type {
     TabPartInitParameters,
     IContentRenderer,
     ITabRenderer,
 } from '../../dockview/types';
-import { PanelUpdateEvent } from '../../panel/types';
-import { TabLocation } from '../../dockview/framework';
+import type { PanelUpdateEvent } from '../../panel/types';
+import type { TabLocation } from '../../dockview/framework';
 
 export class DockviewPanelModelMock implements IDockviewPanelModel {
     constructor(

@@ -1,13 +1,13 @@
 import { VoidContainer } from '../../../../dockview/components/titlebar/voidContainer';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { DockviewComponent } from '../../../../dockview/dockviewComponent';
-import { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
-import { DockviewGroupPanelModel } from '../../../../dockview/dockviewGroupPanelModel';
+import type { DockviewComponent } from '../../../../dockview/dockviewComponent';
+import type { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
+import type { DockviewGroupPanelModel } from '../../../../dockview/dockviewGroupPanelModel';
 import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../../dnd/dataTransfer';
-import { IGroupDragGhostRenderer } from '../../../../dockview/framework';
+import type { IGroupDragGhostRenderer } from '../../../../dockview/framework';
 import { fireEvent } from '@testing-library/dom';
 import { PointerDragController } from '../../../../dnd/pointer/pointerDragController';
 

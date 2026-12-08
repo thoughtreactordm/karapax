@@ -3,11 +3,11 @@ import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../dnd/dataTransfer';
-import { DockviewComponent } from '../../../dockview/dockviewComponent';
-import { DockviewGroupPanel } from '../../../dockview/dockviewGroupPanel';
-import { DockviewGroupPanelModel } from '../../../dockview/dockviewGroupPanelModel';
+import type { DockviewComponent } from '../../../dockview/dockviewComponent';
+import type { DockviewGroupPanel } from '../../../dockview/dockviewGroupPanel';
+import type { DockviewGroupPanelModel } from '../../../dockview/dockviewGroupPanelModel';
 import { Tab } from '../../../dockview/components/tab/tab';
-import { IDockviewPanel } from '../../../dockview/dockviewPanel';
+import type { IDockviewPanel } from '../../../dockview/dockviewPanel';
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
 import { fromPartial } from '@total-typescript/shoehorn';
 

@@ -1,10 +1,11 @@
-import { Emitter, Event } from '../../events';
+import type { Event } from '../../events';
+import { Emitter } from '../../events';
 import { BranchNode } from '../../gridview/branchNode';
+import type {
+    IGridView,
+    IViewSize} from '../../gridview/gridview';
 import {
     Gridview,
-    IGridView,
-    IViewSize,
-    SerializedGridview,
     getGridLocation,
     orthogonal,
 } from '../../gridview/gridview';

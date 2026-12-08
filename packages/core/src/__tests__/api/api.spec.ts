@@ -1,5 +1,5 @@
 import { PanelApiImpl } from '../../api/panelApi';
-import { IPanel } from '../../panel/types';
+import type { IPanel } from '../../panel/types';
 
 describe('api', () => {
     let api: PanelApiImpl;

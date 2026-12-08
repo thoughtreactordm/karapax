@@ -1,18 +1,18 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
+import type { Mock } from 'vitest';
 import { Tabs } from '../../../../dockview/components/titlebar/tabs';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
-import { DockviewComponent } from '../../../../dockview/dockviewComponent';
+import type { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
+import type { DockviewComponent } from '../../../../dockview/dockviewComponent';
 import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../../dnd/dataTransfer';
-import { IDockviewPanel } from '../../../../dockview/dockviewPanel';
-import { ITabRenderer } from '../../../../dockview/types';
-import { IDockviewPanelModel } from '../../../../dockview/dockviewPanelModel';
+import type { IDockviewPanel } from '../../../../dockview/dockviewPanel';
+import type { ITabRenderer } from '../../../../dockview/types';
+import type { IDockviewPanelModel } from '../../../../dockview/dockviewPanelModel';
 import { fireEvent } from '@testing-library/dom';
 import { createOffsetDragOverEvent } from '../../../__test_utils__/utils';
-import { TabDropIndexEvent } from '../../../../dockview/components/titlebar/tabsContainer';
+import type { TabDropIndexEvent } from '../../../../dockview/components/titlebar/tabsContainer';
 
 function createMockPanel(id: string): IDockviewPanel {
     const tabRenderer: ITabRenderer = {

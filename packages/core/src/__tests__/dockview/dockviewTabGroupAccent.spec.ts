@@ -1,9 +1,10 @@
 import { DockviewComponent } from '../../dockview/dockviewComponent';
 import { Emitter } from '../../events';
-import { IContentRenderer } from '../../dockview/types';
+import type { IContentRenderer } from '../../dockview/types';
+import type {
+    DockviewTabGroupColorEntry} from '../../dockview/tabGroupAccent';
 import {
-    DEFAULT_TAB_GROUP_COLORS,
-    DockviewTabGroupColorEntry,
+    DEFAULT_TAB_GROUP_COLORS
 } from '../../dockview/tabGroupAccent';
 
 class TestPanel implements IContentRenderer {

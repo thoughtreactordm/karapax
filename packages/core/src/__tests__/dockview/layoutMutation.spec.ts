@@ -1,8 +1,9 @@
+import type {
+    DockviewLayoutMutationKind} from '../../dockview/dockviewComponent';
 import {
-    DockviewComponent,
-    DockviewLayoutMutationKind,
+    DockviewComponent
 } from '../../dockview/dockviewComponent';
-import { IContentRenderer } from '../../dockview/types';
+import type { IContentRenderer } from '../../dockview/types';
 
 class TestPanel implements IContentRenderer {
     element = document.createElement('div');

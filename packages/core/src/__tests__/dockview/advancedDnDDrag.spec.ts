@@ -1,9 +1,10 @@
 import { fireEvent } from '@testing-library/dom';
-import {
-    DockviewComponent,
+import type {
     IContentRenderer,
     TabDragEvent,
-    GroupDragEvent,
+    GroupDragEvent} from '../../index';
+import {
+    DockviewComponent
 } from '../../index';
 
 class TestPanel implements IContentRenderer {

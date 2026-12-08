@@ -1,8 +1,7 @@
 import { DockviewComponent } from '../../dockview/dockviewComponent';
-import { IContentRenderer } from '../../dockview/types';
-import { ILiveRegionService } from '../../dockview/liveRegionService';
-import { AnnouncementEvent } from '../../dockview/options';
-import { setupMockWindow } from '../__mocks__/mockWindow';
+import type { IContentRenderer } from '../../dockview/types';
+import type { ILiveRegionService } from '../../dockview/liveRegionService';
+import type { AnnouncementEvent } from '../../dockview/options';
 
 class TestPanel implements IContentRenderer {
     element = document.createElement('div');

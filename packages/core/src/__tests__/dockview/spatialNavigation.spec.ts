@@ -1,6 +1,6 @@
 import { DockviewComponent } from '../../dockview/dockviewComponent';
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
-import { IContentRenderer } from '../../dockview/types';
+import type { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import type { IContentRenderer } from '../../dockview/types';
 import { mockGetBoundingClientRect } from '../__test_utils__/utils';
 
 class TestPanel implements IContentRenderer {

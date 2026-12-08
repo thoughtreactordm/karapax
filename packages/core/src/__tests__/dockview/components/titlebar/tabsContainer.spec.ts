@@ -3,14 +3,14 @@ import {
     PanelTransfer,
 } from '../../../../dnd/dataTransfer';
 import { TabsContainer } from '../../../../dockview/components/titlebar/tabsContainer';
-import { DockviewComponent } from '../../../../dockview/dockviewComponent';
-import { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
-import { DockviewGroupPanelModel } from '../../../../dockview/dockviewGroupPanelModel';
+import type { DockviewComponent } from '../../../../dockview/dockviewComponent';
+import type { DockviewGroupPanel } from '../../../../dockview/dockviewGroupPanel';
+import type { DockviewGroupPanelModel } from '../../../../dockview/dockviewGroupPanelModel';
 import { fireEvent } from '@testing-library/dom';
 import { TestPanel } from '../../dockviewGroupPanelModel.spec';
-import { IDockviewPanel } from '../../../../dockview/dockviewPanel';
+import type { IDockviewPanel } from '../../../../dockview/dockviewPanel';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { DockviewPanelApi } from '../../../../api/dockviewPanelApi';
+import type { DockviewPanelApi } from '../../../../api/dockviewPanelApi';
 
 describe('tabsContainer', () => {
     test('that an external event does not render a drop target and calls through to the group mode', () => {

@@ -1,5 +1,4 @@
 import { toggleClass } from '../../../dom';
-import { addDisposableListener } from '../../../events';
 import {
     getPanelData,
     LocalSelectionTransfer,
@@ -11,7 +10,6 @@ import {
     html5Backend,
     pointerBackend,
 } from '../../../dnd/backend';
-import { LongPressDetector } from '../../../dnd/pointer/longPress';
 import type {
     IDisposable,
     IValueDisposable} from '../../../lifecycle';

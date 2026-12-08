@@ -1,7 +1,7 @@
 import { GridviewComponent } from '../../gridview/gridviewComponent';
 import { GridviewPanel } from '../../gridview/gridviewPanel';
 import { CompositeDisposable } from '../../lifecycle';
-import { IFrameworkPart } from '../../panel/types';
+import type { IFrameworkPart } from '../../panel/types';
 import { Orientation } from '../../splitview/splitview';
 
 class TestGridview extends GridviewPanel {
@@ -1972,7 +1972,7 @@ describe('gridview', () => {
         });
 
         let addGroup: GridviewPanel[] = [];
-        let removeGroup: GridviewPanel[] = [];
+        const removeGroup: GridviewPanel[] = [];
         let activeGroup: (GridviewPanel | undefined)[] = [];
         let layoutChange = 0;
         let layoutChangeFromJson = 0;

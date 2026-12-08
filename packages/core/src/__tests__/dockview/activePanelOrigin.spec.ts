@@ -1,9 +1,10 @@
-import {
+import type {
     DockviewActivePanelChangeEvent,
-    DockviewComponent,
-    DockviewOrigin,
+    DockviewOrigin} from '../../dockview/dockviewComponent';
+import {
+    DockviewComponent
 } from '../../dockview/dockviewComponent';
-import { IContentRenderer } from '../../dockview/types';
+import type { IContentRenderer } from '../../dockview/types';
 
 class TestPanel implements IContentRenderer {
     element = document.createElement('div');

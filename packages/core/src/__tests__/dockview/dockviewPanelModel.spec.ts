@@ -1,7 +1,7 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
-import { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { Mock } from 'vitest';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
 import { DockviewPanelModel } from '../../dockview/dockviewPanelModel';
-import { IContentRenderer, ITabRenderer } from '../../dockview/types';
+import type { IContentRenderer, ITabRenderer } from '../../dockview/types';
 import { DefaultTab } from '../../dockview/components/tab/defaultTab';
 import { fromPartial } from '@total-typescript/shoehorn';
 

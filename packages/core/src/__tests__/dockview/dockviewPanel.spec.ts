@@ -1,8 +1,8 @@
-import { DockviewComponent } from '../../dockview/dockviewComponent';
-import { DockviewApi } from '../../api/component.api';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { DockviewApi } from '../../api/component.api';
 import { DockviewPanel } from '../../dockview/dockviewPanel';
-import { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import type { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
+import type { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
 import { fromPartial } from '@total-typescript/shoehorn';
 
 describe('dockviewPanel', () => {

@@ -1,10 +1,11 @@
 import { fromPartial } from '@total-typescript/shoehorn';
+import type {
+    IRootDropTargetHost} from '../../dockview/rootDropTargetService';
 import {
-    IRootDropTargetHost,
     RootDropTargetService,
 } from '../../dockview/rootDropTargetService';
-import { DroptargetOverlayModel } from '../../dnd/droptarget';
-import { DockviewComponentOptions } from '../../dockview/options';
+import type { DroptargetOverlayModel } from '../../dnd/droptarget';
+import type { DockviewComponentOptions } from '../../dockview/options';
 
 function createHost(
     options: Partial<DockviewComponentOptions>

@@ -1,6 +1,6 @@
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
 import { PointerDropTarget } from '../../../dnd/pointer/pointerDropTarget';
-import { PointerDragEvent } from '../../../dnd/pointer/types';
+import type { PointerDragEvent } from '../../../dnd/pointer/types';
 
 describe('PointerDropTarget', () => {
     afterEach(() => {

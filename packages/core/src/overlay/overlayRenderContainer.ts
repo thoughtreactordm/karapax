@@ -1,12 +1,11 @@
 import { DragAndDropObserver } from '../dnd/dnd';
 import type { Droptarget } from '../dnd/droptarget';
-import { getDomNodePagePosition, toggleClass } from '../dom';
+import { getDomNodePagePosition } from '../dom';
 import type {
     IDisposable} from '../lifecycle';
 import {
     CompositeDisposable,
     Disposable,
-    MutableDisposable,
 } from '../lifecycle';
 import type { IDockviewPanel } from '../dockview/dockviewPanel';
 import type { DockviewComponent } from '../dockview/dockviewComponent';

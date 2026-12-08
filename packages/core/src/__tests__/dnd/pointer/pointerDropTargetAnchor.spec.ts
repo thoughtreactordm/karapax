@@ -1,6 +1,6 @@
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
 import { PointerDropTarget } from '../../../dnd/pointer/pointerDropTarget';
-import { DropTargetTargetModel } from '../../../dnd/droptarget';
+import type { DropTargetTargetModel } from '../../../dnd/droptarget';
 
 /**
  * Verifies the anchor-container ("override target") rendering path that

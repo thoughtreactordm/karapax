@@ -1,12 +1,13 @@
 import { Emitter } from '../../events';
-import {
-    BaseGrid,
+import type {
     IGridPanelView,
-    BaseGridOptions,
-} from '../../gridview/baseComponentGridview';
-import { IViewSize } from '../../gridview/gridview';
-import { CompositeDisposable } from '../../lifecycle';
+    BaseGridOptions} from '../../gridview/baseComponentGridview';
 import {
+    BaseGrid
+} from '../../gridview/baseComponentGridview';
+import type { IViewSize } from '../../gridview/gridview';
+import { CompositeDisposable } from '../../lifecycle';
+import type {
     PanelInitParameters,
     PanelUpdateEvent,
     Parameters,

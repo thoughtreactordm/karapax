@@ -1,5 +1,5 @@
-import { DockviewApi } from '../../../../api/component.api';
-import { DockviewPanelApi, TitleEvent } from '../../../../api/dockviewPanelApi';
+import type { DockviewApi } from '../../../../api/component.api';
+import type { DockviewPanelApi, TitleEvent } from '../../../../api/dockviewPanelApi';
 import { DefaultTab } from '../../../../dockview/components/tab/defaultTab';
 import { fromPartial } from '@total-typescript/shoehorn';
 import { Emitter } from '../../../../events';
@@ -52,7 +52,7 @@ describe('defaultTab', () => {
             title: 'title_abc',
         });
 
-        let el = cut.element.querySelector('.dv-default-tab-action');
+        const el = cut.element.querySelector('.dv-default-tab-action');
 
         fireEvent.pointerDown(el!);
         expect(api.close).toHaveBeenCalledTimes(0);
@@ -77,7 +77,7 @@ describe('defaultTab', () => {
             title: 'title_abc',
         });
 
-        let el = cut.element.querySelector('.dv-default-tab-action');
+        const el = cut.element.querySelector('.dv-default-tab-action');
 
         // Create a custom event to verify preventDefault is called
         const clickEvent = new Event('click', { cancelable: true });
@@ -105,7 +105,7 @@ describe('defaultTab', () => {
             title: 'title_abc',
         });
 
-        let el = cut.element.querySelector('.dv-default-tab-action');
+        const el = cut.element.querySelector('.dv-default-tab-action');
 
         // Create a custom event and prevent it before dispatching
         const clickEvent = new Event('click', { cancelable: true });
@@ -133,7 +133,7 @@ describe('defaultTab', () => {
             title: 'title_abc',
         });
 
-        let el = cut.element.querySelector(
+        const el = cut.element.querySelector(
             '.dv-default-tab-action'
         ) as HTMLElement;
         expect(el).toBeTruthy();

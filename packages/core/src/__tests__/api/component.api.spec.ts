@@ -3,9 +3,9 @@ import {
     GridviewApi,
     DockviewApi,
 } from '../../api/component.api';
-import { GridviewComponent } from '../../gridview/gridviewComponent';
-import { SplitviewComponent } from '../../splitview/splitviewComponent';
-import { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { GridviewComponent } from '../../gridview/gridviewComponent';
+import type { SplitviewComponent } from '../../splitview/splitviewComponent';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
 
 describe('component.api', () => {
     describe('splitview', () => {

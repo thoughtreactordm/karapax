@@ -11,9 +11,6 @@ import type { IDragGhostSpec } from '../dnd/backend';
 import type { DockviewApi } from '../api/component.api';
 import type { DockviewGroupPanel } from './dockviewGroupPanel';
 import type { IDockviewPanel } from './dockviewPanel';
-import type { ITabGroup } from './tabGroup';
-import type { TabGroupColorPalette } from './tabGroupAccent';
-import type { PopupService } from './components/popupService';
 import type { DockviewComponentOptions } from './options';
 import type {
     DockviewLayoutMutationEvent,

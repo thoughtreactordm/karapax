@@ -1,7 +1,7 @@
 import { fireEvent } from '@testing-library/dom';
 import { PointerDragSource } from '../../../dnd/pointer/pointerDragSource';
 import { PointerDragController } from '../../../dnd/pointer/pointerDragController';
-import { IDisposable } from '../../../lifecycle';
+import type { IDisposable } from '../../../lifecycle';
 
 describe('PointerDragSource', () => {
     afterEach(() => {

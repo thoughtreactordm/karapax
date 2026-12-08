@@ -1,7 +1,7 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
+import type { Mock } from 'vitest';
 import { DockviewGroupPanelApiImpl } from '../../api/dockviewGroupPanelApi';
-import { DockviewComponent } from '../../dockview/dockviewComponent';
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
 import { fromPartial } from '@total-typescript/shoehorn';
 
 describe('DockviewGroupPanelApiImpl', () => {

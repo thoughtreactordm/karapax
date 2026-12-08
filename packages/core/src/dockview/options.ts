@@ -1,4 +1,3 @@
-import type { DockviewApi } from '../api/component.api';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type { IGridView } from '../gridview/gridview';
 import type { IContentRenderer, ITabRenderer } from './types';
@@ -8,7 +7,6 @@ import type { DockviewMessages } from './accessibilityMessages';
 export type { DockviewMessages } from './accessibilityMessages';
 import type { PanelTransfer } from '../dnd/dataTransfer';
 import type { IDisposable } from '../lifecycle';
-import type { Box } from '../types';
 import type { DroptargetOverlayModel, Position } from '../dnd/droptarget';
 import type { GroupOptions } from './dockviewGroupPanelModel';
 import type { DockviewGroupDropLocation } from './events';

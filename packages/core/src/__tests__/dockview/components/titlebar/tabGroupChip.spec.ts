@@ -6,7 +6,7 @@ import {
     TabGroupColorPalette,
 } from '../../../../dockview/tabGroupAccent';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { DockviewApi } from '../../../../api/component.api';
+import type { DockviewApi } from '../../../../api/component.api';
 
 function createPalette(enabled: boolean = true): TabGroupColorPalette {
     return new TabGroupColorPalette(DEFAULT_TAB_GROUP_COLORS, enabled);

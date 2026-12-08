@@ -1,11 +1,11 @@
 import type { Mock } from 'vitest';
 import { AdvancedDnDService } from '../../dockview/advancedDnDService';
-import { IAdvancedDnDHost } from '../../index';
-import { DockviewComponentOptions } from '../../index';
-import { DockviewApi } from '../../index';
-import { DockviewGroupPanel } from '../../index';
+import type { IAdvancedDnDHost } from '../../index';
+import type { DockviewComponentOptions } from '../../index';
+import type { DockviewApi } from '../../index';
+import type { DockviewGroupPanel } from '../../index';
 import { DockviewComponent } from '../../index';
-import { IContentRenderer } from '../../index';
+import type { IContentRenderer } from '../../index';
 
 describe('AdvancedDnDService', () => {
     function createHost(

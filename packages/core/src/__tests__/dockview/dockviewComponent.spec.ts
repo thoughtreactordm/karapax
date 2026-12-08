@@ -1,30 +1,26 @@
 import { DockviewComponent } from '../../dockview/dockviewComponent';
-import {
+import type {
     GroupPanelPartInitParameters,
     IContentRenderer,
     ITabRenderer,
 } from '../../dockview/types';
-import { PanelUpdateEvent } from '../../panel/types';
+import type { PanelUpdateEvent } from '../../panel/types';
 import { Orientation } from '../../splitview/splitview';
 import { CompositeDisposable } from '../../lifecycle';
 import { Emitter } from '../../events';
-import { DockviewPanel, IDockviewPanel } from '../../dockview/dockviewPanel';
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
-import { fireEvent, queryByTestId } from '@testing-library/dom';
+import type { IDockviewPanel } from '../../dockview/dockviewPanel';
+import type { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import { fireEvent } from '@testing-library/dom';
 import { getPanelData } from '../../dnd/dataTransfer';
-import {
-    GroupDragEvent,
-    TabDragEvent,
-} from '../../dockview/components/titlebar/tabsContainer';
-import { fromPartial } from '@total-typescript/shoehorn';
+
+
 import { DockviewApi } from '../../api/component.api';
-import {
+import type {
     DockviewDndOverlayEvent,
     IHeaderActionsRenderer,
 } from '../../dockview/options';
-import { SizeEvent } from '../../api/gridviewPanelApi';
 import { setupMockWindow } from '../__mocks__/mockWindow';
-import { EdgeGroupOptions } from '../../dockview/dockviewShell';
+import type { EdgeGroupOptions } from '../../dockview/dockviewShell';
 
 class PanelContentPartTest implements IContentRenderer {
     element: HTMLElement = document.createElement('div');
@@ -3505,7 +3501,7 @@ describe('dockviewComponent', () => {
         let addPanel: IDockviewPanel[] = [];
         let removePanel: IDockviewPanel[] = [];
         let activePanel: (IDockviewPanel | undefined)[] = [];
-        let movedPanels: IDockviewPanel[] = [];
+        const movedPanels: IDockviewPanel[] = [];
         let layoutChange = 0;
         let layoutChangeFromJson = 0;
 
@@ -4748,7 +4744,7 @@ describe('dockviewComponent', () => {
             },
         });
 
-        let events: DockviewDndOverlayEvent[] = [];
+        const events: DockviewDndOverlayEvent[] = [];
 
         dockview.onUnhandledDragOver((e) => {
             events.push(e);

@@ -1,16 +1,16 @@
 import { fireEvent } from '@testing-library/dom';
 import { ContentContainer } from '../../../../dockview/components/panel/content';
-import {
+import type {
     GroupPanelPartInitParameters,
     IContentRenderer,
 } from '../../../../dockview/types';
 import { CompositeDisposable } from '../../../../lifecycle';
-import { PanelUpdateEvent } from '../../../../panel/types';
-import { IDockviewPanel } from '../../../../dockview/dockviewPanel';
-import { IDockviewPanelModel } from '../../../../dockview/dockviewPanelModel';
-import { DockviewComponent } from '../../../../dockview/dockviewComponent';
+import type { PanelUpdateEvent } from '../../../../panel/types';
+import type { IDockviewPanel } from '../../../../dockview/dockviewPanel';
+import type { IDockviewPanelModel } from '../../../../dockview/dockviewPanelModel';
+import type { DockviewComponent } from '../../../../dockview/dockviewComponent';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { DockviewGroupPanelModel } from '../../../../dockview/dockviewGroupPanelModel';
+import type { DockviewGroupPanelModel } from '../../../../dockview/dockviewGroupPanelModel';
 import { OverlayRenderContainer } from '../../../../overlay/overlayRenderContainer';
 
 class TestContentRenderer

@@ -1,9 +1,10 @@
+import type {
+    Position} from '../../dnd/droptarget';
 import {
     calculateQuadrantAsPercentage,
     calculateQuadrantAsPixels,
     directionToPosition,
     Droptarget,
-    Position,
     positionToDirection,
 } from '../../dnd/droptarget';
 import { fireEvent } from '@testing-library/dom';

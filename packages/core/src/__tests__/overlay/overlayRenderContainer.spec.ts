@@ -1,19 +1,20 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
-import { Droptarget } from '../../dnd/droptarget';
-import { IDockviewPanel } from '../../dockview/dockviewPanel';
+import type { Mocked } from 'vitest';
+import type { Droptarget } from '../../dnd/droptarget';
+import type { IDockviewPanel } from '../../dockview/dockviewPanel';
 import { Emitter } from '../../events';
+import type {
+    IRenderable} from '../../overlay/overlayRenderContainer';
 import {
-    IRenderable,
     OverlayRenderContainer,
 } from '../../overlay/overlayRenderContainer';
 import { fromPartial } from '@total-typescript/shoehorn';
+import type {
+    Writable} from '../__test_utils__/utils';
 import {
-    Writable,
     exhaustMicrotaskQueue,
     exhaustAnimationFrame,
 } from '../__test_utils__/utils';
-import { DockviewComponent } from '../../dockview/dockviewComponent';
-import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
 
 describe('overlayRenderContainer', () => {
     let referenceContainer: IRenderable;

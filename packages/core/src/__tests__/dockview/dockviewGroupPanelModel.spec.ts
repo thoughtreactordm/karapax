@@ -1,6 +1,6 @@
-import type { Mock, Mocked, MockInstance } from 'vitest';
+import type { Mock } from 'vitest';
 import { DockviewComponent } from '../../dockview/dockviewComponent';
-import {
+import type {
     GroupviewPanelState,
     IGroupPanelInitParameters,
     GroupPanelPartInitParameters,
@@ -8,24 +8,25 @@ import {
     ITabRenderer,
     IWatermarkRenderer,
 } from '../../dockview/types';
-import { PanelUpdateEvent, Parameters } from '../../panel/types';
+import type { PanelUpdateEvent, Parameters } from '../../panel/types';
+import type {
+    GroupOptions} from '../../dockview/dockviewGroupPanelModel';
 import {
-    DockviewGroupPanelModel,
-    GroupOptions,
+    DockviewGroupPanelModel
 } from '../../dockview/dockviewGroupPanelModel';
 import { fireEvent } from '@testing-library/dom';
 import { LocalSelectionTransfer, PanelTransfer } from '../../dnd/dataTransfer';
 import { CompositeDisposable } from '../../lifecycle';
-import { DockviewPanelApi } from '../../api/dockviewPanelApi';
-import { IDockviewPanel } from '../../dockview/dockviewPanel';
-import { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
+import type { DockviewPanelApi } from '../../api/dockviewPanelApi';
+import type { IDockviewPanel } from '../../dockview/dockviewPanel';
+import type { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
 import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
-import { WatermarkRendererInitParameters } from '../../dockview/types';
+import type { WatermarkRendererInitParameters } from '../../dockview/types';
 import { createOffsetDragOverEvent } from '../__test_utils__/utils';
 import { OverlayRenderContainer } from '../../overlay/overlayRenderContainer';
 import { Emitter } from '../../events';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { TabLocation } from '../../dockview/framework';
+import type { TabLocation } from '../../dockview/framework';
 
 enum GroupChangeKind2 {
     ADD_PANEL,

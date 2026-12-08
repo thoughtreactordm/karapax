@@ -20,7 +20,7 @@ import { PointerDragController } from '../../../dnd/pointer/pointerDragControlle
 import type { DockviewComponent } from '../../dockviewComponent';
 import type { DockviewGroupPanel } from '../../dockviewGroupPanel';
 import { DockviewWillShowOverlayLocationEvent } from '../../events';
-import type { DockviewPanel, IDockviewPanel } from '../../dockviewPanel';
+import type { IDockviewPanel } from '../../dockviewPanel';
 import type { DockviewHeaderDirection } from '../../options';
 import { Tab } from '../tab/tab';
 import type { TabDragEvent, TabDropIndexEvent } from './tabsContainer';

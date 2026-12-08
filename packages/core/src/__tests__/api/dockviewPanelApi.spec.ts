@@ -1,6 +1,6 @@
 import { DockviewPanelApiImpl } from '../../api/dockviewPanelApi';
-import { DockviewComponent } from '../../dockview/dockviewComponent';
-import { DockviewPanel } from '../../dockview/dockviewPanel';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { DockviewPanel } from '../../dockview/dockviewPanel';
 import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
 import { fromPartial } from '@total-typescript/shoehorn';
 

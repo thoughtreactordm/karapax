@@ -2,7 +2,6 @@ import type { DockviewPanelApi } from '../api/dockviewPanelApi';
 import type { PanelInitParameters, IPanel } from '../panel/types';
 import type { DockviewApi } from '../api/component.api';
 import type { Optional } from '../types';
-import type { IDockviewGroupPanel } from './dockviewGroupPanel';
 import type { DockviewPanelRenderer } from '../overlay/overlayRenderContainer';
 import type { TabLocation } from './framework';
 

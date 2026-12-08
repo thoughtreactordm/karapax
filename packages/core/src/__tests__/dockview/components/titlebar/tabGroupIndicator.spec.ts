@@ -1,7 +1,8 @@
+import type {
+    TabGroupIndicatorContext} from '../../../../dockview/components/titlebar/tabGroupIndicator';
 import {
     NoneTabGroupIndicator,
-    WrapTabGroupIndicator,
-    TabGroupIndicatorContext,
+    WrapTabGroupIndicator
 } from '../../../../dockview/components/titlebar/tabGroupIndicator';
 import { TabGroup } from '../../../../dockview/tabGroup';
 import {

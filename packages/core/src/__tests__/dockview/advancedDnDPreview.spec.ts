@@ -1,6 +1,6 @@
 import { DockviewComponent } from '../../index';
-import { IContentRenderer } from '../../index';
-import { IAdvancedDnDService } from '../../index';
+import type { IContentRenderer } from '../../index';
+import type { IAdvancedDnDService } from '../../index';
 
 class TestPanel implements IContentRenderer {
     element = document.createElement('div');

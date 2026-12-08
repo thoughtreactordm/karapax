@@ -1,4 +1,4 @@
-import { PanelDimensionChangeEvent } from '../../api/panelApi';
+import type { PanelDimensionChangeEvent } from '../../api/panelApi';
 import { Emitter } from '../../events';
 import { CompositeDisposable } from '../../lifecycle';
 import { Orientation } from '../../splitview/splitview';

@@ -1,6 +1,6 @@
 import { DockviewComponent } from '../../dockview/dockviewComponent';
 import { AllModules } from '../../dockview/allModules';
-import { IContentRenderer } from '../../dockview/types';
+import type { IContentRenderer } from '../../dockview/types';
 
 class TestPanel implements IContentRenderer {
     element = document.createElement('div');

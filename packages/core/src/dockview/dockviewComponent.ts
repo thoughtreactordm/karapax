@@ -1,12 +1,12 @@
 import type {
     SerializedGridObject,
     ISerializedLeafNode,
-    SerializedGridview} from '../gridview/gridview';
+    Gridview
+} from '../gridview/gridview';
 import {
     getRelativeLocation,
     getGridLocation,
-    orthogonal,
-    Gridview
+    orthogonal
 } from '../gridview/gridview';
 import type {
     DroptargetOverlayModel,
@@ -19,7 +19,7 @@ import type { IDockviewPanel } from './dockviewPanel';
 import { DockviewPanel } from './dockviewPanel';
 import type { IDisposable } from '../lifecycle';
 import { CompositeDisposable, Disposable } from '../lifecycle';
-import { Event, Emitter, addDisposableListener } from '../events';
+import { Event, Emitter } from '../events';
 import type { GroupviewPanelState } from './types';
 import { sequentialNumberGenerator } from '../math';
 import { DefaultDockviewDeserialzier } from './deserializer';
@@ -46,7 +46,7 @@ import {
     toTarget,
 } from '../gridview/baseComponentGridview';
 import { DockviewApi } from '../api/component.api';
-import { Orientation, Sizing } from '../splitview/splitview';
+import { Orientation } from '../splitview/splitview';
 import type {
     GroupOptions,
     GroupPanelViewState} from './dockviewGroupPanelModel';
@@ -68,8 +68,6 @@ import { getPanelData } from '../dnd/dataTransfer';
 import type { Parameters } from '../panel/types';
 import {
     Classnames,
-    onDidWindowResizeEnd,
-    onDidWindowMoveEnd,
     toggleClass,
 } from '../dom';
 import type {
@@ -92,7 +90,6 @@ import type {
     ITabGroupChipsHost,
 } from './moduleContracts';
 import type { IHeaderActionsHost } from './headerActionsService';
-import type { AnchoredBox, AnchorPosition, Box } from '../types';
 import type {
     DockviewPanelRenderer} from '../overlay/overlayRenderContainer';
 import {
@@ -128,25 +125,6 @@ function buildTabGroupColorPalette(options: {
     const entries = options.tabGroupColors ?? DEFAULT_TAB_GROUP_COLORS;
     const enabled = options.tabGroupAccent !== 'off';
     return new TabGroupColorPalette(entries, enabled);
-}
-
-function moveGroupWithoutDestroying(options: {
-    from: DockviewGroupPanel;
-    to: DockviewGroupPanel;
-}) {
-    const activePanel = options.from.activePanel;
-    const panels = [...options.from.panels].map((panel) => {
-        const removedPanel = options.from.model.removePanel(panel);
-        options.from.model.renderContainer.detatch(panel);
-        return removedPanel;
-    });
-
-    panels.forEach((panel) => {
-        options.to.model.openPanel(panel, {
-            skipSetActive: activePanel !== panel,
-            skipSetGroupActive: true,
-        });
-    });
 }
 
 export interface PanelReference {

@@ -1,12 +1,12 @@
-import { DockviewComponent } from '../../dockview/dockviewComponent';
+import type { DockviewComponent } from '../../dockview/dockviewComponent';
 import { DockviewGroupPanel } from '../../dockview/dockviewGroupPanel';
 import { fromPartial } from '@total-typescript/shoehorn';
-import { GroupOptions } from '../../dockview/dockviewGroupPanelModel';
-import { DockviewPanel, IDockviewPanel } from '../../dockview/dockviewPanel';
+import type { GroupOptions } from '../../dockview/dockviewGroupPanelModel';
+import type { IDockviewPanel } from '../../dockview/dockviewPanel';
+import { DockviewPanel } from '../../dockview/dockviewPanel';
 import { DockviewPanelModelMock } from '../__mocks__/mockDockviewPanelModel';
-import { IContentRenderer, ITabRenderer } from '../../dockview/types';
-import { OverlayRenderContainer } from '../../overlay/overlayRenderContainer';
-import { IDockviewPanelModel } from '../../dockview/dockviewPanelModel';
+import type { IContentRenderer, ITabRenderer } from '../../dockview/types';
+import type { OverlayRenderContainer } from '../../overlay/overlayRenderContainer';
 import { ContentContainer } from '../../dockview/components/panel/content';
 
 describe('dockviewGroupPanel', () => {
