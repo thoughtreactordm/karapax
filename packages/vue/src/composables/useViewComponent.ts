@@ -8,7 +8,7 @@ import {
     type ComponentInternalInstance,
     type Ref,
 } from 'vue';
-import type { DockviewIDisposable } from 'dockview';
+import type { DockIDisposable } from '@karapax/core';
 import { findComponent, VueRendererRegistry } from '../utils';
 
 export interface UseViewComponentReturn<TApi> {
@@ -21,6 +21,7 @@ export interface ViewComponentConfig<
     TApi,
     TOptions,
     TProps,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so the type-argument list stays stable
     TEvents,
     TView,
     TFrameworkOptions,
@@ -33,13 +34,13 @@ export interface ViewComponentConfig<
     ) => TApi;
     createView: (
         id: string,
-        name: string | undefined,
+        name: string,
         component: any,
         instance: ComponentInternalInstance,
         registry: VueRendererRegistry
     ) => TView;
     extractCoreOptions: (props: TProps) => TOptions;
-    onApiCreated?: (api: TApi) => DockviewIDisposable[];
+    onApiCreated?: (api: TApi) => DockIDisposable[];
 }
 
 export function useViewComponent<
@@ -70,7 +71,7 @@ export function useViewComponent<
     // which both widens the public type and is what triggered the
     // non-portable declaration (TS2742) this composable used to emit.
     const instance = ref<TApi | null>(null) as Ref<TApi | null>;
-    const eventDisposables: DockviewIDisposable[] = [];
+    const eventDisposables: DockIDisposable[] = [];
 
     /**
      * Capture the component instance once, synchronously, during setup.
@@ -87,7 +88,7 @@ export function useViewComponent<
 
     /**
      * Components are teleported into the view's DOM (rendered by
-     * `<DockviewPortals>` in the host template) so panels stay in the Vue
+     * `<DockPortals>` in the host template) so panels stay in the Vue
      * component tree. See {@link VueRendererRegistry}.
      */
     const registry = new VueRendererRegistry();
@@ -121,7 +122,7 @@ export function useViewComponent<
                         );
                         return config.createView(
                             options.id,
-                            options.name,
+                            options.name!,
                             component! as any,
                             inst,
                             registry
@@ -146,7 +147,7 @@ export function useViewComponent<
                 );
                 return config.createView(
                     options.id,
-                    options.name,
+                    options.name!,
                     component! as any,
                     inst,
                     registry

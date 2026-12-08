@@ -1,8 +1,8 @@
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent, nextTick } from 'vue';
-import DockviewVue from '../dockview/dockview.vue';
-import { DockviewApi } from 'dockview';
+import DockVue from '../dock/DockVue.vue';
+import { DockApi } from '@karapax/core';
 
 const MockPanel = defineComponent({
     name: 'MockPanel',
@@ -22,20 +22,14 @@ const MockTab2 = defineComponent({
     template: '<div class="mock-tab-2">Tab2</div>',
 });
 
-const MockWatermark = defineComponent({
-    name: 'MockWatermark',
-    props: ['params'],
-    template: '<div class="mock-watermark">Watermark</div>',
-});
-
 const MockHeaderAction = defineComponent({
     name: 'MockHeaderAction',
     props: ['params'],
     template: '<div class="mock-header-action">Action</div>',
 });
 
-function mountDockview(props: Record<string, any> = {}) {
-    return mount(DockviewVue, {
+function mountDock(props: Record<string, any> = {}) {
+    return mount(DockVue, {
         props,
         attachTo: document.body,
         global: {
@@ -43,37 +37,36 @@ function mountDockview(props: Record<string, any> = {}) {
                 MockPanel,
                 MockTab,
                 MockTab2,
-                MockWatermark,
                 MockHeaderAction,
             },
         },
     });
 }
 
-describe('DockviewVue Component', () => {
-    let wrapper: ReturnType<typeof mountDockview>;
+describe('DockVue Component', () => {
+    let wrapper: ReturnType<typeof mountDock>;
 
     afterEach(() => {
         wrapper?.unmount();
     });
 
     test('should mount and emit ready event with api', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
         expect(wrapper.emitted('ready')).toBeTruthy();
         const readyEvent = wrapper.emitted('ready')![0][0] as any;
-        expect(readyEvent.api).toBeInstanceOf(DockviewApi);
+        expect(readyEvent.api).toBeInstanceOf(DockApi);
     });
 
     test('forwards fallthrough style/class attributes to the root container', async () => {
         // Regression test for #1510: the SFC renders multiple root nodes
-        // (the host element plus <DockviewPortals>), so Vue cannot
+        // (the host element plus <DockPortals>), so Vue cannot
         // auto-inherit fallthrough attributes. They must be bound explicitly
-        // onto the root dockview container.
-        wrapper = mount(DockviewVue, {
+        // onto the root dock container.
+        wrapper = mount(DockVue, {
             attrs: {
-                class: 'my-custom-dockview',
+                class: 'my-custom-dock',
                 style: 'height: 500px; width: 800px;',
             },
             attachTo: document.body,
@@ -84,7 +77,7 @@ describe('DockviewVue Component', () => {
         await flushPromises();
 
         const root = document.body.querySelector(
-            '.my-custom-dockview'
+            '.my-custom-dock'
         ) as HTMLElement | null;
         expect(root).not.toBeNull();
         expect(root!.style.height).toBe('500px');
@@ -92,12 +85,12 @@ describe('DockviewVue Component', () => {
     });
 
     test('should pass defaultTabComponent to core options on mount', async () => {
-        wrapper = mountDockview({
+        wrapper = mountDock({
             defaultTabComponent: 'MockTab',
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         api.addPanel({
             id: 'panel-1',
@@ -110,12 +103,12 @@ describe('DockviewVue Component', () => {
     });
 
     test('should update defaultTabComponent when prop changes', async () => {
-        wrapper = mountDockview({
+        wrapper = mountDock({
             defaultTabComponent: 'MockTab',
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({ defaultTabComponent: 'MockTab2' });
@@ -129,47 +122,11 @@ describe('DockviewVue Component', () => {
         );
     });
 
-    test('should update watermarkComponent when prop changes', async () => {
-        wrapper = mountDockview();
-        await flushPromises();
-
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
-        const updateSpy = vi.spyOn(api, 'updateOptions');
-
-        await wrapper.setProps({ watermarkComponent: 'MockWatermark' });
-        await nextTick();
-
-        expect(updateSpy).toHaveBeenCalledWith(
-            expect.objectContaining({
-                createWatermarkComponent: expect.any(Function),
-            })
-        );
-    });
-
-    test('should clear watermarkComponent when prop is unset', async () => {
-        wrapper = mountDockview({
-            watermarkComponent: 'MockWatermark',
-        });
-        await flushPromises();
-
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
-        const updateSpy = vi.spyOn(api, 'updateOptions');
-
-        await wrapper.setProps({ watermarkComponent: undefined });
-        await nextTick();
-
-        expect(updateSpy).toHaveBeenCalledWith(
-            expect.objectContaining({
-                createWatermarkComponent: undefined,
-            })
-        );
-    });
-
     test('should update rightHeaderActionsComponent when prop changes', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({
@@ -185,10 +142,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should update leftHeaderActionsComponent when prop changes', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({
@@ -204,10 +161,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should update prefixHeaderActionsComponent when prop changes', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({
@@ -223,10 +180,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should update tabGroupChipComponent when prop changes', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({
@@ -242,10 +199,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should update groupDragGhostComponent when prop changes', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({
@@ -261,10 +218,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should update tabGroupColors and tabGroupAccent when props change', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         const tabGroupColors = [{ name: 'cyan', value: '#00ffff' }];
@@ -283,10 +240,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should dispose api on unmount', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const disposeSpy = vi.spyOn(api, 'dispose');
 
         wrapper.unmount();
@@ -295,10 +252,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should forward didDrop events from the api', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const fakeEvent = { id: 'fake-did-drop' } as any;
 
         (api as any).component._onDidDrop.fire(fakeEvent);
@@ -309,10 +266,10 @@ describe('DockviewVue Component', () => {
     });
 
     test('should forward willDrop events from the api', async () => {
-        wrapper = mountDockview();
+        wrapper = mountDock();
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const fakeEvent = { id: 'fake-will-drop' } as any;
 
         (api as any).component._onWillDrop.fire(fakeEvent);
@@ -323,10 +280,10 @@ describe('DockviewVue Component', () => {
     });
 });
 
-// Regression coverage for https://github.com/mathuo/dockview/issues/1301
+// Regression coverage for https://github.com/mathuo/dock/issues/1301
 // `<script setup>` users (and anyone not using the Options API) need to be
 // able to supply panel components without registering globally in main.ts.
-describe('DockviewVue components prop (issue #1301)', () => {
+describe('DockVue components prop (issue #1301)', () => {
     let wrapper: ReturnType<typeof mount>;
 
     afterEach(() => {
@@ -336,7 +293,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
     function mountBare(props: Record<string, any> = {}) {
         // NOTE: no `global.components` here — this is the scenario that used
         // to require `app.component(...)` in main.ts.
-        return mount(DockviewVue, { props, attachTo: document.body });
+        return mount(DockVue, { props, attachTo: document.body });
     }
 
     test('addPanel resolves component from props.components without any registration', async () => {
@@ -345,7 +302,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             api.addPanel({
@@ -364,7 +321,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             api.addPanel({
@@ -382,7 +339,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             api.addPanel({
@@ -403,7 +360,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             api.addPanel({
@@ -417,7 +374,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
     });
 
     test('defaultTabComponent still works as a string (backward compat)', async () => {
-        wrapper = mount(DockviewVue, {
+        wrapper = mount(DockVue, {
             props: {
                 defaultTabComponent: 'MockTab',
                 components: { Panel: MockPanel },
@@ -429,7 +386,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({ defaultTabComponent: 'MockTab2' });
@@ -441,7 +398,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
     });
 
     test('switching defaultTabComponent from string to component uses sentinel', async () => {
-        wrapper = mount(DockviewVue, {
+        wrapper = mount(DockVue, {
             props: {
                 defaultTabComponent: 'MockTab',
                 components: { Panel: MockPanel },
@@ -451,7 +408,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
         await wrapper.setProps({ defaultTabComponent: MockTab2 });
@@ -466,28 +423,13 @@ describe('DockviewVue components prop (issue #1301)', () => {
         );
     });
 
-    test('watermarkComponent accepts a component object directly', async () => {
-        wrapper = mountBare({
-            watermarkComponent: MockWatermark,
-        });
-        await flushPromises();
-
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
-
-        // Should not throw on createWatermarkComponent invocation — we proxy
-        // any call to verify resolveComponent doesn't reject the object.
-        expect(() =>
-            (api as any).component.options.createWatermarkComponent?.()
-        ).not.toThrow();
-    });
-
     test('rightHeaderActionsComponent accepts a component object directly', async () => {
         wrapper = mountBare({
             rightHeaderActionsComponent: MockHeaderAction,
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             (api as any).component.options.createRightHeaderActionComponent?.({
@@ -503,7 +445,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             (api as any).component.options.createLeftHeaderActionComponent?.({
@@ -519,7 +461,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             (api as any).component.options.createPrefixHeaderActionComponent?.({
@@ -535,7 +477,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             (api as any).component.options.createTabGroupChipComponent?.()
@@ -548,7 +490,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         expect(() =>
             (api as any).component.options.createGroupDragGhostComponent?.()
@@ -561,7 +503,7 @@ describe('DockviewVue components prop (issue #1301)', () => {
         });
         await flushPromises();
 
-        const api = (wrapper.emitted('ready')![0][0] as any).api as DockviewApi;
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
 
         api.addPanel({ id: 'panel-1', component: 'Panel', title: 'P1' });
         expect(api.getPanel('panel-1')).toBeDefined();

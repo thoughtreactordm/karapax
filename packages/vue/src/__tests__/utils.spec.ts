@@ -1,22 +1,22 @@
+import type {
+    Mock} from 'vitest';
 import {
     vi,
     describe,
     test,
     expect,
     beforeEach,
-    afterEach,
-    Mock,
+    afterEach
 } from 'vitest';
+import type {
+    DockGroupPanel,
+    DockGroupPanelApi,
+    DockGroupPanelModel,
+    IDockPanel} from '@karapax/core';
 import {
-    DockviewEmitter,
-    DockviewGroupPanel,
-    DockviewGroupPanelApi,
-    DockviewGroupPanelModel,
-    IDockviewPanel,
-    IContextMenuItemComponentProps,
-} from 'dockview';
+    DockEmitter
+} from '@karapax/core';
 import {
-    VueContextMenuItemRenderer,
     VueHeaderActionsRenderer,
     VuePart,
     findComponent,
@@ -343,26 +343,26 @@ describe('mountVueComponent', () => {
 });
 
 describe('VueHeaderActionsRenderer', () => {
-    let onDidAddPanel: DockviewEmitter<any>;
-    let onDidRemovePanel: DockviewEmitter<any>;
-    let onDidActivePanelChange: DockviewEmitter<any>;
-    let onDidActiveChange: DockviewEmitter<any>;
-    let onDidLocationChange: DockviewEmitter<any>;
-    let groupPanel: DockviewGroupPanel;
+    let onDidAddPanel: DockEmitter<any>;
+    let onDidRemovePanel: DockEmitter<any>;
+    let onDidActivePanelChange: DockEmitter<any>;
+    let onDidActiveChange: DockEmitter<any>;
+    let onDidLocationChange: DockEmitter<any>;
+    let groupPanel: DockGroupPanel;
     let mockParent: any;
     let mockComponent: any;
-    let panels: IDockviewPanel[];
-    let activePanel: IDockviewPanel | undefined;
+    let panels: IDockPanel[];
+    let activePanel: IDockPanel | undefined;
     let isGroupActive: boolean;
 
     beforeEach(() => {
-        onDidAddPanel = new DockviewEmitter();
-        onDidRemovePanel = new DockviewEmitter();
-        onDidActivePanelChange = new DockviewEmitter();
-        onDidActiveChange = new DockviewEmitter();
-        onDidLocationChange = new DockviewEmitter();
+        onDidAddPanel = new DockEmitter();
+        onDidRemovePanel = new DockEmitter();
+        onDidActivePanelChange = new DockEmitter();
+        onDidActiveChange = new DockEmitter();
+        onDidLocationChange = new DockEmitter();
 
-        panels = [{ id: 'panel-1' } as IDockviewPanel];
+        panels = [{ id: 'panel-1' } as IDockPanel];
         activePanel = panels[0];
         isGroupActive = true;
 
@@ -376,7 +376,7 @@ describe('VueHeaderActionsRenderer', () => {
             get activePanel() {
                 return activePanel;
             },
-        } as Partial<DockviewGroupPanelModel> as DockviewGroupPanelModel;
+        } as Partial<DockGroupPanelModel> as DockGroupPanelModel;
 
         const groupApi = {
             onDidActiveChange: onDidActiveChange.event,
@@ -385,12 +385,12 @@ describe('VueHeaderActionsRenderer', () => {
             get isActive() {
                 return isGroupActive;
             },
-        } as Partial<DockviewGroupPanelApi> as DockviewGroupPanelApi;
+        } as Partial<DockGroupPanelApi> as DockGroupPanelApi;
 
         groupPanel = {
             api: groupApi,
             model: groupModel,
-        } as Partial<DockviewGroupPanel> as DockviewGroupPanel;
+        } as Partial<DockGroupPanel> as DockGroupPanel;
 
         mockParent = {
             appContext: { components: {}, provides: {} },
@@ -422,12 +422,12 @@ describe('VueHeaderActionsRenderer', () => {
         );
 
         expect(renderer.element).toBeInstanceOf(HTMLElement);
-        expect(renderer.element.className).toBe('dv-vue-part');
+        expect(renderer.element.className).toBe('kx-vue-part');
         expect(renderer.element.style.height).toBe('100%');
         expect(renderer.element.style.width).toBe('100%');
     });
 
-    test('should pass enriched IDockviewHeaderActionsProps on init', () => {
+    test('should pass enriched IDockHeaderActionsProps on init', () => {
         const renderer = new VueHeaderActionsRenderer(
             mockComponent,
             mockParent,
@@ -476,7 +476,7 @@ describe('VueHeaderActionsRenderer', () => {
         (cloneVNode as Mock).mockClear();
         vueRenderMock.mockClear();
 
-        const newPanel = { id: 'panel-2' } as IDockviewPanel;
+        const newPanel = { id: 'panel-2' } as IDockPanel;
         panels = [...panels, newPanel];
 
         onDidAddPanel.fire(undefined);
@@ -656,7 +656,7 @@ describe('VueHeaderActionsRenderer', () => {
     });
 
     test('should preserve full params including api after reactive updates', () => {
-        // Regression test for https://github.com/mathuo/dockview/issues/1127
+        // Regression test for https://github.com/mathuo/dock/issues/1127
         // Partial updates (e.g. isGroupActive) must not discard api and other fields
         const renderer = new VueHeaderActionsRenderer(
             mockComponent,
@@ -691,99 +691,5 @@ describe('VueHeaderActionsRenderer', () => {
         );
 
         renderer.dispose();
-    });
-});
-
-describe('VueContextMenuItemRenderer', () => {
-    let mockParent: any;
-    let mockComponent: any;
-
-    beforeEach(() => {
-        mockParent = {
-            appContext: { components: {}, provides: {} },
-            provides: {},
-        };
-        mockComponent = { template: '<div>menu item</div>', props: ['params'] };
-        createVNodeMock.mockClear();
-        vueRenderMock.mockClear();
-        (cloneVNode as Mock).mockClear();
-    });
-
-    test('element has class dv-vue-part with full dimensions', () => {
-        const renderer = new VueContextMenuItemRenderer(
-            mockComponent,
-            mockParent
-        );
-
-        expect(renderer.element.className).toBe('dv-vue-part');
-        expect(renderer.element.style.height).toBe('100%');
-        expect(renderer.element.style.width).toBe('100%');
-    });
-
-    test('init mounts the component with props', () => {
-        const renderer = new VueContextMenuItemRenderer(
-            mockComponent,
-            mockParent
-        );
-        const props = {
-            panel: {} as IDockviewPanel,
-            group: {} as DockviewGroupPanel,
-            api: {} as any,
-            close: vi.fn(),
-        } as IContextMenuItemComponentProps;
-
-        renderer.init(props);
-
-        expect(createVNodeMock).toHaveBeenCalledTimes(1);
-        const passedProps = createVNodeMock.mock.calls[0][1];
-        expect(passedProps.params).toBe(props);
-    });
-
-    test('componentProps is accessible as params.componentProps', () => {
-        const renderer = new VueContextMenuItemRenderer(
-            mockComponent,
-            mockParent
-        );
-        const componentProps = { foo: 'bar' };
-        const props: IContextMenuItemComponentProps = {
-            panel: {} as IDockviewPanel,
-            group: {} as DockviewGroupPanel,
-            api: {} as any,
-            close: vi.fn(),
-            componentProps,
-        };
-
-        renderer.init(props);
-
-        const passedProps = createVNodeMock.mock.calls[0][1];
-        expect(passedProps.params.componentProps).toBe(componentProps);
-    });
-
-    test('dispose unmounts the component', () => {
-        const renderer = new VueContextMenuItemRenderer(
-            mockComponent,
-            mockParent
-        );
-
-        renderer.init({
-            panel: {} as IDockviewPanel,
-            group: {} as DockviewGroupPanel,
-            api: {} as any,
-            close: vi.fn(),
-        } as IContextMenuItemComponentProps);
-
-        vueRenderMock.mockClear();
-        renderer.dispose();
-
-        // render(null, element) is called to unmount
-        expect(vueRenderMock).toHaveBeenCalledWith(null, renderer.element);
-    });
-
-    test('dispose before init does not throw', () => {
-        const renderer = new VueContextMenuItemRenderer(
-            mockComponent,
-            mockParent
-        );
-        expect(() => renderer.dispose()).not.toThrow();
     });
 });

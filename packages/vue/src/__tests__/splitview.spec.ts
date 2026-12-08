@@ -1,13 +1,14 @@
 import { vi, describe, test, expect, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent } from 'vue';
+import type {
+    SplitviewApi} from '@karapax/core';
 import {
     createSplitview,
     Orientation,
-    PROPERTY_KEYS_SPLITVIEW,
-    SplitviewApi,
-} from 'dockview';
-import SplitviewVue from '../splitview/splitview.vue';
+    PROPERTY_KEYS_SPLITVIEW
+} from '@karapax/core';
+import SplitviewVue from '../splitview/SplitviewVue.vue';
 import { VueSplitviewPanelView } from '../splitview/view';
 import { VuePart } from '../utils';
 import * as splitviewTypes from '../splitview/types';
@@ -29,7 +30,7 @@ describe('SplitviewVue Component', () => {
         expect(Orientation.VERTICAL).toBeDefined();
     });
 
-    test('should export dockview-core functionality', () => {
+    test('should export dock-core functionality', () => {
         expect(createSplitview).toBeDefined();
         expect(PROPERTY_KEYS_SPLITVIEW).toBeDefined();
     });
@@ -144,7 +145,7 @@ describe('VueSplitviewPanelView', () => {
     });
 });
 
-// Regression coverage for https://github.com/mathuo/dockview/issues/1301
+// Regression coverage for https://github.com/mathuo/dock/issues/1301
 describe('SplitviewVue components prop resolves without registration', () => {
     let wrapper: ReturnType<typeof mount>;
 

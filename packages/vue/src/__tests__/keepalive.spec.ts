@@ -10,16 +10,15 @@ import {
     nextTick,
     provide,
 } from 'vue';
-import DockviewVue from '../dockview/dockview.vue';
-import SplitviewVue from '../splitview/splitview.vue';
-import GridviewVue from '../gridview/gridview.vue';
-import PaneviewVue from '../paneview/paneview.vue';
-import { Orientation } from 'dockview';
+import DockVue from '../dock/DockVue.vue';
+import SplitviewVue from '../splitview/SplitviewVue.vue';
+import GridviewVue from '../gridview/GridviewVue.vue';
+import { Orientation } from '@karapax/core';
 
 /**
- * Regression coverage for https://github.com/mathuo/dockview/issues/1369
+ * Regression coverage for https://github.com/mathuo/dock/issues/1369
  *
- * Panels are mounted via `<Teleport>` (rendered by `<DockviewPortals>`), which
+ * Panels are mounted via `<Teleport>` (rendered by `<DockPortals>`), which
  * keeps them as real descendants of the host component in the Vue component
  * tree. That ancestry is what lets framework features that walk the tree reach
  * panels: KeepAlive (`onActivated`/`onDeactivated`) and `provide`/`inject`.
@@ -85,8 +84,8 @@ describe('Vue components under <keep-alive> (issue #1369)', () => {
 
     const cases: ViewCase[] = [
         {
-            name: 'DockviewVue',
-            view: DockviewVue,
+            name: 'DockVue',
+            view: DockVue,
             viewProps: {},
             addPanel: (api) =>
                 api.addPanel({ id: 'p1', component: 'Panel', title: 'P1' }),
@@ -102,13 +101,6 @@ describe('Vue components under <keep-alive> (issue #1369)', () => {
             view: GridviewVue,
             viewProps: {},
             addPanel: (api) => api.addPanel({ id: 'p1', component: 'Panel' }),
-        },
-        {
-            name: 'PaneviewVue',
-            view: PaneviewVue,
-            viewProps: {},
-            addPanel: (api) =>
-                api.addPanel({ id: 'p1', component: 'Panel', title: 'P1' }),
         },
     ];
 
@@ -198,7 +190,7 @@ describe('provide/inject reaches teleported panels', () => {
             setup(_, { emit }) {
                 provide('shared-token', 'from-host');
                 return () =>
-                    h(DockviewVue, {
+                    h(DockVue, {
                         components: { Panel },
                         onReady: (event: { api: any }) => emit('ready', event),
                     });

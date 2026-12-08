@@ -1,13 +1,14 @@
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent } from 'vue';
+import type {
+    GridviewApi} from '@karapax/core';
 import {
     createGridview,
-    GridviewApi,
     PROPERTY_KEYS_GRIDVIEW,
     Orientation,
-} from 'dockview';
-import GridviewVue from '../gridview/gridview.vue';
+} from '@karapax/core';
+import GridviewVue from '../gridview/GridviewVue.vue';
 import { VueGridviewPanelView } from '../gridview/view';
 import { VuePart } from '../utils';
 import * as gridviewTypes from '../gridview/types';
@@ -24,7 +25,7 @@ describe('GridviewVue Component', () => {
         expect(typeof gridviewTypes).toBe('object');
     });
 
-    test('should export dockview-core functionality', () => {
+    test('should export dock-core functionality', () => {
         expect(createGridview).toBeDefined();
         expect(PROPERTY_KEYS_GRIDVIEW).toBeDefined();
     });
@@ -204,7 +205,7 @@ describe('VueGridviewPanelView', () => {
     });
 });
 
-// Regression coverage for https://github.com/mathuo/dockview/issues/1301
+// Regression coverage for https://github.com/mathuo/dock/issues/1301
 describe('GridviewVue components prop resolves without registration', () => {
     let wrapper: ReturnType<typeof mount>;
 

@@ -1,15 +1,14 @@
 import {
-    type DockviewDidDropEvent,
-    type DockviewOptions,
-    type DockviewReadyEvent,
-    type DockviewWillDropEvent,
-} from 'dockview';
+    type DockDidDropEvent,
+    type DockOptions,
+    type DockReadyEvent,
+    type DockWillDropEvent,
+} from '@karapax/core';
 import type { VueComponent } from '../utils';
 
 export interface VueProps {
     components?: Record<string, VueComponent>;
     tabComponents?: Record<string, VueComponent>;
-    watermarkComponent?: string | VueComponent;
     defaultTabComponent?: string | VueComponent;
     rightHeaderActionsComponent?: string | VueComponent;
     leftHeaderActionsComponent?: string | VueComponent;
@@ -19,9 +18,9 @@ export interface VueProps {
 }
 
 export type VueEvents = {
-    ready: [event: DockviewReadyEvent];
-    didDrop: [event: DockviewDidDropEvent];
-    willDrop: [event: DockviewWillDropEvent];
+    ready: [event: DockReadyEvent];
+    didDrop: [event: DockDidDropEvent];
+    willDrop: [event: DockWillDropEvent];
 };
 
-export type IDockviewVueProps = DockviewOptions & VueProps;
+export type IDockVueProps = DockOptions & VueProps;

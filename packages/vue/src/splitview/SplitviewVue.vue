@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import {
+    type SplitviewApi,
+    type SplitviewFrameworkOptions,
     type SplitviewOptions,
     PROPERTY_KEYS_SPLITVIEW,
     createSplitview,
-} from 'dockview';
+} from '@karapax/core';
 import { useViewComponent } from '../composables/useViewComponent';
 import { VueSplitviewPanelView } from './view';
-import DockviewPortals from '../dockviewPortals.vue';
+import DockPortals from '../DockPortals.vue';
 import type { ISplitviewVueProps, SplitviewVueEvents } from './types';
 
 function extractCoreOptions(props: ISplitviewVueProps): SplitviewOptions {
@@ -22,7 +24,7 @@ function extractCoreOptions(props: ISplitviewVueProps): SplitviewOptions {
 
 /**
  * The template renders multiple root nodes (the host element plus
- * `<DockviewPortals>`), so Vue cannot automatically forward fallthrough
+ * `<DockPortals>`), so Vue cannot automatically forward fallthrough
  * attributes such as `style` and `class`. Disable automatic inheritance and
  * bind `$attrs` explicitly onto the host element below so consumer-supplied
  * attributes continue to reach the root container.
@@ -32,7 +34,14 @@ defineOptions({ inheritAttrs: false });
 const emit = defineEmits<SplitviewVueEvents>();
 const props = defineProps<ISplitviewVueProps>();
 
-const { el, registry } = useViewComponent(
+const { el, registry } = useViewComponent<
+    SplitviewApi,
+    SplitviewOptions,
+    ISplitviewVueProps,
+    SplitviewVueEvents,
+    VueSplitviewPanelView,
+    SplitviewFrameworkOptions
+>(
     {
         componentName: 'splitview-vue',
         propertyKeys: PROPERTY_KEYS_SPLITVIEW,
@@ -47,6 +56,10 @@ const { el, registry } = useViewComponent(
 </script>
 
 <template>
-    <div ref="el" style="height: 100%; width: 100%" v-bind="$attrs" />
-    <DockviewPortals :entries="registry.entries" />
+    <div
+        ref="el"
+        style="height: 100%; width: 100%"
+        v-bind="$attrs"
+    />
+    <DockPortals :entries="registry.entries" />
 </template>

@@ -1,6 +1,7 @@
-import { SplitviewApi, SplitviewPanel, IFrameworkPart } from 'dockview';
+import { SplitviewApi, SplitviewPanel, type IFrameworkPart } from '@karapax/core';
 import { type ComponentInternalInstance } from 'vue';
-import { VuePart, VueRendererRegistry, type VueComponent } from '../utils';
+import type { VueRendererRegistry} from '../utils';
+import { VuePart, type VueComponent } from '../utils';
 import type { ISplitviewVuePanelProps } from './types';
 
 export class VueSplitviewPanelView extends SplitviewPanel {

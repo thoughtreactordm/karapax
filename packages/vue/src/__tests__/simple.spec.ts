@@ -1,25 +1,22 @@
 import { describe, test, expect } from 'vitest';
 // Import core functionality that we know works
-import * as core from 'dockview';
+import * as core from '@karapax/core';
 import * as splitviewView from '../splitview/view';
 import * as gridviewView from '../gridview/view';
-import * as paneviewView from '../paneview/view';
 import * as utils from '../utils';
 
 // Simple unit tests that verify basic functionality without complex Vue component testing
 describe('Vue Components Basic Tests', () => {
-    test('should be able to import core dockview functionality', () => {
-        expect(core.createDockview).toBeDefined();
+    test('should be able to import core dock functionality', () => {
+        expect(core.createDock).toBeDefined();
         expect(core.createSplitview).toBeDefined();
         expect(core.createGridview).toBeDefined();
-        expect(core.createPaneview).toBeDefined();
     });
 
     test('should be able to import APIs', () => {
-        expect(core.DockviewApi).toBeDefined();
+        expect(core.DockApi).toBeDefined();
         expect(core.SplitviewApi).toBeDefined();
         expect(core.GridviewApi).toBeDefined();
-        expect(core.PaneviewApi).toBeDefined();
     });
 
     test('should be able to import orientation enum', () => {
@@ -34,7 +31,6 @@ describe('Vue View Classes', () => {
     test('Vue view classes should be importable', () => {
         expect(splitviewView).toBeDefined();
         expect(gridviewView).toBeDefined();
-        expect(paneviewView).toBeDefined();
     });
 });
 

@@ -1,31 +1,26 @@
 import type {
-    DockviewApi,
-    DockviewGroupLocation,
-    DockviewGroupPanel,
-    DockviewPanelApi,
+    DockApi,
+    DockGroupLocation,
+    DockGroupPanel,
+    DockPanelApi,
     IContentRenderer,
-    IDockviewGroupPanel,
-    IDockviewHeaderActionsProps,
-    IDockviewPanelHeaderProps,
+    IDockGroupPanel,
+    IDockHeaderActionsProps,
+    IDockPanelHeaderProps,
     IGroupDragGhostRenderer,
     IGroupHeaderProps,
     IHeaderActionsRenderer,
     ITabGroupChipRenderer,
     ITabGroup,
     ITabRenderer,
-    IWatermarkPanelProps,
-    IWatermarkRenderer,
-    IContextMenuItemRenderer,
-    IContextMenuItemComponentProps,
     PanelUpdateEvent,
     Parameters,
     TabPartInitParameters,
-    WatermarkRendererInitParameters,
-} from 'dockview';
+} from '@karapax/core';
 import {
-    DockviewCompositeDisposable,
-    DockviewMutableDisposable,
-} from 'dockview';
+    DockCompositeDisposable,
+    DockMutableDisposable,
+} from '@karapax/core';
 import {
     createVNode,
     type ComponentOptionsBase,
@@ -146,11 +141,11 @@ export interface VueMountDisposable {
 }
 
 /**
- * A single component to be teleported by the host's `<DockviewPortals>`.
+ * A single component to be teleported by the host's `<DockPortals>`.
  *
  * `props` is a {@link ShallowRef} so reassigning it triggers a re-render
  * without Vue deeply proxying the value — the params object carries raw
- * dockview API instances that must NOT be made reactive.
+ * dock API instances that must NOT be made reactive.
  */
 export interface VueMountEntry {
     readonly id: number;
@@ -162,8 +157,8 @@ export interface VueMountEntry {
 let nextMountEntryId = 0;
 
 /**
- * Shared, reactive registry of components that a host (`dockview.vue`,
- * `splitview.vue`, ...) renders via `<Teleport>` instead of the detached
+ * Shared, reactive registry of components that a host (`DockVue.vue`,
+ * `SplitviewVue.vue`, ...) renders via `<Teleport>` instead of the detached
  * `render()` root used by {@link mountVueComponent}.
  *
  * Teleporting keeps each panel a true descendant of the host in the Vue
@@ -215,7 +210,7 @@ abstract class AbstractVueRenderer {
         protected readonly registry?: VueRendererRegistry
     ) {
         this._element = document.createElement('div');
-        this.element.className = 'dv-vue-part';
+        this.element.className = 'kx-vue-part';
         this.element.style.height = '100%';
         this.element.style.width = '100%';
     }
@@ -243,14 +238,14 @@ export class VueRenderer
     extends AbstractVueRenderer
     implements ITabRenderer, IContentRenderer
 {
-    private _api: DockviewPanelApi | undefined;
-    private _containerApi: DockviewApi | undefined;
+    private _api: DockPanelApi | undefined;
+    private _containerApi: DockApi | undefined;
 
     init(parameters: TabPartInitParameters): void {
         this._api = parameters.api;
         this._containerApi = parameters.containerApi;
 
-        const props: IDockviewPanelHeaderProps = {
+        const props: IDockPanelHeaderProps = {
             params: parameters.params,
             api: parameters.api,
             containerApi: parameters.containerApi,
@@ -280,47 +275,17 @@ export class VueRenderer
     }
 }
 
-export class VueWatermarkRenderer
-    extends AbstractVueRenderer
-    implements IWatermarkRenderer
-{
-    get element(): HTMLElement {
-        return this._element;
-    }
-
-    init(parameters: WatermarkRendererInitParameters): void {
-        const props: IWatermarkPanelProps = {
-            group: parameters.group,
-            containerApi: parameters.containerApi,
-        };
-
-        this.mount({ params: props });
-    }
-
-    update(event: PanelUpdateEvent<Parameters>): void {
-        // noop
-    }
-
-    dispose(): void {
-        this._renderDisposable?.dispose();
-    }
-}
-
 export class VueHeaderActionsRenderer
     extends AbstractVueRenderer
     implements IHeaderActionsRenderer
 {
-    private readonly _mutableDisposable = new DockviewMutableDisposable();
+    private readonly _mutableDisposable = new DockMutableDisposable();
     private _baseProps: IGroupHeaderProps | undefined;
-
-    get element(): HTMLElement {
-        return this._element;
-    }
 
     constructor(
         component: VueComponent,
         parent: ComponentInternalInstance,
-        private readonly group: DockviewGroupPanel,
+        private readonly group: DockGroupPanel,
         registry?: VueRendererRegistry
     ) {
         super(component, parent, registry);
@@ -329,7 +294,7 @@ export class VueHeaderActionsRenderer
     init(props: IGroupHeaderProps): void {
         this._baseProps = props;
 
-        this._mutableDisposable.value = new DockviewCompositeDisposable(
+        this._mutableDisposable.value = new DockCompositeDisposable(
             this.group.model.onDidAddPanel(() => {
                 this.updateProps();
             }),
@@ -355,7 +320,7 @@ export class VueHeaderActionsRenderer
         this._renderDisposable?.dispose();
     }
 
-    private buildEnrichedProps(): IDockviewHeaderActionsProps {
+    private buildEnrichedProps(): IDockHeaderActionsProps {
         return {
             ...this._baseProps!,
             panels: this.group.model.panels,
@@ -371,21 +336,8 @@ export class VueHeaderActionsRenderer
         this._renderDisposable?.update({ params: this.buildEnrichedProps() });
     }
 
-    private updateLocation(location: DockviewGroupLocation): void {
+    private updateLocation(location: DockGroupLocation): void {
         this._renderDisposable?.update({ params: { location } });
-    }
-}
-
-export class VueContextMenuItemRenderer
-    extends AbstractVueRenderer
-    implements IContextMenuItemRenderer
-{
-    init(props: IContextMenuItemComponentProps): void {
-        this.mount({ params: props });
-    }
-
-    dispose(): void {
-        this._renderDisposable?.dispose();
     }
 }
 
@@ -393,10 +345,6 @@ export class VueTabGroupChipRenderer
     extends AbstractVueRenderer
     implements ITabGroupChipRenderer
 {
-    get element(): HTMLElement {
-        return this._element;
-    }
-
     constructor(
         component: VueComponent,
         parent: ComponentInternalInstance,
@@ -408,7 +356,7 @@ export class VueTabGroupChipRenderer
         this.element.style.display = 'inline-flex';
     }
 
-    init(params: { tabGroup: ITabGroup; api: DockviewApi }): void {
+    init(params: { tabGroup: ITabGroup; api: DockApi }): void {
         this.mount({
             params: {
                 tabGroup: params.tabGroup,
@@ -443,7 +391,7 @@ export class VueGroupDragGhostRenderer
         this.element.style.display = 'inline-flex';
     }
 
-    init(params: { group: IDockviewGroupPanel; api: DockviewApi }): void {
+    init(params: { group: IDockGroupPanel; api: DockApi }): void {
         this.mount({
             params: {
                 group: params.group,

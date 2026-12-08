@@ -1,6 +1,7 @@
-import { GridviewApi, GridviewPanel, IFrameworkPart } from 'dockview';
+import { GridviewApi, GridviewPanel, type IFrameworkPart } from '@karapax/core';
 import { type ComponentInternalInstance } from 'vue';
-import { VuePart, VueRendererRegistry, type VueComponent } from '../utils';
+import type { VueRendererRegistry} from '../utils';
+import { VuePart, type VueComponent } from '../utils';
 import type { IGridviewVuePanelProps } from './types';
 
 export class VueGridviewPanelView extends GridviewPanel {

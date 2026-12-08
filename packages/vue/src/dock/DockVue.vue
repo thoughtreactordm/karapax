@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import type {
+    DockApi} from '@karapax/core';
 import {
-    DockviewApi,
-    type DockviewOptions,
-    PROPERTY_KEYS_DOCKVIEW,
-    type DockviewFrameworkOptions,
-    type DockviewIDisposable,
-    createDockview,
-} from 'dockview';
+    type DockOptions,
+    PROPERTY_KEYS_DOCK,
+    type DockFrameworkOptions,
+    type DockIDisposable,
+    createDock,
+} from '@karapax/core';
 import {
     ref,
     onMounted,
@@ -18,48 +19,46 @@ import {
 import {
     VueGroupDragGhostRenderer,
     VueHeaderActionsRenderer,
-    VueContextMenuItemRenderer,
     VueTabGroupChipRenderer,
     VueRenderer,
     VueRendererRegistry,
-    VueWatermarkRenderer,
     findComponent,
     resolveComponent,
 } from '../utils';
-import DockviewPortals from '../dockviewPortals.vue';
-import type { IDockviewVueProps, VueEvents } from './types';
+import DockPortals from '../DockPortals.vue';
+import type { IDockVueProps, VueEvents } from './types';
 
 const DEFAULT_VUE_TAB = 'props.defaultTabComponent';
 
-function extractCoreOptions(props: IDockviewVueProps): DockviewOptions {
+function extractCoreOptions(props: IDockVueProps): DockOptions {
     const coreOptions = (
-        PROPERTY_KEYS_DOCKVIEW as (keyof DockviewOptions)[]
+        PROPERTY_KEYS_DOCK as (keyof DockOptions)[]
     ).reduce((obj, key) => {
         (obj as any)[key] = props[key];
         return obj;
-    }, {} as Partial<DockviewOptions>);
+    }, {} as Partial<DockOptions>);
 
-    return coreOptions as DockviewOptions;
+    return coreOptions as DockOptions;
 }
 
 /**
  * The template renders multiple root nodes (the host element plus
- * `<DockviewPortals>`), so Vue cannot automatically forward fallthrough
+ * `<DockPortals>`), so Vue cannot automatically forward fallthrough
  * attributes such as `style` and `class`. Disable automatic inheritance and
  * bind `$attrs` explicitly onto the host element below so consumer-supplied
- * attributes continue to reach the root dockview container.
+ * attributes continue to reach the root dock container.
  */
 defineOptions({ inheritAttrs: false });
 
 const emit = defineEmits<VueEvents>();
 
-const props = defineProps<IDockviewVueProps>();
+const props = defineProps<IDockVueProps>();
 
 const el = ref<HTMLElement | null>(null);
-const instance = ref<DockviewApi | null>(null);
-const eventDisposables: DockviewIDisposable[] = [];
+const instance = ref<DockApi | null>(null);
+const eventDisposables: DockIDisposable[] = [];
 
-PROPERTY_KEYS_DOCKVIEW.forEach((coreOptionKey) => {
+PROPERTY_KEYS_DOCK.forEach((coreOptionKey) => {
     watch(
         () => props[coreOptionKey],
         (newValue, oldValue) => {
@@ -73,8 +72,8 @@ PROPERTY_KEYS_DOCKVIEW.forEach((coreOptionKey) => {
 const inst = getCurrentInstance()!;
 
 /**
- * Components are mounted into dockview's DOM via `<Teleport>` (rendered by
- * `<DockviewPortals>` below) rather than detached `render()` roots, keeping
+ * Components are mounted into dock's DOM via `<Teleport>` (rendered by
+ * `<DockPortals>` below) rather than detached `render()` roots, keeping
  * panels in the Vue component tree. See {@link VueRendererRegistry}.
  */
 const registry = new VueRendererRegistry();
@@ -156,26 +155,6 @@ watch(
 );
 
 watch(
-    () => props.watermarkComponent,
-    (newValue) => {
-        if (instance.value) {
-            instance.value.updateOptions({
-                createWatermarkComponent: newValue
-                    ? () => {
-                          const component = resolveComponent(newValue, inst);
-                          return new VueWatermarkRenderer(
-                              component!,
-                              inst,
-                              registry
-                          );
-                      }
-                    : undefined,
-            });
-        }
-    }
-);
-
-watch(
     () => props.rightHeaderActionsComponent,
     (newValue) => {
         if (instance.value) {
@@ -240,14 +219,14 @@ watch(
 
 onMounted(() => {
     if (!el.value) {
-        throw new Error('dockview-vue: element is not mounted');
+        throw new Error('karapax: element is not mounted');
     }
 
     if (!inst) {
-        throw new Error('dockview-vue: getCurrentInstance() returned null');
+        throw new Error('karapax: getCurrentInstance() returned null');
     }
 
-    const frameworkOptions: DockviewFrameworkOptions = {
+    const frameworkOptions: DockFrameworkOptions = {
         createComponent(options) {
             const component = findComponent(
                 inst,
@@ -272,16 +251,6 @@ onMounted(() => {
             }
             return undefined;
         },
-        createWatermarkComponent: props.watermarkComponent
-            ? () => {
-                  const component = resolveComponent(
-                      props.watermarkComponent,
-                      inst
-                  );
-
-                  return new VueWatermarkRenderer(component!, inst, registry);
-              }
-            : undefined,
         createLeftHeaderActionComponent: props.leftHeaderActionsComponent
             ? (group) => {
                   const component = resolveComponent(
@@ -324,17 +293,6 @@ onMounted(() => {
                   );
               }
             : undefined,
-        createContextMenuItemComponent: (options) => {
-            if (!options.component) {
-                return undefined;
-            }
-            const component = findComponent(
-                inst,
-                options.component as string,
-                props.components
-            );
-            return new VueContextMenuItemRenderer(component!, inst, registry);
-        },
     };
 
     const coreOptions = extractCoreOptions(props);
@@ -361,7 +319,7 @@ onMounted(() => {
         };
     }
 
-    const api = createDockview(el.value, {
+    const api = createDock(el.value, {
         ...coreOptions,
         ...frameworkOptions,
     });
@@ -372,11 +330,11 @@ onMounted(() => {
     /**
      * !!! THIS IS VERY IMPORTANT
      *
-     * Since we store a reference to `DockviewComponent` within the Vue.js world Vue.js will 'deeply Proxyify' the object
+     * Since we store a reference to `DockComponent` within the Vue.js world Vue.js will 'deeply Proxyify' the object
      * since this is how Vue.js does its reactivity magic.
      *
-     * We do not want Vue.js to touch the `DockviewComponent` reference since it does not need to be reactive in accordance
-     * to the Vue.js reactivity model and since `DockviewComponent` is written in plain TypeScript allowing Vue.js
+     * We do not want Vue.js to touch the `DockComponent` reference since it does not need to be reactive in accordance
+     * to the Vue.js reactivity model and since `DockComponent` is written in plain TypeScript allowing Vue.js
      * to proxify the reference will cause all kinds of unexpected issues
      *
      * @see https://vuejs.org/guide/extras/reactivity-in-depth.html
@@ -402,6 +360,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div ref="el" v-bind="$attrs" />
-    <DockviewPortals :entries="registry.entries" />
+    <div
+        ref="el"
+        v-bind="$attrs"
+    />
+    <DockPortals :entries="registry.entries" />
 </template>

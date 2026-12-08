@@ -1,4 +1,4 @@
-import type { GridviewApi, GridviewOptions, GridviewPanelApi } from 'dockview';
+import type { GridviewApi, GridviewOptions, GridviewPanelApi } from '@karapax/core';
 import type { VueComponent } from '../utils';
 
 export interface GridviewReadyEvent {

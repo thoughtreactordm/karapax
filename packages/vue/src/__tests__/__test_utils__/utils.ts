@@ -1,4 +1,4 @@
-import { ComponentInternalInstance, getCurrentInstance } from 'vue';
+import type { ComponentInternalInstance} from 'vue';
 
 export function setMockRefElement() {
     const mockElement = document.createElement('div');

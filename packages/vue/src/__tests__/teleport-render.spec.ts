@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { defineComponent, h, nextTick, onMounted, onUnmounted } from 'vue';
-import DockviewVue from '../dockview/dockview.vue';
+import DockVue from '../dock/DockVue.vue';
 
 /**
  * Render-behaviour coverage for the teleport mount path beyond the happy
@@ -15,8 +15,8 @@ describe('teleport render behaviour', () => {
         wrapper?.unmount();
     });
 
-    function mountDockview(components: Record<string, any>) {
-        return mount(DockviewVue, {
+    function mountDock(components: Record<string, any>) {
+        return mount(DockVue, {
             props: { components },
             attachTo: document.body,
         });
@@ -41,7 +41,7 @@ describe('teleport render behaviour', () => {
             },
         });
 
-        wrapper = mountDockview({ Panel });
+        wrapper = mountDock({ Panel });
         await flushPromises();
 
         const api = (wrapper.emitted('ready')![0][0] as any).api;
@@ -91,7 +91,7 @@ describe('teleport render behaviour', () => {
                 ),
         });
 
-        wrapper = mountDockview({ Panel });
+        wrapper = mountDock({ Panel });
         await flushPromises();
 
         const api = (wrapper.emitted('ready')![0][0] as any).api;
