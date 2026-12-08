@@ -170,6 +170,17 @@ export class ContentContainer
         panel: IDockPanel,
         options: { asActive: boolean } = { asActive: true }
     ): void {
+        if (!options.asActive && panel !== this.panel) {
+            // A panel that is not the one on show is only being (re)mounted
+            // in the background: an inactive `renderer: 'always'` panel
+            // joining its overlay, or a renderer change on an inactive panel.
+            // The panel on show, and `this.panel`, must be left alone;
+            // swapping them here detached the group's visible panel when a
+            // layout with an inactive always-rendered panel was restored.
+            this.renderInBackground(panel);
+            return;
+        }
+
         const doRender =
             options.asActive ||
             (this.panel && this.group.isPanelActive(this.panel));
@@ -231,6 +242,24 @@ export class ContentContainer
             );
 
             this.disposable.value = disposable;
+        }
+    }
+
+    private renderInBackground(panel: IDockPanel): void {
+        switch (panel.api.renderer) {
+            case 'onlyWhenVisible':
+                this.group.renderContainer.detatch(panel);
+                break;
+            case 'always':
+                this.group.renderContainer.attach({
+                    panel,
+                    referenceContainer: this,
+                });
+                break;
+            default:
+                throw new Error(
+                    `karapax: invalid renderer type '${panel.api.renderer}'`
+                );
         }
     }
 
