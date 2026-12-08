@@ -1,3 +1,13 @@
-// Placeholder entry. The inherited Vue adapter is moved here from upstream/
-// in W1-7.
-export type { DockApi } from '@karapax/core';
+export * from '@karapax/core';
+
+import DockVue from './dock/DockVue.vue';
+import SplitviewVue from './splitview/SplitviewVue.vue';
+import GridviewVue from './gridview/GridviewVue.vue';
+
+export { DockVue, SplitviewVue, GridviewVue };
+export * from './dock/DockVue.vue';
+export * from './dock/types';
+export * from './splitview/types';
+export * from './gridview/types';
+export * from './utils';
+export type { VueComponent } from './utils';

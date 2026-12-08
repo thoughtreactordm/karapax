@@ -5,5 +5,6 @@
       "@karapax/core": ["../core/src/index.ts"]
     }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/__tests__"]
 }

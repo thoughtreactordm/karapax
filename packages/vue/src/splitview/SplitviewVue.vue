@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import {
+    type SplitviewApi,
+    type SplitviewFrameworkOptions,
+    type SplitviewOptions,
+    PROPERTY_KEYS_SPLITVIEW,
+    createSplitview,
+} from '@karapax/core';
+import { useViewComponent } from '../composables/useViewComponent';
+import { VueSplitviewPanelView } from './view';
+import DockPortals from '../DockPortals.vue';
+import type { ISplitviewVueProps, SplitviewVueEvents } from './types';
+
+function extractCoreOptions(props: ISplitviewVueProps): SplitviewOptions {
+    const coreOptions = (
+        PROPERTY_KEYS_SPLITVIEW as (keyof SplitviewOptions)[]
+    ).reduce((obj, key) => {
+        (obj as any)[key] = props[key];
+        return obj;
+    }, {} as Partial<SplitviewOptions>);
+
+    return coreOptions as SplitviewOptions;
+}
+
+/**
+ * The template renders multiple root nodes (the host element plus
+ * `<DockPortals>`), so Vue cannot automatically forward fallthrough
+ * attributes such as `style` and `class`. Disable automatic inheritance and
+ * bind `$attrs` explicitly onto the host element below so consumer-supplied
+ * attributes continue to reach the root container.
+ */
+defineOptions({ inheritAttrs: false });
+
+const emit = defineEmits<SplitviewVueEvents>();
+const props = defineProps<ISplitviewVueProps>();
+
+const { el, registry } = useViewComponent<
+    SplitviewApi,
+    SplitviewOptions,
+    ISplitviewVueProps,
+    SplitviewVueEvents,
+    VueSplitviewPanelView,
+    SplitviewFrameworkOptions
+>(
+    {
+        componentName: 'splitview-vue',
+        propertyKeys: PROPERTY_KEYS_SPLITVIEW,
+        createApi: createSplitview,
+        createView: (id, name, component, instance, registry) =>
+            new VueSplitviewPanelView(id, name, component, instance, registry),
+        extractCoreOptions,
+    },
+    props,
+    emit
+);
+</script>
+
+<template>
+    <div
+        ref="el"
+        style="height: 100%; width: 100%"
+        v-bind="$attrs"
+    />
+    <DockPortals :entries="registry.entries" />
+</template>
