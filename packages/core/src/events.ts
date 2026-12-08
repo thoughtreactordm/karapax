@@ -283,8 +283,13 @@ export class AsapEvent implements IDisposable {
     private _paused = false;
     private _pendingWhilePaused = false;
 
+    private readonly _onDidRequest = new Emitter<void>();
+    /** Fires synchronously on every {@link fire} call, before any coalescing. */
+    readonly onDidRequest: Event<void> = this._onDidRequest.event;
+
     fire(): void {
         this._currentFireCount++;
+        this._onDidRequest.fire();
 
         if (this._paused) {
             this._pendingWhilePaused = true;
@@ -328,5 +333,6 @@ export class AsapEvent implements IDisposable {
 
     dispose(): void {
         this._onFired.dispose();
+        this._onDidRequest.dispose();
     }
 }

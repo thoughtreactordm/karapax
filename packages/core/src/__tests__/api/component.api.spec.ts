@@ -107,9 +107,17 @@ describe('component.api', () => {
             for (const _ of list) {
                 const f = vi.fn();
 
-                const component: Partial<DockComponent> = {
-                    [_]: f(),
-                };
+                // Layout events come from the transactional stream; the
+                // rest is read straight off the component.
+                const component: Partial<DockComponent> = _.startsWith(
+                    'onDid'
+                )
+                    ? ({
+                          get committed() {
+                              return { [_]: f() };
+                          },
+                      } as unknown as Partial<DockComponent>)
+                    : { [_]: f() };
 
                 const cut = new DockApi(<DockComponent>component);
 

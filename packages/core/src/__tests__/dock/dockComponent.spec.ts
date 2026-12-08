@@ -4904,7 +4904,7 @@ describe('dockComponent', () => {
         expect(el).toBeTruthy();
         expect(el!.childNodes).toHaveLength(0);
 
-        dock.addPanel({
+        const panelBefore = dock.addPanel({
             id: 'panel_1',
             component: 'panelA',
         });
@@ -4963,12 +4963,15 @@ describe('dockComponent', () => {
             });
         }).toThrow("unsupported panel 'somethingBad'");
 
-        expect(dock.groups).toHaveLength(0);
-        expect(dock.panels).toHaveLength(0);
+        // fromJSON is a transaction: a failed restore rolls back to the
+        // layout that was there before, with the same panel instance.
+        expect(dock.groups).toHaveLength(1);
+        expect(dock.panels).toHaveLength(1);
+        expect(dock.getGroupPanel('panel_1')).toBe(panelBefore);
 
         el = dock.element.querySelector('.kx-view-container');
         expect(el).toBeTruthy();
-        expect(el!.childNodes).toHaveLength(0);
+        expect(el!.childNodes).toHaveLength(1);
     });
 
     test('that disableResizing is always true because the shell manages resizing', () => {

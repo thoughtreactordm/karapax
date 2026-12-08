@@ -104,6 +104,15 @@ import type { ILiveRegionHost } from './liveRegionService';
 import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { defaultTheme } from './theme';
+import {
+    LayoutTransactions,
+    type BatchOptions,
+    type DockCommittedEvents,
+    type LayoutChangeEvent,
+    type LayoutChangeReason,
+    type OpenTransaction,
+    type WithReason,
+} from './transaction';
 import type {
     EdgeGroupPosition,
     EdgeGroupOptions,
@@ -185,7 +194,8 @@ export type DockLayoutMutationKind =
     | 'maximize'
     | 'tab-group'
     | 'load'
-    | 'clear';
+    | 'clear'
+    | 'batch';
 
 /**
  * Who caused an operation: `'user'` for changes driven by direct interaction
@@ -199,6 +209,8 @@ export type DockOrigin = 'user' | 'api';
 export interface DockLayoutMutationEvent {
     readonly kind: DockLayoutMutationKind;
     readonly origin: DockOrigin;
+    /** The reason of the transaction this mutation belongs to. */
+    readonly reason: LayoutChangeReason;
 }
 
 /**
@@ -210,6 +222,22 @@ export interface DockLayoutMutationEvent {
 export interface DockActivePanelChangeEvent {
     readonly panel: IDockPanel | undefined;
     readonly origin: DockOrigin;
+    readonly reason: LayoutChangeReason;
+}
+
+interface RollbackSnapshot {
+    readonly layout: SerializedDock;
+    readonly text: string;
+    /** Group ids in registration order, which `toJSON()` follows. */
+    readonly groupOrder: string[];
+}
+
+function isThenable(value: unknown): boolean {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        typeof (value as { then?: unknown }).then === 'function'
+    );
 }
 
 /** A spatial (visual) direction for group-to-group navigation. */
@@ -222,6 +250,9 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly orientation: Orientation;
     readonly onDidDrop: Event<DockDidDropEvent>;
     readonly onWillDrop: Event<DockWillDropEvent>;
+    /** Transactional events (what {@link DockApi} exposes). */
+    readonly committed: DockCommittedEvents;
+    batch<T>(fn: () => T, options?: BatchOptions): T;
     readonly onWillMutateLayout: Event<DockLayoutMutationEvent>;
     readonly onDidMutateLayout: Event<DockLayoutMutationEvent>;
     currentOrigin(): DockOrigin;
@@ -334,6 +365,71 @@ export class DockComponent
     // active-panel changes that are not structural mutations).
     private _origin: DockOrigin = 'user';
     private _originDepth = 0;
+
+    /**
+     * The transaction layer. The `onDid*` emitters on this class are the
+     * dock's *internal* signals: they fire immediately, mid-operation, and
+     * the modules build on them. {@link DockApi} exposes the events of
+     * `transactions` instead, which fire only at commit, net of everything
+     * that happened inside the transaction, each tagged with a reason.
+     */
+    readonly transactions = new LayoutTransactions(this);
+    /** A loose (unbracketed) change is waiting for `withOrigin` to finish. */
+    private _looseCommitPending = false;
+    /**
+     * Set while a transaction that can roll back is open: panels removed
+     * inside it are parked here, still alive, and are only disposed once the
+     * transaction commits. A rollback puts them back as they were.
+     */
+    private _parkedPanels:
+        | Map<
+              string,
+              { panel: IDockPanel; renderContainer: OverlayRenderContainer }
+          >
+        | undefined;
+    private _rollingBack = false;
+
+    private readonly _onDidMutateLayoutCommitted = new Emitter<
+        DockLayoutMutationEvent
+    >();
+    private readonly _onDidLayoutFromJSONCommitted =
+        new Emitter<LayoutChangeEvent>();
+    private readonly _tabGroupEventsCommitted = {
+        create: new Emitter<WithReason<DockTabGroupChangeEvent>>(),
+        destroy: new Emitter<WithReason<DockTabGroupChangeEvent>>(),
+        addPanel: new Emitter<WithReason<DockTabGroupPanelChangeEvent>>(),
+        removePanel: new Emitter<WithReason<DockTabGroupPanelChangeEvent>>(),
+        change: new Emitter<WithReason<DockTabGroupChangeEvent>>(),
+        collapsed: new Emitter<
+            WithReason<DockTabGroupCollapsedChangeEvent>
+        >(),
+    };
+
+    /**
+     * The transactional events behind {@link DockApi}: delivered at commit,
+     * net, in a fixed order, each carrying the transaction's reason.
+     */
+    readonly committed: DockCommittedEvents = {
+        onDidAddPanel: this.transactions.onDidAddPanel,
+        onDidRemovePanel: this.transactions.onDidRemovePanel,
+        onDidAddGroup: this.transactions.onDidAddGroup,
+        onDidRemoveGroup: this.transactions.onDidRemoveGroup,
+        onDidMovePanel: this.transactions.onDidMovePanel,
+        onDidActiveGroupChange: this.transactions.onDidActiveGroupChange,
+        onDidActivePanelChange: this.transactions.onDidActivePanelChange,
+        onDidMaximizedGroupChange: this.transactions.onDidMaximizedGroupChange,
+        onDidLayoutChange: this.transactions.onDidLayoutChange,
+        onDidMutateLayout: this._onDidMutateLayoutCommitted.event,
+        onDidLayoutFromJSON: this._onDidLayoutFromJSONCommitted.event,
+        onDidCreateTabGroup: this._tabGroupEventsCommitted.create.event,
+        onDidDestroyTabGroup: this._tabGroupEventsCommitted.destroy.event,
+        onDidAddPanelToTabGroup: this._tabGroupEventsCommitted.addPanel.event,
+        onDidRemovePanelFromTabGroup:
+            this._tabGroupEventsCommitted.removePanel.event,
+        onDidTabGroupChange: this._tabGroupEventsCommitted.change.event,
+        onDidTabGroupCollapsedChange:
+            this._tabGroupEventsCommitted.collapsed.event,
+    };
     private readonly _onWillMutateLayout =
         new Emitter<DockLayoutMutationEvent>();
     readonly onWillMutateLayout: Event<DockLayoutMutationEvent> =
@@ -403,30 +499,48 @@ export class DockComponent
 
     fireDidCreateTabGroup(event: DockTabGroupChangeEvent): void {
         this._onDidCreateTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.create.fire({ ...event, reason })
+        );
     }
 
     fireDidDestroyTabGroup(event: DockTabGroupChangeEvent): void {
         this._onDidDestroyTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.destroy.fire({ ...event, reason })
+        );
     }
 
     fireDidAddPanelToTabGroup(event: DockTabGroupPanelChangeEvent): void {
         this._onDidAddPanelToTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.addPanel.fire({ ...event, reason })
+        );
     }
 
     fireDidRemovePanelFromTabGroup(
         event: DockTabGroupPanelChangeEvent
     ): void {
         this._onDidRemovePanelFromTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.removePanel.fire({ ...event, reason })
+        );
     }
 
     fireDidTabGroupChange(event: DockTabGroupChangeEvent): void {
         this._onDidTabGroupChange.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.change.fire({ ...event, reason })
+        );
     }
 
     fireDidTabGroupCollapsedChange(
         event: DockTabGroupCollapsedChangeEvent
     ): void {
         this._onDidTabGroupCollapsedChange.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.collapsed.fire({ ...event, reason })
+        );
     }
 
     private readonly _onDidMaximizedGroupChange =
@@ -555,18 +669,30 @@ export class DockComponent
     // through these. Engine guards (e.g. disableDnd) run on the component
     // ahead of the dispatch.
     fireWillDragPanel(event: TabDragEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillDragPanel.fire(event);
     }
 
     fireWillDragGroup(event: GroupDragEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillDragGroup.fire(event);
     }
 
     fireWillDrop(event: DockWillDropEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillDrop.fire(event);
     }
 
     fireWillShowOverlay(event: DockWillShowOverlayLocationEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillShowOverlay.fire(event);
     }
 
@@ -707,6 +833,59 @@ export class DockComponent
 
     fireLayoutChange(): void {
         this._bufferOnDidLayoutChange.fire();
+    }
+
+    /** The maximized group, if any. */
+    maximizedGroup(): DockGroupPanel | undefined {
+        if (!this.hasMaximizedGroup()) {
+            return undefined;
+        }
+        return this.groups.find((group) => this.isMaximizedGroup(group));
+    }
+
+    /**
+     * `onWill*` events are a veto on user input. While code is driving the
+     * layout (any transaction whose reason is not `'user'`) they are skipped,
+     * so a code-driven change is never vetoed halfway through.
+     */
+    private isUserDriven(): boolean {
+        const tx = this.transactions.current;
+        return !tx || tx.reason === 'user';
+    }
+
+    /** The reason a change made right now would be tagged with. */
+    currentReason(): LayoutChangeReason {
+        return this.transactions.current?.reason ?? this._origin;
+    }
+
+    /**
+     * Deliver an event that is not derived from the before/after comparison:
+     * held until the open transaction commits (or fired at once when there is
+     * none), with the transaction's reason.
+     */
+    private passthrough(fire: (reason: LayoutChangeReason) => void): void {
+        const tx = this.transactions.current;
+        if (tx) {
+            tx.passthrough.push(fire);
+        } else {
+            fire(this._origin);
+        }
+    }
+
+    /**
+     * An internal signal fired. Inside a transaction the commit picks the
+     * change up; outside one, commit it now (or when the enclosing
+     * `withOrigin` call ends, so a multi-step operation is reported once).
+     */
+    private noteLooseChange(): void {
+        if (this.transactions.current) {
+            return;
+        }
+        if (this._originDepth > 0) {
+            this._looseCommitPending = true;
+            return;
+        }
+        this.transactions.commitLoose(this._origin);
     }
 
     constructor(container: HTMLElement, options: DockComponentOptions) {
@@ -853,6 +1032,33 @@ export class DockComponent
             }),
             this._onDidOptionsChange,
             this._onDidSuspendedChange,
+            this.transactions,
+            this._onDidMutateLayoutCommitted,
+            this._onDidLayoutFromJSONCommitted,
+            ...Object.values(this._tabGroupEventsCommitted),
+            this._bufferOnDidLayoutChange.onDidRequest(() => {
+                this.transactions.requestLayoutChange(this._origin);
+            }),
+            this._bufferOnDidLayoutChange.onEvent(() => {
+                this.transactions.deliverLayoutChange();
+            }),
+            Event.any<unknown>(
+                this.onDidAdd,
+                this.onDidRemove,
+                this.onDidActiveChange,
+                this.onDidMaximizedChange,
+                this._onDidAddPanel.event,
+                this._onDidRemovePanel.event,
+                this._onDidAddGroup.event,
+                this._onDidRemoveGroup.event,
+                this._onDidActivePanelChange.event,
+                this._onDidMovePanel.event
+            )(() => {
+                this.noteLooseChange();
+            }),
+            this._onDidMovePanel.event((event) => {
+                this.transactions.current?.moved.add(event.panel);
+            }),
             this.onDidAdd((event) => {
                 if (!this._moving) {
                     this._onDidAddGroup.fire(event);
@@ -909,6 +1115,10 @@ export class DockComponent
                         return;
                     }
 
+                    if (!this.isUserDriven()) {
+                        return;
+                    }
+
                     this._onWillShowOverlay.fire(
                         new DockWillShowOverlayLocationEvent(event, {
                             kind: 'edge',
@@ -930,7 +1140,9 @@ export class DockComponent
                         kind: 'edge',
                     });
 
-                    this._onWillDrop.fire(willDropEvent);
+                    if (this.isUserDriven()) {
+                        this._onWillDrop.fire(willDropEvent);
+                    }
 
                     if (willDropEvent.defaultPrevented) {
                         return;
@@ -1402,12 +1614,19 @@ export class DockComponent
     ): void {
         // One 'load' transaction for the whole deserialization — the many
         // nested add/remove mutations join it via the depth counter.
-        this.mutation('load', () => this._doFromJSON(data, options));
+        this.mutation('load', () => this._doFromJSON(data, options), {
+            reason: 'restore',
+            rollback: true,
+        });
     }
 
     private _doFromJSON(
         data: SerializedDock,
-        options?: { reuseExistingPanels: boolean }
+        options?: {
+            reuseExistingPanels: boolean;
+            /** Removed-but-undisposed panels a rollback may put back. */
+            parked?: Map<string, { panel: IDockPanel }>;
+        }
     ): void {
         const existingPanels = new Map<string, IDockPanel>();
 
@@ -1432,8 +1651,16 @@ export class DockComponent
                 }
             }
 
+            const livePanels = Array.from(existingPanels.values());
+
+            for (const [id, { panel }] of options.parked ?? []) {
+                if (newPanels.includes(id) && !existingPanels.has(id)) {
+                    existingPanels.set(id, panel);
+                }
+            }
+
             this.movingLock(() => {
-                Array.from(existingPanels.values()).forEach((panel) => {
+                livePanels.forEach((panel) => {
                     this.moveGroupOrPanel({
                         from: {
                             groupId: panel.api.group.api.id,
@@ -1506,13 +1733,16 @@ export class DockComponent
                     const existingPanel = existingPanels.get(child);
 
                     if (tempGroup && existingPanel) {
-                        this.movingLock(() => {
-                            tempGroup!.model.removePanel(existingPanel);
-                        });
+                        if (tempGroup.model.containsPanel(existingPanel)) {
+                            this.movingLock(() => {
+                                tempGroup!.model.removePanel(existingPanel);
+                            });
+                        }
 
                         createdPanels.push(existingPanel);
                         existingPanel.updateFromStateModel(panels[child]);
                     } else {
+                        this.releaseParked(child);
                         const panel = this._deserializer.fromJSON(
                             panels[child],
                             group
@@ -1572,7 +1802,12 @@ export class DockComponent
             this._layoutFromShell(width, height);
 
             if (data.edgeGroups) {
-                this.deserializeEdgeGroups(data.edgeGroups, panels);
+                this.deserializeEdgeGroups(
+                    data.edgeGroups,
+                    panels,
+                    existingPanels,
+                    tempGroup
+                );
             }
 
             if (typeof activeGroup === 'string') {
@@ -1621,15 +1856,27 @@ export class DockComponent
             throw err;
         }
 
+        if (tempGroup && tempGroup.panels.length === 0) {
+            // The parking group has handed every panel back.
+            tempGroup.dispose();
+        }
+
         // Force position updates for always visible panels after DOM layout is complete
         this.debouncedUpdateAllPositions();
 
-        this._onDidLayoutFromJSON.fire();
+        if (!this._rollingBack) {
+            this._onDidLayoutFromJSON.fire();
+            this.passthrough((reason) =>
+                this._onDidLayoutFromJSONCommitted.fire({ reason })
+            );
+        }
     }
 
     private deserializeEdgeGroups(
         edgeGroups: SerializedEdgeGroups,
-        panels: Record<string, GroupviewPanelState>
+        panels: Record<string, GroupviewPanelState>,
+        existingPanels: Map<string, IDockPanel> = new Map(),
+        tempGroup?: DockGroupPanel
     ): void {
         const edgeService = assertModule(
             this._edgeGroupService,
@@ -1669,8 +1916,24 @@ export class DockComponent
                 const { views, activeView } = groupState;
                 const createdPanels: IDockPanel[] = [];
 
+                const reused = new Set<IDockPanel>();
+
                 for (const panelId of views) {
-                    if (panels[panelId]) {
+                    if (!panels[panelId]) {
+                        continue;
+                    }
+                    const existingPanel = existingPanels.get(panelId);
+                    if (existingPanel) {
+                        if (tempGroup?.model.containsPanel(existingPanel)) {
+                            this.movingLock(() => {
+                                tempGroup.model.removePanel(existingPanel);
+                            });
+                        }
+                        existingPanel.updateFromStateModel(panels[panelId]);
+                        reused.add(existingPanel);
+                        createdPanels.push(existingPanel);
+                    } else {
+                        this.releaseParked(panelId);
                         const panel = this._deserializer.fromJSON(
                             panels[panelId],
                             edgeGroup
@@ -1681,10 +1944,16 @@ export class DockComponent
 
                 for (const panel of createdPanels) {
                     const isActive = activeView === panel.id;
-                    edgeGroup.model.openPanel(panel, {
-                        skipSetActive: !isActive,
-                        skipSetGroupActive: true,
-                    });
+                    const open = () =>
+                        edgeGroup.model.openPanel(panel, {
+                            skipSetActive: !isActive,
+                            skipSetGroupActive: true,
+                        });
+                    if (reused.has(panel)) {
+                        this.movingLock(open);
+                    } else {
+                        open();
+                    }
                 }
 
                 // Restore tab groups before activating a fallback panel
@@ -1705,7 +1974,10 @@ export class DockComponent
     }
 
     clear(): void {
-        this.mutation('clear', () => this._doClear());
+        this.mutation('clear', () => this._doClear(), {
+            reason: 'clear',
+            rollback: true,
+        });
     }
 
     private _doClear(): void {
@@ -1759,6 +2031,8 @@ export class DockComponent
                 `karapax: panel with id ${options.id} already exists`
             );
         }
+
+        this.releaseParked(options.id);
 
         let referenceGroup: DockGroupPanel | undefined;
 
@@ -1943,8 +2217,15 @@ export class DockComponent
         });
 
         if (!options.skipDispose) {
-            panel.group.model.renderContainer.detatch(panel);
-            panel.dispose();
+            const renderContainer = panel.group.model.renderContainer;
+            if (this._parkedPanels && !this._rollingBack) {
+                // Kept alive until the transaction commits, so a rollback
+                // can put the very same panel back.
+                this._parkedPanels.set(panel.id, { panel, renderContainer });
+            } else {
+                renderContainer.detatch(panel);
+                panel.dispose();
+            }
         }
 
         if (group.size === 0 && options.removeEmptyGroup) {
@@ -2181,21 +2462,168 @@ export class DockComponent
      * events fire exactly once around the whole operation. `kind` reflects the
      * outermost mutation.
      */
-    mutation<T>(kind: DockLayoutMutationKind, func: () => T): T {
+    mutation<T>(
+        kind: DockLayoutMutationKind,
+        func: () => T,
+        options?: { reason?: LayoutChangeReason; rollback?: boolean }
+    ): T {
         const outer = this._mutationDepth === 0;
         const origin = this._origin;
+        const joined = this.transactions.current;
+        const reason = joined?.reason ?? options?.reason ?? origin;
         if (outer) {
-            this._onWillMutateLayout.fire({ kind, origin });
+            this._onWillMutateLayout.fire({ kind, origin, reason });
         }
+
+        // A listener above may have run (and finished) a transaction of its
+        // own, but cannot have left one open.
+        const tx = joined ? undefined : this.transactions.begin(reason);
+        const snapshot =
+            tx && options?.rollback ? this.captureRollback() : undefined;
+
         this._mutationDepth++;
+        let failed = false;
         try {
-            return func();
+            const result = func();
+            if (kind === 'batch' && isThenable(result)) {
+                throw new TypeError(
+                    'karapax: the batch() callback must be synchronous; do async work before calling batch()'
+                );
+            }
+            return result;
+        } catch (err) {
+            failed = true;
+            if (tx && snapshot) {
+                this.rollback(snapshot);
+            }
+            throw err;
         } finally {
             this._mutationDepth--;
+            const rolledBack = failed && snapshot !== undefined;
             if (outer) {
-                this._onDidMutateLayout.fire({ kind, origin });
+                this._onDidMutateLayout.fire({ kind, origin, reason });
+                if (!rolledBack) {
+                    this.passthrough((r) =>
+                        this._onDidMutateLayoutCommitted.fire({
+                            kind,
+                            origin,
+                            reason: r,
+                        })
+                    );
+                }
+            }
+            if (tx) {
+                this.finishTransaction(tx, snapshot, rolledBack);
             }
         }
+    }
+
+    /**
+     * Run `fn` as one transaction. Mutations inside apply to the layout
+     * straight away, so reads inside `fn` see the in-progress state, but no
+     * event reaches a {@link DockApi} listener until `fn` returns. Then only
+     * the net changes are reported, each tagged with `options.reason`.
+     *
+     * `fn` must be synchronous. A batch started inside another batch joins it
+     * and takes its reason. If `fn` throws, the layout is put back as it was,
+     * nothing is emitted and the error is rethrown.
+     */
+    batch<T>(fn: () => T, options?: BatchOptions): T {
+        return this.mutation('batch', fn, {
+            reason: options?.reason,
+            rollback: true,
+        });
+    }
+
+    /**
+     * A new panel is about to take `id`. If a removed panel with that id is
+     * still parked, let it go now: the overlay container tracks panels by id.
+     */
+    private releaseParked(id: string): void {
+        const entry = this._parkedPanels?.get(id);
+        if (!entry) {
+            return;
+        }
+        this._parkedPanels!.delete(id);
+        entry.renderContainer.detatch(entry.panel);
+        entry.panel.dispose();
+    }
+
+    private captureRollback(): RollbackSnapshot {
+        const layout = this.toJSON();
+        this._parkedPanels = new Map();
+        return {
+            layout,
+            text: JSON.stringify(layout),
+            groupOrder: Array.from(this._groups.keys()),
+        };
+    }
+
+    private isLayoutUnchanged(snapshot: RollbackSnapshot): boolean {
+        return JSON.stringify(this.toJSON()) === snapshot.text;
+    }
+
+    /** Put the layout back to `snapshot`, reusing every surviving panel. */
+    private rollback(snapshot: RollbackSnapshot): void {
+        const parked = this._parkedPanels;
+        if ((!parked || parked.size === 0) && this.isLayoutUnchanged(snapshot)) {
+            return;
+        }
+        this._rollingBack = true;
+        try {
+            this._doFromJSON(snapshot.layout, {
+                reuseExistingPanels: true,
+                parked,
+            });
+            // The restore registers groups in grid order; put them back in
+            // the order they had, so `toJSON()` is identical, key for key.
+            for (const id of snapshot.groupOrder) {
+                const entry = this._groups.get(id);
+                if (entry) {
+                    this._groups.delete(id);
+                    this._groups.set(id, entry);
+                }
+            }
+        } catch (err) {
+            console.error('karapax: failed to roll back the layout', err);
+        } finally {
+            this._rollingBack = false;
+        }
+    }
+
+    private finishTransaction(
+        tx: OpenTransaction,
+        snapshot: RollbackSnapshot | undefined,
+        rolledBack: boolean
+    ): void {
+        const parked = this._parkedPanels;
+        if (snapshot) {
+            this._parkedPanels = undefined;
+        }
+        if (snapshot && parked && parked.size > 0) {
+            // Dispose what the transaction removed, unless a rollback put it
+            // back. Runs after the events, so `onDidRemovePanel` listeners
+            // still see a live panel.
+            tx.finalizers.push(() => {
+                for (const { panel, renderContainer } of parked.values()) {
+                    if (this.getGroupPanel(panel.id) === panel) {
+                        continue;
+                    }
+                    renderContainer.detatch(panel);
+                    panel.dispose();
+                }
+            });
+        }
+        if (rolledBack) {
+            this.transactions.abort(tx);
+            return;
+        }
+        this.transactions.commit(
+            tx,
+            // Only a batch knows its starting point; for it, skip the layout
+            // event when everything inside cancelled out.
+            !(snapshot && tx.layoutRequested && this.isLayoutUnchanged(snapshot))
+        );
     }
 
     /**
@@ -2227,6 +2655,10 @@ export class DockComponent
             return func();
         } finally {
             this._originDepth--;
+            if (this._looseCommitPending) {
+                this._looseCommitPending = false;
+                this.transactions.commitLoose(origin);
+            }
             this._origin = previous;
         }
     }
@@ -2236,7 +2668,11 @@ export class DockComponent
      * {@link DockOrigin}. Callers keep their own dedupe guards.
      */
     private fireActivePanelChange(panel: IDockPanel | undefined): void {
-        this._onDidActivePanelChange.fire({ panel, origin: this._origin });
+        this._onDidActivePanelChange.fire({
+            panel,
+            origin: this._origin,
+            reason: this.currentReason(),
+        });
     }
 
     moveGroupOrPanel(options: MoveGroupOrPanelOptions): void {
