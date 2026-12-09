@@ -6,6 +6,11 @@ import type {
     DockReadyEvent,
 } from '@karapax/core';
 import PlaygroundDock from '../dock/PlaygroundDock.vue';
+import { useResettable } from '../composables';
+import ScenarioToolbar from '../shell/ScenarioToolbar.vue';
+import ToolButton from '../shell/ToolButton.vue';
+
+const { key, reset } = useResettable();
 
 /** A 2×2 grid, one tab strip per side, to check both themes on every side. */
 function add(
@@ -56,5 +61,13 @@ function onReady({ api }: DockReadyEvent): void {
 </script>
 
 <template>
-    <PlaygroundDock @ready="onReady" />
+    <ScenarioToolbar>
+        <ToolButton @click="reset">
+            Reset
+        </ToolButton>
+    </ScenarioToolbar>
+    <PlaygroundDock
+        :key="key"
+        @ready="onReady"
+    />
 </template>
