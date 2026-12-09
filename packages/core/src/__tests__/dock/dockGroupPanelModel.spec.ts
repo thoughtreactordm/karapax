@@ -170,6 +170,12 @@ export class TestPanel implements IDockPanel {
         //
     }
 
+    pinned = false;
+
+    setPinnedFlag(pinned: boolean): void {
+        this.pinned = pinned;
+    }
+
     init(params: IGroupPanelInitParameters) {
         this._params = params;
     }

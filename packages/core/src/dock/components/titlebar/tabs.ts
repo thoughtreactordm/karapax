@@ -1603,6 +1603,11 @@ export class Tabs extends CompositeDisposable {
             }
         }
 
+        insertionIndex = this.constrainToPinnedSection(
+            insertionIndex,
+            targetTabGroupId
+        );
+
         if (
             insertionIndex === this._animState.currentInsertionIndex &&
             targetTabGroupId === this._animState.targetTabGroupId
@@ -1616,6 +1621,36 @@ export class Tabs extends CompositeDisposable {
         if (this.accessor.options.theme?.tabAnimation === 'smooth') {
             this.applyDragOverTransforms();
         }
+    }
+
+    /**
+     * Pinned tabs lead the strip and only reorder among themselves: a pinned
+     * tab's gap stays inside the pinned section and anything else's stays
+     * after it. A pinned tab going into a tab group is exempt; the drop
+     * unpins it.
+     */
+    private constrainToPinnedSection(
+        insertionIndex: number | null,
+        targetTabGroupId: string | null
+    ): number | null {
+        const state = this._animState;
+        if (insertionIndex === null || targetTabGroupId || !state) {
+            return insertionIndex;
+        }
+        let pinnedEnd = 0;
+        while (
+            pinnedEnd < this._tabs.length &&
+            this._tabs[pinnedEnd].value.panel.pinned
+        ) {
+            pinnedEnd++;
+        }
+        const dragged = state.sourceTabGroupId
+            ? undefined
+            : (this._tabMap.get(state.sourceTabId)?.value.panel ??
+              this.accessor.getGroupPanel?.(state.sourceTabId));
+        return dragged?.pinned
+            ? Math.min(insertionIndex, pinnedEnd)
+            : Math.max(insertionIndex, pinnedEnd);
     }
 
     /**

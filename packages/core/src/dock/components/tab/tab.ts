@@ -88,6 +88,8 @@ export class Tab extends CompositeDisposable {
         if (contentContainerId) {
             this._element.setAttribute('aria-controls', contentContainerId);
         }
+        // State attribute only; pinned tabs get no built-in visuals.
+        this._element.toggleAttribute('data-pinned', !!panel.pinned);
 
         const canDisplayOverlay = (
             event: DragEvent | PointerEvent,
@@ -235,6 +237,14 @@ export class Tab extends CompositeDisposable {
             this.pointerDropTarget,
             this.pointerDragSource
         );
+
+        // Optional call: partial test doubles omit the pin event.
+        const pinnedChange = panel.api?.onDidPinnedChange?.((event) => {
+            this._element.toggleAttribute('data-pinned', event.isPinned);
+        });
+        if (pinnedChange) {
+            this.addDisposables(pinnedChange);
+        }
     }
 
     public setActive(isActive: boolean): void {

@@ -62,4 +62,6 @@ export interface GroupviewPanelState {
     minimumHeight?: number;
     maximumWidth?: number;
     maximumHeight?: number;
+    /** Present (and `true`) only for a pinned tab. */
+    pinned?: boolean;
 }

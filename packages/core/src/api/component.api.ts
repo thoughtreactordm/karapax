@@ -1,4 +1,5 @@
 import type {
+    DockClearOptions,
     DockLayoutMutationEvent,
     GroupNavigationDirection,
     IDockComponent,
@@ -594,7 +595,7 @@ export class DockApi implements CommonApi<SerializedDock> {
 
     /**
      * Fires before each top-level structural layout mutation (add / remove /
-     * move / maximize / load / clear). Compound operations
+     * move / maximize / tab-group / pin / load / clear). Compound operations
      * (e.g. a drag) fire once. Pair with `onDidMutateLayout` to bracket a
      * change — useful for undo/redo, autosave and dirty-tracking.
      */
@@ -822,10 +823,12 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     /**
-     * Reset the component back to an empty and default state.
+     * Reset the component back to an empty and default state. Pinned tabs
+     * are removed too, unless `options.keepPinned` is set: then they stay,
+     * with the groups holding them.
      */
-    clear(): void {
-        this.component.withOrigin('api', () => this.component.clear());
+    clear(options?: DockClearOptions): void {
+        this.component.withOrigin('api', () => this.component.clear(options));
     }
 
     /**

@@ -212,6 +212,7 @@ export type DockLayoutMutationKind =
     | 'move'
     | 'maximize'
     | 'tab-group'
+    | 'pin'
     | 'load'
     | 'clear'
     | 'batch';
@@ -267,6 +268,14 @@ function isThenable(value: unknown): boolean {
     );
 }
 
+export interface DockClearOptions {
+    /**
+     * Keep pinned tabs (and the groups holding them) instead of clearing
+     * them. Off by default: `clear()` removes everything.
+     */
+    readonly keepPinned?: boolean;
+}
+
 /** A spatial (visual) direction for group-to-group navigation. */
 export type GroupNavigationDirection = 'left' | 'right' | 'up' | 'down';
 
@@ -320,6 +329,7 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     // lifecycle
     addGroup(options?: AddGroupOptions): DockGroupPanel;
     closeAllGroups(): void;
+    clear(options?: DockClearOptions): void;
     adjacentGroupInDirection(
         group: DockGroupPanel,
         direction: GroupNavigationDirection
@@ -2855,19 +2865,29 @@ export class DockComponent
         this._syncEdgeOverlays();
     }
 
-    clear(): void {
-        this.mutation('clear', () => this._doClear(), {
+    clear(options?: DockClearOptions): void {
+        this.mutation('clear', () => this._doClear(options), {
             reason: 'clear',
             rollback: true,
         });
     }
 
-    private _doClear(): void {
+    private _doClear(options?: DockClearOptions): void {
         const groups = Array.from(this._groups.values()).map((_) => _.value);
 
         const hasActiveGroup = !!this.activeGroup;
 
         for (const group of groups) {
+            if (
+                options?.keepPinned &&
+                group.panels.some((panel) => panel.pinned)
+            ) {
+                // The group stays for its pinned tabs; the rest leave.
+                for (const panel of group.panels.filter((p) => !p.pinned)) {
+                    this.removePanel(panel, { removeEmptyGroup: false });
+                }
+                continue;
+            }
             if (this._edgeGroupService?.includes(group)) {
                 // Edge groups are structural - only clear their panels, not the group itself
                 const panels = [...group.panels];
@@ -2880,7 +2900,11 @@ export class DockComponent
             this.removeGroup(group, { skipActive: true });
         }
 
-        if (hasActiveGroup) {
+        const activeKept =
+            !!this.activeGroup &&
+            this._groups.has(this.activeGroup.id) &&
+            this.activeGroup.panels.length > 0;
+        if (hasActiveGroup && !activeKept) {
             this.doSetGroupAndPanelActive(undefined);
         }
 
