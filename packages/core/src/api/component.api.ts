@@ -10,6 +10,7 @@ import type {
     AddPanelOptions,
     DockComponentOptions,
     DockDndOverlayEvent,
+    DockHistoryApi,
     MovementOptions,
 } from '../dock/options';
 import type {
@@ -850,6 +851,36 @@ export class DockApi implements CommonApi<SerializedDock> {
         return this.component.withOrigin('api', () =>
             this.component.batch(fn, options)
         );
+    }
+
+    /**
+     * Layout undo/redo. One step per committed change whose reason is
+     * recorded (`user` and host-labelled batches by default; configure with
+     * the `history` option). Undo and redo reuse live panels, so iframes and
+     * `renderer: 'always'` content are not reloaded, and they leave changes
+     * that were not recorded in place.
+     */
+    get history(): DockHistoryApi {
+        const history = this.component.history;
+        const component = this.component;
+        return {
+            get canUndo() {
+                return history.canUndo;
+            },
+            get canRedo() {
+                return history.canRedo;
+            },
+            get depth() {
+                return history.depth;
+            },
+            set depth(value: number) {
+                history.depth = value;
+            },
+            onDidChange: history.onDidChange,
+            undo: () => component.withOrigin('api', () => history.undo()),
+            redo: () => component.withOrigin('api', () => history.redo()),
+            clear: () => history.clear(),
+        };
     }
 
     /**

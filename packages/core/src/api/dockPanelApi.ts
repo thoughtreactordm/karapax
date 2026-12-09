@@ -199,17 +199,19 @@ export class DockPanelApiImpl
     }
 
     moveTo(options: DockPanelMoveParams): void {
-        this.accessor.moveGroupOrPanel({
-            from: { groupId: this._group.id, panelId: this.panel.id },
-            to: {
-                group: options.group ?? this._group,
-                position: options.group
-                    ? (options.position ?? 'center')
-                    : 'center',
-                index: options.index,
-            },
-            skipSetActive: options.skipSetActive,
-        });
+        this.accessor.withOrigin('api', () =>
+            this.accessor.moveGroupOrPanel({
+                from: { groupId: this._group.id, panelId: this.panel.id },
+                to: {
+                    group: options.group ?? this._group,
+                    position: options.group
+                        ? (options.position ?? 'center')
+                        : 'center',
+                    index: options.index,
+                },
+                skipSetActive: options.skipSetActive,
+            })
+        );
     }
 
     setTitle(title: string): void {
