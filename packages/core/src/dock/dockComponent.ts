@@ -118,6 +118,7 @@ import type { ILiveRegionHost } from './liveRegionService';
 import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { defaultTheme } from './theme';
+import { LayoutHistory } from './history';
 import {
     LayoutTransactions,
     type BatchOptions,
@@ -288,6 +289,8 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly onWillDrop: Event<DockWillDropEvent>;
     /** Transactional events (what {@link DockApi} exposes). */
     readonly committed: DockCommittedEvents;
+    /** Undo/redo (W1-19). */
+    readonly history: LayoutHistory;
     batch<T>(fn: () => T, options?: BatchOptions): T;
     readonly onWillMutateLayout: Event<DockLayoutMutationEvent>;
     readonly onDidMutateLayout: Event<DockLayoutMutationEvent>;
@@ -413,6 +416,8 @@ export class DockComponent
      * that happened inside the transaction, each tagged with a reason.
      */
     readonly transactions = new LayoutTransactions(this);
+    /** Undo/redo (W1-19). Exposed as `api.history`. */
+    readonly history: LayoutHistory;
     /** A loose (unbracketed) change is waiting for `withOrigin` to finish. */
     private _looseCommitPending = false;
     /**
@@ -427,6 +432,11 @@ export class DockComponent
           >
         | undefined;
     private _rollingBack = false;
+    /**
+     * Set while a rollback, undo or redo restores a complete layout: empty
+     * rails and protected slots are put back exactly as the layout says.
+     */
+    private _exactRestore = false;
     /** Set by `removeZone`: protected slots may go. */
     private _removingZone = false;
     /** Set while a restore clears the layout: protected slots are handled by the restore. */
@@ -971,6 +981,18 @@ export class DockComponent
 
         this._options = options;
         this._tabGroupColorPalette = buildTabGroupColorPalette(options);
+        const transactions = this.transactions;
+        this.history = new LayoutHistory(
+            {
+                toJSON: () => this.toJSON(),
+                get inTransaction() {
+                    return transactions.current !== undefined;
+                },
+                applyHistoryLayout: (layout, reason) =>
+                    this.applyHistoryLayout(layout, reason),
+            },
+            options.history
+        );
 
         // Internal seam: defaults to the full set, but tests can supply a
         // subset to assert every module is independently removable (and the
@@ -1064,6 +1086,33 @@ export class DockComponent
                         doc.removeEventListener('pointerup', end);
                         doc.removeEventListener('pointercancel', end);
                         doc.removeEventListener('contextmenu', end);
+                    };
+                    doc.addEventListener('pointerup', end);
+                    doc.addEventListener('pointercancel', end);
+                    doc.addEventListener('contextmenu', end);
+                },
+                true
+            )
+        );
+
+        // One sash drag, however many resize steps it takes, is one undo
+        // step. Capture phase: the layout is read before the drag moves it.
+        this.addDisposables(
+            addDisposableListener(
+                this.rootElement,
+                'pointerdown',
+                (event) => {
+                    const target = event.target as Element | null;
+                    if (!target?.closest?.('.kx-sash')) {
+                        return;
+                    }
+                    this.history.beginGesture();
+                    const doc = this.rootElement.ownerDocument;
+                    const end = () => {
+                        doc.removeEventListener('pointerup', end);
+                        doc.removeEventListener('pointercancel', end);
+                        doc.removeEventListener('contextmenu', end);
+                        this.history.endGesture();
                     };
                     doc.addEventListener('pointerup', end);
                     doc.addEventListener('pointercancel', end);
@@ -1213,7 +1262,8 @@ export class DockComponent
                 // down.
                 this._moduleRegistry.dispose();
                 this._shellManager?.dispose();
-            })
+            }),
+            this.history
         );
 
         // Root edge-drop wiring lives with its (optional) module — guard it so
@@ -1417,6 +1467,10 @@ export class DockComponent
 
         if ('suspended' in options) {
             this.setSuspended(!!options.suspended);
+        }
+
+        if ('history' in options) {
+            this.history.configure(options.history);
         }
 
         if ('zones' in options) {
@@ -2030,7 +2084,7 @@ export class DockComponent
      * snapshot doesn't mention, emptied, remembering its side and size.
      */
     private takeProtectedSlots(data: SerializedDock): ProtectedSlot[] {
-        if (this._rollingBack || typeof data !== 'object' || data === null) {
+        if (this._exactRestore || typeof data !== 'object' || data === null) {
             return [];
         }
         const mentioned = new Set<string>();
@@ -2446,7 +2500,7 @@ export class DockComponent
     ): void {
         const existingPanels = new Map<string, IDockPanel>();
 
-        if (!this._rollingBack) {
+        if (!this._exactRestore) {
             // The restored layout keeps no empty rail that removes itself
             // when empty, including ones the host added beforehand. A
             // rollback puts back exactly what was there, so it skips this.
@@ -2709,7 +2763,7 @@ export class DockComponent
         // Force position updates for always visible panels after DOM layout is complete
         this.debouncedUpdateAllPositions();
 
-        if (!this._rollingBack) {
+        if (!this._exactRestore) {
             this._onDidLayoutFromJSON.fire();
             this.passthrough((reason) =>
                 this._onDidLayoutFromJSONCommitted.fire({ reason })
@@ -2759,7 +2813,7 @@ export class DockComponent
             );
             if (
                 !hasPanels &&
-                !this._rollingBack &&
+                !this._exactRestore &&
                 this.removesWhenEmpty(fixedData)
             ) {
                 continue;
@@ -3434,6 +3488,9 @@ export class DockComponent
         const tx = joined ? undefined : this.transactions.begin(reason);
         const snapshot =
             tx && options?.rollback ? this.captureRollback() : undefined;
+        if (tx) {
+            this.history.willBegin(reason, snapshot?.layout);
+        }
 
         this._mutationDepth++;
         let failed = false;
@@ -3531,6 +3588,7 @@ export class DockComponent
             return;
         }
         this._rollingBack = true;
+        this._exactRestore = true;
         try {
             this._doFromJSON(snapshot.layout, {
                 reuseExistingPanels: true,
@@ -3549,7 +3607,33 @@ export class DockComponent
             console.error('karapax: failed to roll back the layout', err);
         } finally {
             this._rollingBack = false;
+            this._exactRestore = false;
         }
+    }
+
+    /**
+     * Apply an undo or redo target (W1-19) with the reconciling restore, as
+     * one transaction: panels that still exist are reused, not rebuilt.
+     */
+    private applyHistoryLayout(
+        layout: SerializedDock,
+        reason: 'undo' | 'redo'
+    ): void {
+        this.mutation(
+            'load',
+            () => {
+                this._exactRestore = true;
+                try {
+                    this._doFromJSON(layout, { reuseExistingPanels: true });
+                } finally {
+                    this._exactRestore = false;
+                }
+                // Rails the layout keeps empty stay: the restore emptied them
+                // on the way, which must not count as their last panel leaving.
+                this._emptiedEdgeRails.clear();
+            },
+            { reason, rollback: true }
+        );
     }
 
     private finishTransaction(
@@ -3576,9 +3660,11 @@ export class DockComponent
             });
         }
         if (rolledBack) {
+            this.history.didAbort();
             this.transactions.abort(tx);
             return;
         }
+        this.history.didCommit((callback) => tx.finalizers.push(callback));
         this.transactions.commit(
             tx,
             // Only a batch knows its starting point; for it, skip the layout
@@ -3804,7 +3890,13 @@ export class DockComponent
                 throw new Error(`karapax: No panel with id ${sourceItemId}`);
             }
 
-            if (!options.keepEmptyGroups && sourceGroup.model.size === 0) {
+            if (
+                !options.keepEmptyGroups &&
+                sourceGroup.model.size === 0 &&
+                // Dropping a group's only panel back onto it is a no-op move,
+                // not a reason to tear the group down.
+                sourceGroup !== destinationGroup
+            ) {
                 // remove the group and do not set a new group as active
                 this.doRemoveGroup(sourceGroup, { skipActive: true });
             }

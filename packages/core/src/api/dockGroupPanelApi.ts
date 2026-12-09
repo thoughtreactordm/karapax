@@ -220,7 +220,8 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
         if (!this._group) {
             return;
         }
-        return this.accessor.removeGroup(this._group);
+        const group = this._group;
+        this.accessor.withOrigin('api', () => this.accessor.removeGroup(group));
     }
 
     getWindow(): Window {
@@ -246,24 +247,32 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
             throw new Error(NOT_INITIALIZED_MESSAGE);
         }
 
-        const group =
-            options.group ??
-            this.accessor.addGroup({
-                direction: positionToDirection(options.position ?? 'right'),
-                skipSetActive: options.skipSetActive ?? false,
-            });
+        const source = this._group;
+        // One transaction, tagged `api`, even when a target group is created.
+        this.accessor.withOrigin('api', () =>
+            this.accessor.batch(() => {
+                const group =
+                    options.group ??
+                    this.accessor.addGroup({
+                        direction: positionToDirection(
+                            options.position ?? 'right'
+                        ),
+                        skipSetActive: options.skipSetActive ?? false,
+                    });
 
-        this.accessor.moveGroupOrPanel({
-            from: { groupId: this._group.id },
-            to: {
-                group,
-                position: options.group
-                    ? (options.position ?? 'center')
-                    : 'center',
-                index: options.index,
-            },
-            skipSetActive: options.skipSetActive,
-        });
+                this.accessor.moveGroupOrPanel({
+                    from: { groupId: source.id },
+                    to: {
+                        group,
+                        position: options.group
+                            ? (options.position ?? 'center')
+                            : 'center',
+                        index: options.index,
+                    },
+                    skipSetActive: options.skipSetActive,
+                });
+            })
+        );
     }
 
     maximize(): void {

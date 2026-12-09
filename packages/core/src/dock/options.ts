@@ -137,6 +137,12 @@ export type {
     PlacementResolver,
     PlacementTarget,
 } from './zones';
+import type { DockHistoryOptions } from './history';
+export type {
+    DockHistoryApi,
+    DockHistoryChangeEvent,
+    DockHistoryOptions,
+} from './history';
 
 export interface DockOptions {
     /**
@@ -152,6 +158,12 @@ export interface DockOptions {
      * falls back to the default target, with a warning in dev builds.
      */
     placementResolver?: PlacementResolver;
+    /**
+     * Layout undo/redo, reached through `api.history`. Records `user`
+     * changes and host-labelled batches by default; see
+     * {@link DockHistoryOptions}.
+     */
+    history?: DockHistoryOptions;
     /**
      * Disable the auto-resizing which is controlled through a `ResizeObserver`.
      * Call `.layout(width, height)` to manually resize the container.
@@ -350,6 +362,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
     const properties: Record<keyof DockOptions, undefined> = {
         zones: undefined,
         placementResolver: undefined,
+        history: undefined,
         disableAutoResizing: undefined,
         suspended: undefined,
         hideBorders: undefined,

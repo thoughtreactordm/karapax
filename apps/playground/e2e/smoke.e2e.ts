@@ -145,4 +145,71 @@ describe('playground scenarios', () => {
         expect(errors).toEqual([]);
         await page.close();
     });
+
+    test('undo and redo: gestures are steps, API additions survive, the iframe never reloads', async () => {
+        const { page, errors } = await open('undo-redo');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const undo = page.getByTestId('undo');
+        const redo = page.getByTestId('redo');
+        // The live panel's group (its content sits in the overlay, which
+        // follows the layout a frame later).
+        const liveWidth = async () =>
+            (await page.locator('.kx-groupview', { has: tab('Live (always)') }).boundingBox())!.width;
+        expect(await undo.isDisabled()).toBe(true);
+
+        // A real gesture: close a tab with its close button.
+        await page.getByRole('button', { name: 'Close Search' }).click();
+        await expect.poll(() => tab('Search').count()).toBe(0);
+        // A plain API call in between is not a step.
+        await page.getByTestId('api-step').click();
+        await tab('api-1').waitFor();
+
+        // A real sash drag is one step, however far it moves.
+        const start = await liveWidth();
+        const live = (await page.locator('.kx-groupview', { has: tab('Live (always)') }).boundingBox())!;
+        const edge = live.x + live.width;
+        const box = await page.locator('.kx-sash').evaluateAll((els, x) => {
+            const rects = els
+                .map((el) => el.getBoundingClientRect())
+                .filter((r) => r.height > 100 && r.width > 0 && r.width < 20);
+            rects.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
+            const r = rects[0];
+            return { x: r.x, y: r.y, width: r.width, height: r.height };
+        }, edge);
+        // Grab the sash's right-hand part: the group to its left overlaps
+        // its left edge.
+        const grabX = box.x + box.width - 1;
+        // A quarter of the way down: the right column's own sash crosses
+        // this one half way.
+        const y = box.y + box.height / 4;
+        await page.mouse.move(grabX, y);
+        await page.mouse.down();
+        await page.locator('.kx-sash[data-dragging]').waitFor();
+        for (const dx of [40, 80, 120, 160]) {
+            await page.mouse.move(grabX + dx, y);
+        }
+        await page.mouse.up();
+        await expect.poll(liveWidth).toBeGreaterThan(start + 100);
+        const dragged = await liveWidth();
+
+        await undo.click();
+        await expect.poll(liveWidth).toBeCloseTo(start, 0);
+        await undo.click();
+        await tab('Search').waitFor();
+        expect(await undo.isDisabled()).toBe(true);
+        // Undo left the API-added panel alone.
+        expect(await tab('api-1').count()).toBe(1);
+
+        await redo.click();
+        await redo.click();
+        await expect.poll(() => tab('Search').count()).toBe(0);
+        await expect.poll(liveWidth).toBeCloseTo(dragged, 0);
+        expect(await redo.isDisabled()).toBe(true);
+
+        const panel = page.getByTestId('panel-live');
+        expect(await panel.getByTestId('mounts').textContent()).toContain('1');
+        expect(await panel.getByTestId('loads').textContent()).toContain('1');
+        expect(errors).toEqual([]);
+        await page.close();
+    });
 });

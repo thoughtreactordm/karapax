@@ -65,6 +65,14 @@ export const scenarios: readonly Scenario[] = [
             'Pin, close others, tab groups and clear({ keepPinned }). Pinned tabs lead the strip and only reorder among themselves.',
         component: defineAsyncComponent(() => import('./TabGroupsPins.vue')),
     },
+    {
+        id: 'undo-redo',
+        title: 'Undo and redo',
+        cards: 'W1-19',
+        summary:
+            'Gestures and host-labelled batches are undo steps; plain API calls are not, and undo leaves them in place. The live iframe keeps its load count at 1.',
+        component: defineAsyncComponent(() => import('./UndoRedo.vue')),
+    },
 ];
 
 export function findScenario(id: string | undefined): Scenario {
