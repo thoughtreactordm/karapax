@@ -16,7 +16,7 @@ defineProps<{ entries: VueMountEntry[] }>();
 <template>
     <template
         v-for="entry in entries"
-        :key="entry.id"
+        :key="entry.key"
     >
         <Teleport :to="entry.target">
             <component

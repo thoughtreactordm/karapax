@@ -697,7 +697,7 @@ export class Tabs extends CompositeDisposable {
                         }
                         // Collapse source tab instantly (no transition)
                         tab.element.style.transition = 'none';
-                        toggleClass(tab.element, 'kx-tab--dragging', true);
+                        toggleClass(tab.element, 'kx-tab--drag-collapsed', true);
                         void tab.element.offsetHeight; // force reflow
 
                         this._animState.currentInsertionIndex ??= sourceIndex;
@@ -1057,7 +1057,7 @@ export class Tabs extends CompositeDisposable {
             for (const t of this._tabs) {
                 if (groupPanelIds.has(t.value.panel.id)) {
                     t.value.element.style.transition = 'none';
-                    toggleClass(t.value.element, 'kx-tab--dragging', true);
+                    toggleClass(t.value.element, 'kx-tab--drag-collapsed', true);
                 }
             }
             // Collapse the group chip instantly
@@ -1068,7 +1068,7 @@ export class Tabs extends CompositeDisposable {
                 chipEntry.chip.element.style.transition = 'none';
                 toggleClass(
                     chipEntry.chip.element,
-                    'kx-tab-group-chip--dragging',
+                    'kx-tab-group-chip--drag-collapsed',
                     true
                 );
             }
@@ -1635,7 +1635,7 @@ export class Tabs extends CompositeDisposable {
     }
 
     /**
-     * Remove `kx-tab--dragging` from the source tab instantly so it
+     * Remove `kx-tab--drag-collapsed` from the source tab instantly so it
      * regains its real width before FLIP snapshots.
      */
     private _uncollapsSourceTab(sourceTabId: string): void {
@@ -1643,7 +1643,7 @@ export class Tabs extends CompositeDisposable {
         if (entry) {
             this._removeClassInstantlyBatch(
                 [entry.value.element],
-                'kx-tab--dragging'
+                'kx-tab--drag-collapsed'
             );
         }
     }
@@ -1917,12 +1917,12 @@ export class Tabs extends CompositeDisposable {
         if (chipEntry) {
             this._removeClassInstantlyBatch(
                 [chipEntry.chip.element],
-                'kx-tab-group-chip--dragging'
+                'kx-tab-group-chip--drag-collapsed'
             );
         }
         this._removeClassInstantlyBatch(
             this._tabs.map((t) => t.value.element),
-            'kx-tab--dragging'
+            'kx-tab--drag-collapsed'
         );
         // Restore underline
         const underline =
@@ -1954,7 +1954,7 @@ export class Tabs extends CompositeDisposable {
             } else {
                 this._removeClassInstantlyBatch(
                     this._tabs.map((t) => t.value.element),
-                    'kx-tab--dragging'
+                    'kx-tab--drag-collapsed'
                 );
             }
             this._animState = null;

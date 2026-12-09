@@ -46,8 +46,8 @@ const { el, registry } = useViewComponent<
         componentName: 'splitview-vue',
         propertyKeys: PROPERTY_KEYS_SPLITVIEW,
         createApi: createSplitview,
-        createView: (id, name, component, instance, registry) =>
-            new VueSplitviewPanelView(id, name, component, instance, registry),
+        createView: (id, name, component, registry) =>
+            new VueSplitviewPanelView(id, name, component, registry),
         extractCoreOptions,
     },
     props,

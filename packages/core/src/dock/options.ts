@@ -94,6 +94,35 @@ export interface ViewFactoryData {
 }
 
 export type DockHeaderPosition = 'top' | 'bottom' | 'left' | 'right';
+
+export type DockSpacing = 'flush' | 'spaced';
+
+/** Gap used by `spacing: 'spaced'` when the theme does not set one. */
+export const DEFAULT_SPACED_GAP = 8;
+
+/**
+ * `spacing` wins when set; otherwise a theme with a non-zero `gap` is
+ * spaced and everything else is flush.
+ */
+export function resolveSpacing(options: {
+    spacing?: DockSpacing;
+    theme?: { gap?: number };
+}): DockSpacing {
+    return (
+        options.spacing ?? ((options.theme?.gap ?? 0) > 0 ? 'spaced' : 'flush')
+    );
+}
+
+/** The gap between groups in px: zero when flush, the theme gap when spaced. */
+export function resolveGap(options: {
+    spacing?: DockSpacing;
+    theme?: { gap?: number };
+}): number {
+    if (resolveSpacing(options) === 'flush') {
+        return 0;
+    }
+    return options.theme?.gap || DEFAULT_SPACED_GAP;
+}
 export type DockHeaderDirection = 'horizontal' | 'vertical';
 
 export type DockDndStrategy = 'auto' | 'pointer' | 'html5';
@@ -104,6 +133,18 @@ export interface DockOptions {
      * Call `.layout(width, height)` to manually resize the container.
      */
     disableAutoResizing?: boolean;
+    /**
+     * Freeze the dock without tearing anything down, for workspaces that
+     * stay mounted while another one is shown.
+     *
+     * While suspended the resize observers are disconnected, `layout()`
+     * calls are remembered instead of applied and `onDidLayoutChange` is
+     * held back. The DOM is not touched, so iframes and
+     * `renderer: 'always'` content keep their state. Clearing the flag
+     * reconnects the observers, runs one layout pass at the current size and
+     * fires one `onDidLayoutChange` if anything changed meanwhile.
+     */
+    suspended?: boolean;
     hideBorders?: boolean;
     singleTabMode?: 'fullwidth' | 'default';
     nonce?: CspNonceProvider;
@@ -136,6 +177,17 @@ export interface DockOptions {
      */
     noPanelsOverlay?: 'emptyGroup';
     theme?: DockTheme;
+    /**
+     * Card geometry, exposed as `data-spacing` on the dock root.
+     *
+     * - `'flush'`: groups sit edge to edge (zero gap).
+     * - `'spaced'`: groups are separate cards, `theme.gap` px apart
+     *   (8px when the theme sets none).
+     *
+     * When unset, a theme with a non-zero `gap` is spaced and anything else
+     * is flush. The resolved gap is also exposed as `--kx-gap` on the root.
+     */
+    spacing?: DockSpacing;
     disableTabsOverflowList?: boolean;
     /**
      * Factory to create custom tab group chip renderers.
@@ -273,6 +325,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
      */
     const properties: Record<keyof DockOptions, undefined> = {
         disableAutoResizing: undefined,
+        suspended: undefined,
         hideBorders: undefined,
         singleTabMode: undefined,
         nonce: undefined,
@@ -286,6 +339,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
         noPanelsOverlay: undefined,
         dndEdges: undefined,
         theme: undefined,
+        spacing: undefined,
         disableTabsOverflowList: undefined,
         createTabGroupChipComponent: undefined,
         createGroupDragGhostComponent: undefined,

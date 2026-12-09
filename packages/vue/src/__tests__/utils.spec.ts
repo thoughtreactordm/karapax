@@ -1,7 +1,4 @@
-import type {
-    Mock} from 'vitest';
 import {
-    vi,
     describe,
     test,
     expect,
@@ -19,25 +16,10 @@ import {
 import {
     VueHeaderActionsRenderer,
     VuePart,
+    VueRendererRegistry,
     findComponent,
-    mountVueComponent,
     resolveComponent,
 } from '../utils';
-
-const mockUpdate = vi.fn();
-const mockVueDispose = vi.fn();
-
-vi.mock('vue', () => ({
-    createVNode: vi.fn(() => ({})),
-    render: vi.fn(),
-    cloneVNode: vi.fn(() => ({})),
-}));
-
-// After mocking vue, mountVueComponent will return { update, dispose }
-// We need to get a reference to the render mock to track props
-import { createVNode, render as vueRender, cloneVNode } from 'vue';
-const createVNodeMock = createVNode as Mock;
-const vueRenderMock = vueRender as Mock;
 
 describe('Utils', () => {
     test('should export VuePart class', () => {
@@ -48,11 +30,6 @@ describe('Utils', () => {
     test('should export findComponent function', () => {
         expect(findComponent).toBeDefined();
         expect(typeof findComponent).toBe('function');
-    });
-
-    test('should export mountVueComponent function', () => {
-        expect(mountVueComponent).toBeDefined();
-        expect(typeof mountVueComponent).toBe('function');
     });
 });
 
@@ -252,7 +229,7 @@ describe('resolveComponent', () => {
 describe('VuePart', () => {
     let container: HTMLElement;
     let testComponent: any;
-    let mockParent: any;
+    let registry: VueRendererRegistry;
     let vuePart: VuePart;
 
     beforeEach(() => {
@@ -264,13 +241,7 @@ describe('VuePart', () => {
             props: ['params', 'api', 'containerApi'],
         };
 
-        mockParent = {
-            appContext: {
-                components: {},
-                provides: {},
-            },
-            provides: {},
-        };
+        registry = new VueRendererRegistry();
 
         const mockProps = {
             params: { title: 'Test Title', data: 'test data' },
@@ -278,7 +249,7 @@ describe('VuePart', () => {
             containerApi: { id: 'container-api' },
         };
 
-        vuePart = new VuePart(container, testComponent, mockParent, mockProps);
+        vuePart = new VuePart(container, testComponent, mockProps, registry);
     });
 
     test('should create VuePart instance', () => {
@@ -302,43 +273,54 @@ describe('VuePart', () => {
         expect(() => vuePart.dispose()).not.toThrow();
     });
 
-    test('should handle init call without throwing', () => {
-        // Test that init can be called without throwing
-        // Note: may fail due to Vue environment setup but should not crash the test
-        try {
-            vuePart.init();
-            vuePart.dispose();
-        } catch (error) {
-            // Vue mounting may fail in test environment, but VuePart should handle it
-            expect(error).toBeDefined();
-        }
+    test('init registers one teleport entry targeting the element, dispose removes it', () => {
+        vuePart.init();
+
+        expect(registry.entries).toHaveLength(1);
+        expect(registry.entries[0].target).toBe(container);
+        expect(registry.entries[0].props.value.params).toEqual({
+            title: 'Test Title',
+            data: 'test data',
+        });
+
+        vuePart.update({ params: { title: 'New' } });
+        expect(registry.entries[0].props.value.params).toEqual({
+            title: 'New',
+        });
+        expect(registry.entries[0].props.value.api).toEqual({ id: 'test-api' });
+
+        vuePart.dispose();
+        expect(registry.entries).toHaveLength(0);
     });
 });
 
-describe('mountVueComponent', () => {
-    test('does not mutate the shared parent app context provides', () => {
-        // Regression test: the detached render path used to do
-        // `vNode.appContext = parent.appContext` followed by writing to
-        // `.provides`, which mutated the shared, app-level provides object for
-        // every other component. The parent's app context must be untouched.
-        const sharedProvides: Record<string | symbol, unknown> = {
-            existing: 'value',
-        };
-        const parent = {
-            appContext: { components: {}, provides: sharedProvides },
-            provides: { fromInstance: 'x' },
-        } as any;
+describe('VueRendererRegistry', () => {
+    const component = { render: () => null } as any;
 
-        mountVueComponent(
-            { template: '<div/>' } as any,
-            parent,
-            { params: {} } as any,
-            document.createElement('div')
-        );
+    test('uses the given key, and a generated one when none is given', () => {
+        const registry = new VueRendererRegistry();
+        registry.mount(component, document.createElement('div'), {}, 'content:a');
+        registry.mount(component, document.createElement('div'), {});
 
-        expect(parent.appContext.provides).toBe(sharedProvides);
-        expect(parent.appContext.provides).toEqual({ existing: 'value' });
-        expect('fromInstance' in parent.appContext.provides).toBe(false);
+        expect(registry.entries[0].key).toBe('content:a');
+        expect(registry.entries[1].key).toMatch(/^mount:\d+$/);
+    });
+
+    test('never hands the same key to two live entries', () => {
+        const registry = new VueRendererRegistry();
+        const first = registry.mount(component, document.createElement('div'), {}, 'tab:a');
+        registry.mount(component, document.createElement('div'), {}, 'tab:a');
+
+        const keys = registry.entries.map((entry) => entry.key);
+        expect(keys[0]).toBe('tab:a');
+        expect(keys[1]).not.toBe('tab:a');
+        expect(keys[1].startsWith('tab:a#')).toBe(true);
+
+        // Once the first is gone the key is free again.
+        first.dispose();
+        registry.mount(component, document.createElement('div'), {}, 'tab:a');
+        expect(registry.entries.map((entry) => entry.key)).toContain('tab:a');
+        expect(new Set(registry.entries.map((entry) => entry.key)).size).toBe(2);
     });
 });
 
@@ -349,7 +331,7 @@ describe('VueHeaderActionsRenderer', () => {
     let onDidActiveChange: DockEmitter<any>;
     let onDidLocationChange: DockEmitter<any>;
     let groupPanel: DockGroupPanel;
-    let mockParent: any;
+    let registry: VueRendererRegistry;
     let mockComponent: any;
     let panels: IDockPanel[];
     let activePanel: IDockPanel | undefined;
@@ -392,10 +374,7 @@ describe('VueHeaderActionsRenderer', () => {
             model: groupModel,
         } as Partial<DockGroupPanel> as DockGroupPanel;
 
-        mockParent = {
-            appContext: { components: {}, provides: {} },
-            provides: {},
-        };
+        registry = new VueRendererRegistry();
 
         mockComponent = {
             template: '<div>header actions</div>',
@@ -409,16 +388,13 @@ describe('VueHeaderActionsRenderer', () => {
         onDidActivePanelChange.dispose();
         onDidActiveChange.dispose();
         onDidLocationChange.dispose();
-        createVNodeMock.mockClear();
-        vueRenderMock.mockClear();
-        (cloneVNode as Mock).mockClear();
     });
 
     test('should create element with correct class and styles', () => {
         const renderer = new VueHeaderActionsRenderer(
             mockComponent,
-            mockParent,
-            groupPanel
+            groupPanel,
+            registry
         );
 
         expect(renderer.element).toBeInstanceOf(HTMLElement);
@@ -427,25 +403,27 @@ describe('VueHeaderActionsRenderer', () => {
         expect(renderer.element.style.width).toBe('100%');
     });
 
-    test('should pass enriched IDockHeaderActionsProps on init', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
+    const initArgs = (containerApi: any = {}) => ({
+        api: groupPanel.api,
+        containerApi,
+        group: groupPanel as any,
+    });
 
+    const create = () =>
+        new VueHeaderActionsRenderer(mockComponent, groupPanel, registry);
+
+    /** The props the teleported header-actions component currently receives. */
+    const currentParams = () => registry.entries[0].props.value.params;
+
+    test('should pass enriched IDockHeaderActionsProps on init', () => {
+        const renderer = create();
         const mockContainerApi = {} as any;
 
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: mockContainerApi,
-            group: groupPanel as any,
-        });
+        renderer.init(initArgs(mockContainerApi));
 
-        expect(createVNodeMock).toHaveBeenCalledTimes(1);
-
-        const passedProps = createVNodeMock.mock.calls[0][1];
-        expect(passedProps.params).toEqual(
+        expect(registry.entries).toHaveLength(1);
+        expect(registry.entries[0].target).toBe(renderer.element);
+        expect(currentParams()).toEqual(
             expect.objectContaining({
                 api: groupPanel.api,
                 containerApi: mockContainerApi,
@@ -457,229 +435,134 @@ describe('VueHeaderActionsRenderer', () => {
         );
 
         renderer.dispose();
+        expect(registry.entries).toHaveLength(0);
     });
 
     test('should update panels reactively when onDidAddPanel fires', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
+        const renderer = create();
+        renderer.init(initArgs());
 
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
-
-        // Clear from init call
-        (cloneVNode as Mock).mockClear();
-        vueRenderMock.mockClear();
-
-        const newPanel = { id: 'panel-2' } as IDockPanel;
-        panels = [...panels, newPanel];
-
+        panels = [...panels, { id: 'panel-2' } as IDockPanel];
         onDidAddPanel.fire(undefined);
 
-        // cloneVNode should have been called for the update
-        expect(vueRenderMock).toHaveBeenCalled();
+        expect(currentParams().panels).toBe(panels);
+        expect(currentParams().panels).toHaveLength(2);
 
         renderer.dispose();
     });
 
     test('should update panels reactively when onDidRemovePanel fires', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
-
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
-
-        vueRenderMock.mockClear();
+        const renderer = create();
+        renderer.init(initArgs());
 
         panels = [];
         onDidRemovePanel.fire(undefined);
 
-        expect(vueRenderMock).toHaveBeenCalled();
+        expect(currentParams().panels).toEqual([]);
 
         renderer.dispose();
     });
 
     test('should update activePanel reactively when onDidActivePanelChange fires', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
-
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
-
-        vueRenderMock.mockClear();
+        const renderer = create();
+        renderer.init(initArgs());
+        expect(currentParams().activePanel).toBe(panels[0]);
 
         activePanel = undefined;
         onDidActivePanelChange.fire(undefined);
 
-        expect(vueRenderMock).toHaveBeenCalled();
+        expect(currentParams().activePanel).toBeUndefined();
 
         renderer.dispose();
     });
 
     test('should update isGroupActive reactively when onDidActiveChange fires', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
-
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
-
-        vueRenderMock.mockClear();
+        const renderer = create();
+        renderer.init(initArgs());
 
         isGroupActive = false;
         onDidActiveChange.fire(undefined);
 
-        expect(vueRenderMock).toHaveBeenCalled();
+        expect(currentParams().isGroupActive).toBe(false);
 
         renderer.dispose();
     });
 
     test('should dispose event subscriptions on dispose', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
-
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
+        const renderer = create();
+        renderer.init(initArgs());
+        const entry = registry.entries[0];
+        const propsAtDispose = entry.props.value;
 
         renderer.dispose();
 
-        vueRenderMock.mockClear();
-
-        // After dispose, firing events should not trigger re-renders
+        // After dispose, firing events must not touch the (removed) entry.
+        isGroupActive = false;
         onDidAddPanel.fire(undefined);
         onDidRemovePanel.fire(undefined);
         onDidActivePanelChange.fire(undefined);
         onDidActiveChange.fire(undefined);
 
-        // Only the dispose render(null) call, no update re-renders
-        expect(vueRenderMock).not.toHaveBeenCalled();
+        expect(registry.entries).toHaveLength(0);
+        expect(entry.props.value).toBe(propsAtDispose);
     });
 
-    test('should dispose previous subscriptions when init is called again', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
+    test('should dispose the previous mount when init is called again', () => {
+        const renderer = create();
 
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
+        renderer.init(initArgs());
+        const first = registry.entries[0];
+        renderer.init(initArgs());
 
-        // Second init should dispose previous mount
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
-
-        // createVNode should have been called twice (once per init)
-        expect(createVNodeMock).toHaveBeenCalledTimes(2);
+        expect(registry.entries).toHaveLength(1);
+        expect(registry.entries[0]).not.toBe(first);
 
         renderer.dispose();
     });
 
     test('should handle dispose before init gracefully', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
-
-        expect(() => renderer.dispose()).not.toThrow();
+        expect(() => create().dispose()).not.toThrow();
     });
 
-    test('should subscribe to all five group events', () => {
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
+    test('every group event hands the component a fresh props object', () => {
+        const renderer = create();
+        renderer.init(initArgs());
+        const entry = registry.entries[0];
 
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: {} as any,
-            group: groupPanel as any,
-        });
+        const fires = [
+            () => onDidAddPanel.fire(undefined),
+            () => onDidRemovePanel.fire(undefined),
+            () => onDidActivePanelChange.fire(undefined),
+            () => onDidActiveChange.fire(undefined),
+            () =>
+                onDidLocationChange.fire({
+                    location: { type: 'edge', position: 'left' },
+                }),
+        ];
 
-        vueRenderMock.mockClear();
-
-        // Fire each event and check it triggers a render
-        onDidAddPanel.fire(undefined);
-        expect(vueRenderMock).toHaveBeenCalledTimes(1);
-
-        onDidRemovePanel.fire(undefined);
-        expect(vueRenderMock).toHaveBeenCalledTimes(2);
-
-        onDidActivePanelChange.fire(undefined);
-        expect(vueRenderMock).toHaveBeenCalledTimes(3);
-
-        onDidActiveChange.fire(undefined);
-        expect(vueRenderMock).toHaveBeenCalledTimes(4);
-
-        onDidLocationChange.fire({
-            location: { type: 'edge', position: 'left' },
-        });
-        expect(vueRenderMock).toHaveBeenCalledTimes(5);
+        for (const fire of fires) {
+            const before = entry.props.value;
+            fire();
+            expect(entry.props.value).not.toBe(before);
+        }
 
         renderer.dispose();
     });
 
     test('should preserve full params including api after reactive updates', () => {
-        // Regression test for https://github.com/mathuo/dock/issues/1127
-        // Partial updates (e.g. isGroupActive) must not discard api and other fields
-        const renderer = new VueHeaderActionsRenderer(
-            mockComponent,
-            mockParent,
-            groupPanel
-        );
-
+        // Partial updates (isGroupActive, location) must not discard api and
+        // the other fields.
+        const renderer = create();
         const mockContainerApi = {} as any;
-
-        renderer.init({
-            api: groupPanel.api,
-            containerApi: mockContainerApi,
-            group: groupPanel as any,
-        });
-
-        (cloneVNode as Mock).mockClear();
+        renderer.init(initArgs(mockContainerApi));
 
         isGroupActive = false;
         onDidActiveChange.fire(undefined);
+        onDidLocationChange.fire({
+            location: { type: 'edge', position: 'left' },
+        });
 
-        expect(cloneVNode as Mock).toHaveBeenCalledTimes(1);
-        const updatedProps = (cloneVNode as Mock).mock.calls[0][1];
-        expect(updatedProps.params).toEqual(
+        expect(currentParams()).toEqual(
             expect.objectContaining({
                 api: groupPanel.api,
                 containerApi: mockContainerApi,

@@ -1,4 +1,5 @@
 import { describe, test, expect } from 'vitest';
+import type { ComponentInternalInstance } from 'vue';
 // Import core functionality that we know works
 import * as core from '@karapax/core';
 import * as splitviewView from '../splitview/view';
@@ -38,11 +39,12 @@ describe('Vue View Classes', () => {
 describe('Utility Functions', () => {
     test('should export utility functions', () => {
         expect(utils.findComponent).toBeDefined();
-        expect(utils.mountVueComponent).toBeDefined();
+        expect(utils.VueRendererRegistry).toBeDefined();
         expect(utils.VuePart).toBeDefined();
 
         expect(typeof utils.findComponent).toBe('function');
-        expect(typeof utils.mountVueComponent).toBe('function');
+        // The detached render root is gone; teleport is the only mount path.
+        expect('mountVueComponent' in utils).toBe(false);
         expect(typeof utils.VuePart).toBe('function');
     });
 
@@ -55,7 +57,10 @@ describe('Utility Functions', () => {
             },
         };
 
-        expect(() => utils.findComponent(mockInstance, 'non-existent')).toThrow(
+        expect(() => utils.findComponent(
+                mockInstance as unknown as ComponentInternalInstance,
+                'non-existent'
+            )).toThrow(
             "Failed to find Vue Component 'non-existent'"
         );
     });

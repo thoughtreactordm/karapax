@@ -49,6 +49,11 @@
     :where(.kx-sash.kx-disabled) { cursor: default; }
     :where(.kx-splitview-disabled > .kx-sash-container > .kx-sash) { pointer-events: none; }
 
+    /* Spaced cards: the hit area fills the gap (--kx-gap is set on the root). */
+    :where([data-spacing='spaced'] .kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }
+    :where([data-spacing='spaced'] .kx-horizontal > .kx-sash-container > .kx-sash)::before { inset-inline: min(0px, (4px - var(--kx-gap, 0px)) / 2); }
+    :where([data-spacing='spaced'] .kx-vertical > .kx-sash-container > .kx-sash)::before { inset-block: min(0px, (4px - var(--kx-gap, 0px)) / 2); }
+
     /* Wider hit area for fingers; the 4px sash itself stays the same. */
     @media (pointer: coarse) {
         :where(.kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }
@@ -71,16 +76,16 @@
         height: 100%;
         overflow: hidden;
     }
-    :where(.kx-groupview-header-bottom) { flex-direction: column-reverse; }
-    :where(.kx-groupview-header-left) { flex-direction: row; }
-    :where(.kx-groupview-header-right) { flex-direction: row-reverse; }
+    :where(.kx-groupview[data-strip-side='bottom']) { flex-direction: column-reverse; }
+    :where(.kx-groupview[data-strip-side='left']) { flex-direction: row; }
+    :where(.kx-groupview[data-strip-side='right']) { flex-direction: row-reverse; }
     :where(.kx-groupview > .kx-content-container) { flex-grow: 1; min-width: 0; min-height: 0; }
-    :where(.kx-edge-collapsed > .kx-content-container) { display: none; }
+    :where(.kx-groupview[data-collapsed] > .kx-content-container) { display: none; }
 
     /* ---- Header: tabs and actions -------------------------------------- */
 
     :where(.kx-tabs-and-actions-container) { display: flex; flex-shrink: 0; box-sizing: border-box; }
-    :where(.kx-tabs-and-actions-container.kx-groupview-header-vertical) { flex-direction: column; }
+    :where(.kx-tabs-and-actions-container:is([data-strip-side='left'], [data-strip-side='right'])) { flex-direction: column; }
 
     :where(.kx-tabs-container) {
         display: flex;
@@ -129,7 +134,7 @@
     :where(.kx-tab-group-chip) { display: inline-flex; align-items: center; align-self: center; white-space: nowrap; }
 
     /* Out of flow while dragged, or while its tab group is collapsed. */
-    :where(.kx-tab--dragging, .kx-tab--group-collapsed, .kx-tab-group-chip--dragging) {
+    :where(.kx-tab--drag-collapsed, .kx-tab--group-collapsed, .kx-tab-group-chip--drag-collapsed) {
         width: 0;
         min-width: 0;
         padding: 0;
@@ -140,7 +145,7 @@
         pointer-events: none;
     }
     /* Vertical strips: the main axis is height, so collapse that instead. */
-    :where(.kx-tabs-container-vertical) :where(.kx-tab--dragging, .kx-tab--group-collapsed) {
+    :where(.kx-tabs-container-vertical) :where(.kx-tab--drag-collapsed, .kx-tab--group-collapsed) {
         width: auto;
         min-width: auto;
         height: 0;
@@ -149,7 +154,7 @@
 
     /* tabGroupIndicator.ts sizes the underline; CSS anchors it to an edge. */
     :where(.kx-tab-group-underline) { position: absolute; bottom: 0; z-index: 10; pointer-events: none; }
-    :where(.kx-groupview-header-bottom .kx-tab-group-underline) { top: 0; bottom: auto; }
+    :where(.kx-tabs-and-actions-container[data-strip-side='bottom'] .kx-tab-group-underline) { top: 0; bottom: auto; }
     :where(.kx-tabs-container-vertical .kx-tab-group-underline) { left: 0; bottom: auto; }
 
     :where(.kx-default-tab) { display: flex; align-items: center; width: 100%; height: 100%; white-space: nowrap; }

@@ -224,7 +224,7 @@ describe('DockVue Component', () => {
         const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
         const updateSpy = vi.spyOn(api, 'updateOptions');
 
-        const tabGroupColors = [{ name: 'cyan', value: '#00ffff' }];
+        const tabGroupColors = [{ id: 'cyan', value: '#00ffff' }];
         await wrapper.setProps({
             tabGroupColors,
             tabGroupAccent: 'off',

@@ -1,6 +1,5 @@
 import type {
     DockApi,
-    DockGroupLocation,
     DockGroupPanel,
     DockPanelApi,
     IContentRenderer,
@@ -22,15 +21,12 @@ import {
     DockMutableDisposable,
 } from '@karapax/core';
 import {
-    createVNode,
     type ComponentOptionsBase,
-    render,
-    cloneVNode,
     markRaw,
     shallowReactive,
     shallowRef,
     type ShallowRef,
-    type DefineComponent,
+    type Component,
     type ComponentInternalInstance,
 } from 'vue';
 
@@ -45,7 +41,7 @@ export type ComponentInterface = ComponentOptionsBase<
     any
 >;
 
-export type VueComponent<T = any> = DefineComponent<T>;
+export type VueComponent<T = any> = Component<T>;
 
 export function findComponent(
     parent: ComponentInternalInstance,
@@ -89,52 +85,6 @@ export function resolveComponent(
     return findComponent(parent, value, components) ?? undefined;
 }
 
-/**
- * @see https://vuejs.org/api/render-function.html#clonevnode
- * @see https://vuejs.org/api/render-function.html#mergeprops
- */
-export function mountVueComponent<T extends Record<string, any>>(
-    component: VueComponent<T>,
-    parent: ComponentInternalInstance,
-    props: T,
-    element: HTMLElement
-) {
-    let vNode = createVNode(component, Object.freeze(props));
-
-    /**
-     * Clone the parent's app context instead of mutating it. Assigning
-     * `vNode.appContext = parent.appContext` and then writing to `.provides`
-     * would pollute the shared, app-level `provides` object for every other
-     * component in the application. A shallow copy with a freshly merged
-     * `provides` gives this vnode the parent's injectables without the side
-     * effect.
-     */
-    vNode.appContext = {
-        ...parent.appContext,
-        provides: {
-            // Object spread ignores null/undefined, so no `?? {}` guard is
-            // needed for either source.
-            ...parent.appContext?.provides,
-            ...(parent as any).provides,
-        },
-    } as typeof parent.appContext;
-
-    render(vNode, element);
-
-    let runningProps = props;
-
-    return {
-        update: (newProps: any) => {
-            runningProps = { ...props, ...newProps };
-            vNode = cloneVNode(vNode, runningProps);
-            render(vNode, element);
-        },
-        dispose: () => {
-            render(null, element);
-        },
-    };
-}
-
 export interface VueMountDisposable {
     update: (props: Record<string, any>) => void;
     dispose: () => void;
@@ -148,7 +98,13 @@ export interface VueMountDisposable {
  * dock API instances that must NOT be made reactive.
  */
 export interface VueMountEntry {
-    readonly id: number;
+    /**
+     * `v-for` key. Derived from what is being rendered (for example
+     * `content:<panel id>`), so a renderer that is disposed and re-created
+     * for the same panel within one tick is patched in place by Vue and the
+     * component keeps its state instead of remounting.
+     */
+    readonly key: string;
     readonly component: VueComponent;
     readonly target: HTMLElement;
     readonly props: ShallowRef<Record<string, any>>;
@@ -157,9 +113,9 @@ export interface VueMountEntry {
 let nextMountEntryId = 0;
 
 /**
- * Shared, reactive registry of components that a host (`DockVue.vue`,
- * `SplitviewVue.vue`, ...) renders via `<Teleport>` instead of the detached
- * `render()` root used by {@link mountVueComponent}.
+ * Shared, reactive registry of the components a host (`DockVue.vue`,
+ * `SplitviewVue.vue`, ...) renders via `<Teleport>`. It is the only way the
+ * adapter mounts anything: there is no detached `render()` root.
  *
  * Teleporting keeps each panel a true descendant of the host in the Vue
  * component tree, so framework features that walk the tree work natively:
@@ -169,13 +125,30 @@ let nextMountEntryId = 0;
 export class VueRendererRegistry {
     readonly entries = shallowReactive<VueMountEntry[]>([]);
 
+    private uniqueKey(key: string | undefined): string {
+        if (key === undefined) {
+            return `mount:${nextMountEntryId++}`;
+        }
+        if (!this.entries.some((entry) => entry.key === key)) {
+            return key;
+        }
+        return `${key}#${nextMountEntryId++}`;
+    }
+
+    /**
+     * @param key stable identity for the entry (see {@link VueMountEntry.key}).
+     * Two live entries never share a key: a second mount under a key that
+     * is still in use (for example the overflow-menu copy of a tab) gets a
+     * unique suffix.
+     */
     mount(
         component: VueComponent,
         target: HTMLElement,
-        props: Record<string, any>
+        props: Record<string, any>,
+        key?: string
     ): VueMountDisposable {
         const entry: VueMountEntry = {
-            id: nextMountEntryId++,
+            key: this.uniqueKey(key),
             component: markRaw(component),
             target,
             props: shallowRef(props),
@@ -197,6 +170,9 @@ export class VueRendererRegistry {
 }
 
 abstract class AbstractVueRenderer {
+    /** Stable teleport key, set by the subclass once it knows what it renders. */
+    protected _key: string | undefined;
+
     protected readonly _element: HTMLElement;
     protected _renderDisposable: VueMountDisposable | undefined;
 
@@ -206,8 +182,7 @@ abstract class AbstractVueRenderer {
 
     constructor(
         protected readonly component: VueComponent,
-        protected readonly parent: ComponentInternalInstance,
-        protected readonly registry?: VueRendererRegistry
+        protected readonly registry: VueRendererRegistry
     ) {
         this._element = document.createElement('div');
         this.element.className = 'kx-vue-part';
@@ -216,21 +191,17 @@ abstract class AbstractVueRenderer {
     }
 
     /**
-     * Mount `component` into `this.element`. When a {@link VueRendererRegistry}
-     * is provided the component is teleported by the host (keeping it in the
-     * Vue component tree); otherwise it falls back to the detached
-     * {@link mountVueComponent} render root.
+     * Teleport `component` into `this.element` through the host's registry,
+     * which keeps it inside the host's Vue component tree.
      */
     protected mount(props: Record<string, any>): void {
         this._renderDisposable?.dispose();
-        this._renderDisposable = this.registry
-            ? this.registry.mount(this.component, this.element, props)
-            : mountVueComponent(
-                  this.component,
-                  this.parent,
-                  props,
-                  this.element
-              );
+        this._renderDisposable = this.registry.mount(
+            this.component,
+            this.element,
+            props,
+            this._key
+        );
     }
 }
 
@@ -244,6 +215,11 @@ export class VueRenderer
     init(parameters: TabPartInitParameters): void {
         this._api = parameters.api;
         this._containerApi = parameters.containerApi;
+        // `tabLocation` is only set for tab renderers.
+        const role = parameters.tabLocation
+            ? `tab:${parameters.tabLocation}`
+            : 'content';
+        this._key = `${role}:${parameters.api.id}`;
 
         const props: IDockPanelHeaderProps = {
             params: parameters.params,
@@ -284,11 +260,10 @@ export class VueHeaderActionsRenderer
 
     constructor(
         component: VueComponent,
-        parent: ComponentInternalInstance,
         private readonly group: DockGroupPanel,
-        registry?: VueRendererRegistry
+        registry: VueRendererRegistry
     ) {
-        super(component, parent, registry);
+        super(component, registry);
     }
 
     init(props: IGroupHeaderProps): void {
@@ -307,8 +282,8 @@ export class VueHeaderActionsRenderer
             props.api.onDidActiveChange(() => {
                 this.updateProps();
             }),
-            props.api.onDidLocationChange((event) => {
-                this.updateLocation(event.location);
+            props.api.onDidLocationChange(() => {
+                this.updateProps();
             })
         );
 
@@ -335,10 +310,6 @@ export class VueHeaderActionsRenderer
     private updateProps(): void {
         this._renderDisposable?.update({ params: this.buildEnrichedProps() });
     }
-
-    private updateLocation(location: DockGroupLocation): void {
-        this._renderDisposable?.update({ params: { location } });
-    }
 }
 
 export class VueTabGroupChipRenderer
@@ -347,10 +318,9 @@ export class VueTabGroupChipRenderer
 {
     constructor(
         component: VueComponent,
-        parent: ComponentInternalInstance,
-        registry?: VueRendererRegistry
+        registry: VueRendererRegistry
     ) {
-        super(component, parent, registry);
+        super(component, registry);
         this.element.style.height = '';
         this.element.style.width = '';
         this.element.style.display = 'inline-flex';
@@ -382,10 +352,9 @@ export class VueGroupDragGhostRenderer
 {
     constructor(
         component: VueComponent,
-        parent: ComponentInternalInstance,
-        registry?: VueRendererRegistry
+        registry: VueRendererRegistry
     ) {
-        super(component, parent, registry);
+        super(component, registry);
         this.element.style.height = '';
         this.element.style.width = '';
         this.element.style.display = 'inline-flex';
@@ -411,25 +380,19 @@ export class VuePart<T extends Record<string, any> = any> {
     constructor(
         private readonly element: HTMLElement,
         private readonly vueComponent: VueComponent<T>,
-        private readonly parent: ComponentInternalInstance,
         private props: T,
-        private readonly registry?: VueRendererRegistry
+        private readonly registry: VueRendererRegistry,
+        private readonly key?: string
     ) {}
 
     init(): void {
         this._renderDisposable?.dispose();
-        this._renderDisposable = this.registry
-            ? this.registry.mount(
-                  this.vueComponent as VueComponent,
-                  this.element,
-                  this.props
-              )
-            : mountVueComponent(
-                  this.vueComponent,
-                  this.parent,
-                  this.props,
-                  this.element
-              );
+        this._renderDisposable = this.registry.mount(
+            this.vueComponent as VueComponent,
+            this.element,
+            this.props,
+            this.key
+        );
     }
 
     update(props: T): void {

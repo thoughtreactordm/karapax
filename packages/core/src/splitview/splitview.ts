@@ -9,6 +9,7 @@ import {
     toggleClass,
     disableIframePointEvents,
 } from '../dom';
+import { markDragging } from '../dnd/dragState';
 import type { Event} from '../events';
 import { Emitter } from '../events';
 import { pushToStart, pushToEnd, firstIndex } from '../array';
@@ -113,6 +114,9 @@ export class Splitview {
     private _endSnappingEnabled = true;
     private _disabled = false;
     private _margin = 0;
+
+    private readonly _onDidSashStart = new Emitter<void>();
+    readonly onDidSashStart = this._onDidSashStart.event;
 
     private readonly _onDidSashEnd = new Emitter<void>();
     readonly onDidSashEnd = this._onDidSashEnd.event;
@@ -441,6 +445,8 @@ export class Splitview {
                 }
 
                 const iframes = disableIframePointEvents();
+                const dragState = markDragging(sash);
+                this._onDidSashStart.fire(undefined);
 
                 const start =
                     this._orientation === Orientation.HORIZONTAL
@@ -552,6 +558,7 @@ export class Splitview {
                     }
 
                     iframes.release();
+                    dragState.dispose();
 
                     this.saveProportions();
 
@@ -1157,6 +1164,7 @@ export class Splitview {
     }
 
     public dispose(): void {
+        this._onDidSashStart.dispose();
         this._onDidSashEnd.dispose();
         this._onDidAddView.dispose();
         this._onDidRemoveView.dispose();

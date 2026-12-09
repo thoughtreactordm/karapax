@@ -5,7 +5,7 @@ import type {
 import {
     BaseGrid
 } from '../../gridview/baseComponentGridview';
-import type { IViewSize } from '../../gridview/gridview';
+import type { Gridview, IViewSize } from '../../gridview/gridview';
 import { CompositeDisposable } from '../../lifecycle';
 import type {
     PanelInitParameters,
@@ -67,7 +67,9 @@ class TestPanel implements IGridPanelView {
 }
 
 class ClassUnderTest extends BaseGrid<TestPanel> {
-    override readonly gridview = this.gridview;
+    get grid(): Gridview {
+        return this.gridview;
+    }
 
     constructor(parentElement: HTMLElement, options: BaseGridOptions) {
         super(parentElement, options);
@@ -127,7 +129,7 @@ describe('baseComponentGridview', () => {
             proportionalLayout: true,
         });
 
-        const spy = vi.spyOn(cut.gridview, 'layout');
+        const spy = vi.spyOn(cut.grid, 'layout');
 
         cut.layout(100, 100);
         expect(spy).toHaveBeenCalledTimes(1);

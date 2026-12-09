@@ -8,8 +8,7 @@ import {
     OverlayRenderContainer,
 } from '../../overlay/overlayRenderContainer';
 import { fromPartial } from '@total-typescript/shoehorn';
-import type {
-    Writable} from '../__test_utils__/utils';
+
 import {
     exhaustMicrotaskQueue,
     exhaustAnimationFrame,
@@ -108,7 +107,7 @@ describe('overlayRenderContainer', () => {
 
         (parentContainer as Mocked<HTMLDivElement>).getBoundingClientRect =
             vi
-                .fn<DOMRect, []>()
+                .fn<() => DOMRect>()
                 .mockReturnValueOnce(
                     fromPartial<DOMRect>({
                         left: 100,
@@ -137,7 +136,7 @@ describe('overlayRenderContainer', () => {
         (
             referenceContainer.element as Mocked<HTMLDivElement>
         ).getBoundingClientRect = vi
-            .fn<DOMRect, []>()
+            .fn<() => DOMRect>()
             .mockReturnValueOnce(
                 fromPartial<DOMRect>({
                     left: 150,
@@ -195,7 +194,7 @@ describe('overlayRenderContainer', () => {
             referenceContainer.element.getBoundingClientRect
         ).toHaveBeenCalledTimes(2);
 
-        (panel as Writable<IDockPanel>).api.isVisible = false;
+        (panel.api as { isVisible: boolean }).isVisible = false;
         onDidVisibilityChange.fire({});
         expect(container.style.visibility).toBe('hidden');
         expect(container.style.pointerEvents).toBe('none');
@@ -203,7 +202,7 @@ describe('overlayRenderContainer', () => {
             referenceContainer.element.getBoundingClientRect
         ).toHaveBeenCalledTimes(2);
 
-        (panel as Writable<IDockPanel>).api.isVisible = true;
+        (panel.api as { isVisible: boolean }).isVisible = true;
         onDidVisibilityChange.fire({});
         expect(container.style.pointerEvents).toBe('');
         await exhaustAnimationFrame();
@@ -476,16 +475,16 @@ describe('overlayRenderContainer', () => {
 
         // Flip the panel to non-visible so the queued post-resize rAF sees
         // `panel.api.isVisible === false`.
-        (panel as Writable<IDockPanel>).api.isVisible = false;
+        (panel.api as { isVisible: boolean }).isVisible = false;
         onDidVisibilityChange.fire({});
         expect(container.style.visibility).toBe('hidden');
         expect(container.style.pointerEvents).toBe('none');
 
         // Now simulate an in-flight resize completing AFTER the visibility flip.
         // The rAF runs and must NOT clobber `visibility:hidden`.
-        (panel as Writable<IDockPanel>).api.isVisible = true;
+        (panel.api as { isVisible: boolean }).isVisible = true;
         onDidVisibilityChange.fire({}); // schedules a resize rAF
-        (panel as Writable<IDockPanel>).api.isVisible = false;
+        (panel.api as { isVisible: boolean }).isVisible = false;
         onDidVisibilityChange.fire({}); // hides again before rAF
         await exhaustAnimationFrame();
 

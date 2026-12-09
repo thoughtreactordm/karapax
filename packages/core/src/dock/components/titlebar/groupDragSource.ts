@@ -117,6 +117,10 @@ export class GroupDragSource extends CompositeDisposable {
             onDragStart: (event) => {
                 this._onDragStart.fire(event);
             },
+            getDragStateElements: () => [
+                this.group.element,
+                this.accessor.rootElement,
+            ],
         };
 
         this.html5DragSource = html5Backend.createDragSource(this._element, {

@@ -474,7 +474,7 @@ describe('voidContainer', () => {
                 init,
                 dispose,
             };
-            const factory = vi.fn(() => renderer);
+            const factory = vi.fn((_group: unknown) => renderer);
 
             const fakeApi = { id: 'api-id' };
             const accessor = fromPartial<DockComponent>({
@@ -488,8 +488,8 @@ describe('voidContainer', () => {
                 // VoidContainer — to verify VoidContainer drives the lifecycle.
                 buildGroupDragGhost: (g: any) => {
                     const r = factory(g);
-                    r.init({ group: g, api: fakeApi });
-                    return { element: r.element, dispose: () => r.dispose() };
+                    r.init?.({ group: g, api: fakeApi as any });
+                    return { element: r.element, dispose: () => r.dispose?.() };
                 },
             });
             const group = fromPartial<DockGroupPanel>({

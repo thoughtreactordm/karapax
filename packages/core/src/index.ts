@@ -64,6 +64,19 @@ export { DefaultDockDeserialzier } from './dock/deserializer';
 
 export * from './dock/dockComponent';
 export type {
+    BatchOptions,
+    DockActiveGroupChangeEvent,
+    DockCommittedEvents,
+    DockDidActivePanelChangeEvent,
+    DockDidMaximizedGroupChangeEvent,
+    DockDidMovePanelEvent,
+    DockGroupEvent,
+    DockPanelEvent,
+    LayoutChangeEvent,
+    LayoutChangeReason,
+    WithReason,
+} from './dock/transaction';
+export type {
     EdgeGroupOptions,
     EdgeGroupPosition,
     SerializedEdgeGroups,

@@ -89,8 +89,6 @@ export class Tab extends CompositeDisposable {
             this._element.setAttribute('aria-controls', contentContainerId);
         }
 
-        toggleClass(this.element, 'kx-inactive-tab', true);
-
         const canDisplayOverlay = (
             event: DragEvent | PointerEvent,
             position: Position
@@ -165,13 +163,17 @@ export class Tab extends CompositeDisposable {
                     // Delay collapse to next frame so the browser
                     // captures the full drag image first.
                     requestAnimationFrame(() => {
-                        toggleClass(this.element, 'kx-tab--dragging', true);
+                        toggleClass(this.element, 'kx-tab--drag-collapsed', true);
                     });
                 }
             },
             onDragEnd: (event) => {
                 this._onDragEnd.fire(event);
             },
+            getDragStateElements: () => [
+                this._element,
+                this.accessor.rootElement,
+            ],
         };
 
         this.html5DragSource = html5Backend.createDragSource(this._element, {
@@ -211,7 +213,7 @@ export class Tab extends CompositeDisposable {
             addDisposableListener(this._element, 'dragend', () => {
                 // The shared onDragEnd handler already fires _onDragEnd via
                 // the HTML5 backend; just strip the dragging class here.
-                toggleClass(this.element, 'kx-tab--dragging', false);
+                toggleClass(this.element, 'kx-tab--drag-collapsed', false);
             }),
             this.html5DragSource,
             addDisposableListener(this._element, 'pointerdown', (event) => {
@@ -233,8 +235,7 @@ export class Tab extends CompositeDisposable {
     }
 
     public setActive(isActive: boolean): void {
-        toggleClass(this.element, 'kx-active-tab', isActive);
-        toggleClass(this.element, 'kx-inactive-tab', !isActive);
+        this._element.toggleAttribute('data-active', isActive);
         this._element.setAttribute(
             'aria-selected',
             isActive ? 'true' : 'false'

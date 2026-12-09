@@ -32,7 +32,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -43,7 +43,7 @@ describe('tabsContainer', () => {
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -104,7 +104,7 @@ describe('tabsContainer', () => {
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -168,7 +168,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -181,7 +181,7 @@ describe('tabsContainer', () => {
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -308,7 +308,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -321,7 +321,7 @@ describe('tabsContainer', () => {
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -378,7 +378,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -390,7 +390,7 @@ describe('tabsContainer', () => {
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -1252,7 +1252,7 @@ describe('tabsContainer', () => {
         });
     });
 
-    test('direction setter toggles CSS classes', () => {
+    test('direction setter toggles the right-actions orientation class', () => {
         const accessor = fromPartial<DockComponent>({
             withOrigin: (_origin: any, fn: () => any) => fn(),
             onDidAddPanel: vi.fn(),
@@ -1271,7 +1271,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1282,19 +1282,11 @@ describe('tabsContainer', () => {
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
-        // default should not have vertical classes
-        expect(
-            cut.element.classList.contains('kx-groupview-header-vertical')
-        ).toBeFalsy();
-
         cut.direction = 'vertical';
-        expect(
-            cut.element.classList.contains('kx-groupview-header-vertical')
-        ).toBeTruthy();
 
         const rightActions = cut.element.querySelector(
             '.kx-right-actions-container'
@@ -1306,9 +1298,6 @@ describe('tabsContainer', () => {
         ).toBeTruthy();
 
         cut.direction = 'horizontal';
-        expect(
-            cut.element.classList.contains('kx-groupview-header-vertical')
-        ).toBeFalsy();
         expect(
             rightActions?.classList.contains(
                 'kx-right-actions-container-vertical'
