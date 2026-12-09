@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, provide } from 'vue';
 import type { DockSpacing } from '@karapax/core';
+import { BENCH, createBench } from './bench/bench';
+import BenchTools from './bench/BenchTools.vue';
 import { SPACING } from './shell/context';
 import { useRoute } from './shell/route';
 import { findScenario, scenarios } from './scenarios';
@@ -10,6 +12,7 @@ const route = useRoute();
 const scenario = computed(() => findScenario(route.value.scenario));
 const spacing = computed(() => route.value.spacing);
 provide(SPACING, spacing);
+provide(BENCH, createBench());
 
 const themes: { value: DockSpacing; label: string }[] = [
     { value: 'flush', label: 'Flush' },
@@ -76,24 +79,28 @@ function open(id: string): void {
                         @click="open(item.id)"
                     >
                         {{ item.title }}
+                        <span class="block text-[0.7rem] text-zinc-600">{{ item.cards }}</span>
                     </button>
                 </li>
             </ul>
         </nav>
 
-        <main class="flex min-h-0 min-w-0 flex-col">
-            <p class="border-b border-zinc-800 px-4 py-2 text-zinc-400">
-                {{ scenario.summary }}
-            </p>
-            <div
-                class="min-h-0 flex-1"
-                :data-testid="`scenario-${scenario.id}`"
-            >
-                <component
-                    :is="scenario.component"
-                    :key="scenario.id"
-                />
+        <main class="grid min-h-0 min-w-0 grid-cols-[1fr_24rem]">
+            <div class="flex min-h-0 min-w-0 flex-col">
+                <p class="border-b border-zinc-800 px-4 py-2 text-zinc-400">
+                    {{ scenario.summary }}
+                </p>
+                <div
+                    class="flex min-h-0 flex-1 flex-col"
+                    :data-testid="`scenario-${scenario.id}`"
+                >
+                    <component
+                        :is="scenario.component"
+                        :key="scenario.id"
+                    />
+                </div>
             </div>
+            <BenchTools />
         </main>
     </div>
 </template>

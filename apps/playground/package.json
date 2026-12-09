@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "vue-tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run -c vitest.e2e.config.ts"
   },
   "dependencies": {
     "@karapax/core": "workspace:*",
