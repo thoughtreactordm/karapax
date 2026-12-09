@@ -38,7 +38,6 @@ describe('tabsContainer', () => {
             return {
                 model: groupView,
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
@@ -99,7 +98,6 @@ describe('tabsContainer', () => {
                 model: groupView,
                 panels: [],
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
@@ -176,7 +174,6 @@ describe('tabsContainer', () => {
                 model: groupView,
                 panels: [],
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
@@ -218,9 +215,13 @@ describe('tabsContainer', () => {
         ).toHaveLength(1);
     });
 
-    test.each([true, 'no-drop-target' as const])(
-        'that dropping over the empty space does not render a drop target when group is locked=%p (regression #990)',
-        (lockedValue) => {
+    test.each([
+        ['stack', { split: false, stack: true }],
+        ['split + stack', { split: true, stack: true }],
+    ])(
+        'that dropping over the empty space does not render a drop target when the group has lock %s (regression #990)',
+        () => {
+            // The dock refuses stacking into this group (lock.stack).
             const accessor = fromPartial<DockComponent>({
                 withOrigin: (_origin: any, fn: () => any) => fn(),
                 id: 'testcomponentid',
@@ -230,6 +231,7 @@ describe('tabsContainer', () => {
                 onDidOptionsChange: vi
                     .fn()
                     .mockReturnValue({ dispose: vi.fn() }),
+                canDropOnGroup: vi.fn().mockReturnValue(false),
             });
 
             const groupView = fromPartial<DockGroupPanelModel>({
@@ -240,9 +242,7 @@ describe('tabsContainer', () => {
                 id: 'testgroupid',
                 model: groupView,
                 panels: [],
-                api: fromPartial<DockGroupPanel['api']>({
-                    locked: lockedValue,
-                }),
+                api: fromPartial<DockGroupPanel['api']>({}),
             });
 
             const cut = new TabsContainer(accessor, groupPanel);
@@ -316,7 +316,6 @@ describe('tabsContainer', () => {
                 model: groupView,
                 panels: [],
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
@@ -385,7 +384,6 @@ describe('tabsContainer', () => {
                 id: 'testgroupid',
                 model: groupView,
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
@@ -1277,7 +1275,6 @@ describe('tabsContainer', () => {
             return {
                 model: groupView,
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });

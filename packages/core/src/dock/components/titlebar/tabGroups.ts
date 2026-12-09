@@ -568,7 +568,13 @@ export class TabGroupManager {
                 activationSize: { value: 100, type: 'percentage' },
             },
             canDisplayOverlay: (event, position) => {
-                if (this._ctx.group.locked) {
+                if (
+                    this._ctx.accessor.canDropOnGroup?.(
+                        this._ctx.group,
+                        position,
+                        'tab'
+                    ) === false
+                ) {
                     return false;
                 }
                 if (this._ctx.accessor.options.disableDnd) {

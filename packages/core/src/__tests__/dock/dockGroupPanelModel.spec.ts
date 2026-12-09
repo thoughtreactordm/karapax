@@ -534,7 +534,7 @@ describe('dockGroupPanelModel', () => {
         });
     });
 
-    test('toJSON() locked and hideHeader', () => {
+    test('toJSON() lock, zone and hideHeader', () => {
         const dockComponent = new DockComponent(
             document.createElement('div'),
             {
@@ -557,14 +557,16 @@ describe('dockGroupPanelModel', () => {
             null as any
         );
 
-        cut.locked = true;
+        cut.setOwnLock({ stack: true });
+        cut.zone = 'chat';
         cut.header.hidden = true;
 
         expect(cut.toJSON()).toEqual({
             views: [],
             activeView: undefined,
             id: 'id',
-            locked: true,
+            lock: { stack: true },
+            zone: 'chat',
             hideHeader: true,
         });
     });
@@ -874,7 +876,12 @@ describe('dockGroupPanelModel', () => {
         ).toHaveLength(0);
     });
 
-    test('that the .locked behaviour is as', () => {
+    test('content drop overlays follow canDropOnGroup (lock and zone rules)', () => {
+        // What the dock answers for this group: which positions it refuses.
+        let refused: (position: string) => boolean = () => false;
+        const canDropOnGroup = vi.fn(
+            (_group: unknown, position: string) => !refused(position)
+        );
         const accessor = fromPartial<DockComponent>({
             id: 'testcomponentid',
             options: {},
@@ -882,6 +889,7 @@ describe('dockGroupPanelModel', () => {
             onDidAddPanel: vi.fn(),
             onDidRemovePanel: vi.fn(),
             onDidOptionsChange: vi.fn(),
+            canDropOnGroup: canDropOnGroup as any,
         });
 
         const groupviewMock = vi.fn(
@@ -934,36 +942,41 @@ describe('dockGroupPanelModel', () => {
         }
 
         // base case - not locked
-        cut.locked = false;
+        refused = () => false;
         run(10);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(1);
         fireEvent.dragEnd(element);
 
-        // special case - locked with no possible target
-        cut.locked = 'no-drop-target';
+        // split + stack: every position refused
+        refused = () => true;
         run(10);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
         fireEvent.dragEnd(element);
 
-        // standard locked - only show if not center target
-        cut.locked = true;
+        // stack only: edges still shown
+        refused = (position) => position === 'center';
         run(10);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(1);
         fireEvent.dragEnd(element);
 
-        // standard locked but for center target - expect not shown
-        cut.locked = true;
+        // stack only, center target: not shown
         run(25);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
         fireEvent.dragEnd(element);
+
+        expect(canDropOnGroup).toHaveBeenCalledWith(
+            expect.anything(),
+            'center',
+            'content'
+        );
     });
 
     test('that should show drop target if dropping on self', () => {

@@ -6,8 +6,8 @@ import type { DockGroupPanel } from '../dock/dockGroupPanel';
 import type {
     DockGroupActivePanelChangeEvent,
     DockGroupLocation,
-    DockGroupPanelLocked,
 } from '../dock/dockGroupPanelModel';
+import type { GroupLock } from '../dock/zones';
 import type { DockHeaderPosition } from '../dock/options';
 import type { Event } from '../events';
 import { Emitter } from '../events';
@@ -56,12 +56,23 @@ export interface DockGroupPanelApi extends GridviewPanelApi {
     readonly onDidCollapsedChange: Event<DockGroupPanelCollapsedChangeEvent>;
     readonly location: DockGroupLocation;
     /**
-     * Whether this group is locked against drop interactions.
-     * - `true`: panels cannot be dropped into the group (center / tabs),
-     *   but the group can still be split from its edges.
-     * - `'no-drop-target'`: all drop zones are disabled for this group.
+     * The lock in effect: the group's own flags, then its zone's `lock`,
+     * then `false`. Locks block user gestures and keyboard commands, not
+     * API calls.
      */
-    locked: DockGroupPanelLocked;
+    readonly lock: GroupLock;
+    /**
+     * Set some of the group's own lock flags; others are kept. Pass a flag
+     * as `undefined` to inherit it from the zone again. Saved in `toJSON`.
+     */
+    setLock(lock: Partial<GroupLock>): void;
+    /** The group's zone label, if any. */
+    readonly zone: string | undefined;
+    /**
+     * Move the group into a zone (or out of any with `undefined`). Saved
+     * in `toJSON`.
+     */
+    setZone(zone: string | undefined): void;
     /**
      * If you require the Window object
      */
@@ -149,18 +160,32 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
         };
     }
 
-    get locked(): DockGroupPanelLocked {
+    get lock(): GroupLock {
         if (!this._group) {
             throw new Error(NOT_INITIALIZED_MESSAGE);
         }
-        return this._group.locked;
+        return this.accessor.getGroupLock(this._group);
     }
 
-    set locked(value: DockGroupPanelLocked) {
+    setLock(lock: Partial<GroupLock>): void {
         if (!this._group) {
             throw new Error(NOT_INITIALIZED_MESSAGE);
         }
-        this._group.locked = value;
+        this.accessor.setGroupLock(this._group, lock);
+    }
+
+    get zone(): string | undefined {
+        if (!this._group) {
+            throw new Error(NOT_INITIALIZED_MESSAGE);
+        }
+        return this._group.model.zone;
+    }
+
+    setZone(zone: string | undefined): void {
+        if (!this._group) {
+            throw new Error(NOT_INITIALIZED_MESSAGE);
+        }
+        this.accessor.setGroupZone(this._group, zone);
     }
 
     constructor(

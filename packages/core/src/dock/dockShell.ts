@@ -128,6 +128,8 @@ export class EdgeGroupView implements IView {
     readonly priority = LayoutPriority.Low;
 
     private _isCollapsed = false;
+    // Pinned open size while a sash drag is in progress (`lock.resize`).
+    private _frozenSize: number | undefined;
     // Revealed as an overlay: not collapsed, but still occupying only its
     // collapsed slot in the splitview while the element floats above the grid.
     private _isOverlay = false;
@@ -159,10 +161,18 @@ export class EdgeGroupView implements IView {
         return this._measuredTabSize ?? this._baseCollapsedSize;
     }
 
+    /** Pin the open size for a sash gesture; `undefined` releases it. */
+    setFrozenSize(size: number | undefined): void {
+        this._frozenSize = size;
+    }
+
     get minimumSize(): number {
         // When collapsed, lock size to collapsedSize so sash can't drag it open
         if (this.isSlotCollapsed) {
             return this.collapsedSize;
+        }
+        if (this._frozenSize !== undefined) {
+            return this._frozenSize;
         }
         // If the caller explicitly provides a minimumSize, respect it.
         // Otherwise fall back to collapsedSize + 50 so the expanded state is
@@ -174,9 +184,10 @@ export class EdgeGroupView implements IView {
 
     get maximumSize(): number {
         // When collapsed, lock size to collapsedSize so sash can't drag it open
-        return this.isSlotCollapsed
-            ? this.collapsedSize
-            : this._expandedMaximumSize;
+        if (this.isSlotCollapsed) {
+            return this.collapsedSize;
+        }
+        return this._frozenSize ?? this._expandedMaximumSize;
     }
 
     get element(): HTMLElement {
@@ -370,10 +381,26 @@ export class EdgeGroupView implements IView {
     }
 }
 
+/** The grid's height limits, pinned for a sash gesture. */
+export interface FrozenCenter {
+    minimumWidth: number;
+    maximumWidth: number;
+    minimumHeight: number;
+    maximumHeight: number;
+}
+
 class CenterView implements IView {
     readonly priority = LayoutPriority.High;
-    readonly minimumSize = 100;
-    readonly maximumSize = Number.POSITIVE_INFINITY;
+    /** Set for the length of a sash gesture when grid groups are pinned. */
+    frozen: FrozenCenter | undefined;
+
+    get minimumSize(): number {
+        return this.frozen ? Math.max(100, this.frozen.minimumHeight) : 100;
+    }
+
+    get maximumSize(): number {
+        return this.frozen?.maximumHeight ?? Number.POSITIVE_INFINITY;
+    }
 
     private readonly _onDidChange = new Emitter<{
         size?: number;
@@ -424,9 +451,18 @@ class MiddleColumnView implements IView, IDisposable {
 
     readonly onDidChange: Event<{ size?: number; orthogonalSize?: number }> =
         this._onDidChange.event;
-    readonly minimumSize = 100;
-    readonly maximumSize = Number.POSITIVE_INFINITY;
     readonly priority = LayoutPriority.High;
+
+    get minimumSize(): number {
+        const frozen = this._centerView.frozen;
+        return frozen ? Math.max(100, frozen.minimumWidth) : 100;
+    }
+
+    get maximumSize(): number {
+        return (
+            this._centerView.frozen?.maximumWidth ?? Number.POSITIVE_INFINITY
+        );
+    }
 
     private _topIndex: number | undefined;
     private _centerIndex: number;
@@ -436,7 +472,11 @@ class MiddleColumnView implements IView, IDisposable {
         return this._element;
     }
 
-    constructor(centerView: CenterView, gap = 0) {
+    constructor(
+        private readonly _centerView: CenterView,
+        gap = 0
+    ) {
+        const centerView = _centerView;
         this._element = document.createElement('div');
         this._element.className = 'kx-shell-middle-column';
         this._element.style.height = '100%';
@@ -552,6 +592,7 @@ class MiddleColumnView implements IView, IDisposable {
 export class ShellManager implements IDisposable {
     private readonly _outerSplitview: Splitview;
     private readonly _middleColumn: MiddleColumnView;
+    private readonly _centerView: CenterView;
     private readonly _shellElement: HTMLElement;
 
     private _topView: EdgeGroupView | undefined;
@@ -596,6 +637,7 @@ export class ShellManager implements IDisposable {
         container.appendChild(this._shellElement);
 
         const centerView = new CenterView(dockElement, layoutGrid);
+        this._centerView = centerView;
 
         this._middleColumn = new MiddleColumnView(centerView, gap);
 
@@ -1048,6 +1090,27 @@ export class ShellManager implements IDisposable {
         autoHide: EdgeGroupAutoHide | undefined
     ): void {
         this._updateConfig(position, { autoHide: autoHide || undefined });
+    }
+
+    /**
+     * Pin sizes for a sash gesture (`lock.resize`): the given rails keep
+     * their open size, and the centre keeps within the grid's limits.
+     * `undefined` releases everything.
+     */
+    freezeSizes(
+        frozen:
+            | { rails: EdgeGroupPosition[]; center: FrozenCenter | undefined }
+            | undefined
+    ): void {
+        for (const position of EDGE_POSITIONS) {
+            const view = this._getView(position);
+            view?.setFrozenSize(
+                frozen?.rails.includes(position)
+                    ? this._getViewSize(position)
+                    : undefined
+            );
+        }
+        this._centerView.frozen = frozen?.center;
     }
 
     setEdgeGroupZone(position: EdgeGroupPosition, zone: string | undefined): void {

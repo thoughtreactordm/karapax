@@ -3,8 +3,7 @@ import type { DockComponent } from '../dock/dockComponent';
 import type {
     GroupOptions,
     IDockGroupPanelModel,
-    IHeader,
-    DockGroupPanelLocked} from './dockGroupPanelModel';
+    IHeader} from './dockGroupPanelModel';
 import {
     DockGroupPanelModel
 } from './dockGroupPanelModel';
@@ -26,7 +25,6 @@ const MINIMUM_DOCK_GROUP_PANEL_HEIGHT = 100;
 
 export interface IDockGroupPanel extends IGridviewPanel<DockGroupPanelApi> {
     model: IDockGroupPanelModel;
-    locked: DockGroupPanelLocked;
     readonly size: number;
     readonly panels: IDockPanel[];
     readonly activePanel: IDockPanel | undefined;
@@ -41,7 +39,22 @@ export class DockGroupPanel
     // Track explicitly set constraints to override panel constraints
     private readonly _explicitConstraints: Partial<Constraints> = {};
 
+    // Pinned size while a sash drag is in progress (`lock.resize`).
+    private _frozenSize: { width: number; height: number } | undefined;
+
+    /**
+     * Pin min and max to the given size, so sash drags leave the group
+     * alone; `undefined` releases it. Set by the dock for the length of a
+     * sash gesture.
+     */
+    setFrozenSize(size: { width: number; height: number } | undefined): void {
+        this._frozenSize = size;
+    }
+
     override get minimumWidth(): number {
+        if (this._frozenSize) {
+            return this._frozenSize.width;
+        }
         // Check for explicitly set group constraint first
         if (typeof this._explicitConstraints.minimumWidth === 'number') {
             return this._explicitConstraints.minimumWidth;
@@ -55,6 +68,9 @@ export class DockGroupPanel
     }
 
     override get minimumHeight(): number {
+        if (this._frozenSize) {
+            return this._frozenSize.height;
+        }
         // Check for explicitly set group constraint first
         if (typeof this._explicitConstraints.minimumHeight === 'number') {
             return this._explicitConstraints.minimumHeight;
@@ -68,6 +84,9 @@ export class DockGroupPanel
     }
 
     override get maximumWidth(): number {
+        if (this._frozenSize) {
+            return this._frozenSize.width;
+        }
         // Check for explicitly set group constraint first
         if (typeof this._explicitConstraints.maximumWidth === 'number') {
             return this._explicitConstraints.maximumWidth;
@@ -81,6 +100,9 @@ export class DockGroupPanel
     }
 
     override get maximumHeight(): number {
+        if (this._frozenSize) {
+            return this._frozenSize.height;
+        }
         // Check for explicitly set group constraint first
         if (typeof this._explicitConstraints.maximumHeight === 'number') {
             return this._explicitConstraints.maximumHeight;
@@ -107,14 +129,6 @@ export class DockGroupPanel
 
     get model(): DockGroupPanelModel {
         return this._model;
-    }
-
-    get locked(): DockGroupPanelLocked {
-        return this._model.locked;
-    }
-
-    set locked(value: DockGroupPanelLocked) {
-        this._model.locked = value;
     }
 
     get header(): IHeader {

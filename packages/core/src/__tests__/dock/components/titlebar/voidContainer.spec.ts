@@ -359,12 +359,14 @@ describe('voidContainer', () => {
         });
     });
 
-    describe('locked group (regression #990)', () => {
-        function setup(lockedValue: boolean | 'no-drop-target') {
+    describe('stack-locked group (regression #990)', () => {
+        function setup(stackLocked: boolean) {
+            // The dock's answer for this group: lock.stack refuses header drops.
             const accessor = fromPartial<DockComponent>({
                 id: 'testcomponentid',
                 options: {},
                 doSetGroupActive: vi.fn(),
+                canDropOnGroup: vi.fn().mockReturnValue(!stackLocked),
             });
 
             const groupView = fromPartial<DockGroupPanelModel>({
@@ -375,9 +377,7 @@ describe('voidContainer', () => {
             const group = fromPartial<DockGroupPanel>({
                 id: 'testgroupid',
                 model: groupView,
-                api: fromPartial<DockGroupPanel['api']>({
-                    locked: lockedValue,
-                }),
+                api: fromPartial<DockGroupPanel['api']>({}),
             });
 
             const cut = new VoidContainer(accessor, group);
@@ -398,10 +398,10 @@ describe('voidContainer', () => {
             );
         });
 
-        test.each([true, 'no-drop-target' as const])(
-            'does not display a drop overlay when locked=%p, even for same-accessor drags',
-            (lockedValue) => {
-                const { cut, groupView } = setup(lockedValue);
+        test(
+            'does not display a drop overlay when stack-locked, even for same-accessor drags',
+            () => {
+                const { cut, groupView } = setup(true);
 
                 LocalSelectionTransfer.getInstance().setData(
                     [

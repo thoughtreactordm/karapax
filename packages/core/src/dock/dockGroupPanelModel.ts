@@ -57,6 +57,8 @@ import {
     TabGroup
 } from './tabGroup';
 import type { EdgeGroupPosition } from './dockShell';
+import type { GroupLock } from './zones';
+import { GROUP_LOCK_KEYS, normalizeLock } from './zones';
 
 interface GroupMoveEvent {
     groupId: string;
@@ -67,7 +69,10 @@ interface GroupMoveEvent {
 }
 
 interface CoreGroupOptions {
-    locked?: DockGroupPanelLocked;
+    /** The group's own lock flags; unset flags come from its zone. */
+    lock?: Partial<GroupLock>;
+    /** Zone label (see the dock's `zones` option). */
+    zone?: string;
     hideHeader?: boolean;
     headerPosition?: 'top' | 'bottom' | 'left' | 'right';
     skipSetActive?: boolean;
@@ -83,6 +88,8 @@ export interface GroupOptions extends CoreGroupOptions {
 }
 
 export interface GroupPanelViewState extends CoreGroupOptions {
+    /** Upstream's lock, read from old layouts only (`lockFromLegacy`). */
+    locked?: boolean | 'no-drop-target';
     views: string[];
     activeView?: string;
     id: string;
@@ -177,8 +184,6 @@ export interface IHeader {
     direction: DockHeaderDirection;
 }
 
-export type DockGroupPanelLocked = boolean | 'no-drop-target';
-
 export interface IDockGroupPanelModel extends IPanel {
     readonly isActive: boolean;
     readonly size: number;
@@ -192,7 +197,9 @@ export interface IDockGroupPanelModel extends IPanel {
     readonly onDidRemovePanel: Event<DockGroupChangeEvent>;
     readonly onDidActivePanelChange: Event<DockGroupActivePanelChangeEvent>;
     readonly onMove: Event<GroupMoveEvent>;
-    locked: DockGroupPanelLocked;
+    /** The group's own lock flags (no zone defaults). */
+    readonly ownLock: Partial<GroupLock>;
+    zone: string | undefined;
     headerPosition: DockHeaderPosition;
     setActive(isActive: boolean): void;
     initialize(): void;
@@ -245,7 +252,8 @@ export class DockGroupPanelModel
     private readonly contentContainer: IContentContainer;
     private _activePanel: IDockPanel | undefined;
     private _isGroupActive = false;
-    private _locked: DockGroupPanelLocked = false;
+    private _ownLock: Partial<GroupLock> = {};
+    private _zone: string | undefined;
     private _headerPosition: DockHeaderPosition | undefined;
     private _location: DockGroupLocation = { type: 'grid' };
 
@@ -378,18 +386,62 @@ export class DockGroupPanelModel
         return this.contentContainer.dropTarget;
     }
 
-    get locked(): DockGroupPanelLocked {
-        return this._locked;
+    /** The group panel this model belongs to. */
+    get owner(): DockGroupPanel {
+        return this.groupPanel;
     }
 
-    set locked(value: DockGroupPanelLocked) {
-        this._locked = value;
+    get ownLock(): Partial<GroupLock> {
+        return { ...this._ownLock };
+    }
 
-        toggleClass(
-            this.container,
-            'kx-locked-groupview',
-            value === 'no-drop-target' || value
-        );
+    /** Merge flags into the own lock; an `undefined` flag inherits again. */
+    setOwnLock(partial: Partial<GroupLock>): void {
+        const next: Partial<GroupLock> = { ...this._ownLock };
+        for (const key of GROUP_LOCK_KEYS) {
+            if (!(key in partial)) {
+                continue;
+            }
+            const value = partial[key];
+            if (typeof value === 'boolean') {
+                next[key] = value;
+            } else {
+                delete next[key];
+            }
+        }
+        this._ownLock = next;
+        this.refreshZoneState();
+    }
+
+    get zone(): string | undefined {
+        return this._zone;
+    }
+
+    set zone(value: string | undefined) {
+        this._zone = value || undefined;
+        this.refreshZoneState();
+    }
+
+    /**
+     * Mirror the zone and the effective lock onto `data-zone` and
+     * `data-lock` (space-separated flags).
+     */
+    refreshZoneState(): void {
+        if (this._zone === undefined) {
+            delete this.container.dataset.zone;
+        } else {
+            this.container.dataset.zone = this._zone;
+        }
+        const lock = (this.groupPanel &&
+            this.accessor.getGroupLock?.(this.groupPanel)) || {
+            ...this._ownLock,
+        };
+        const flags = GROUP_LOCK_KEYS.filter((key) => lock[key]);
+        if (flags.length === 0) {
+            delete this.container.dataset.lock;
+        } else {
+            this.container.dataset.lock = flags.join(' ');
+        }
     }
 
     get isActive(): boolean {
@@ -508,7 +560,8 @@ export class DockGroupPanelModel
         );
 
         this.header.hidden = !!options.hideHeader;
-        this.locked = options.locked ?? false;
+        this._ownLock = normalizeLock(options.lock);
+        this._zone = options.zone || undefined;
         this.headerPosition =
             options.headerPosition ?? accessor.defaultHeaderPosition;
 
@@ -532,12 +585,15 @@ export class DockGroupPanelModel
                 const dragData = getPanelData();
                 const draggedPanelId = dragData?.panelId ?? null;
 
-                this.handleDropEvent(
+                const accepted = this.handleDropEvent(
                     'header',
                     event.event,
                     'center',
                     event.index
                 );
+                if (!accepted) {
+                    return;
+                }
 
                 // Update tab group membership after the move completes
                 if (draggedPanelId && event.targetTabGroupId) {
@@ -1196,6 +1252,7 @@ export class DockGroupPanelModel
         this.updateContainer();
 
         this.updateHeaderActions();
+        this.refreshZoneState();
     }
 
     updateHeaderActions(): void {
@@ -1234,8 +1291,13 @@ export class DockGroupPanelModel
             id: this.id,
         };
 
-        if (this.locked !== false) {
-            result.locked = this.locked;
+        if (Object.keys(this._ownLock).length > 0) {
+            result.lock = { ...this._ownLock };
+        }
+
+        // A rail's zone is saved with the rail (`SerializedEdgeGroup.zone`).
+        if (this._zone !== undefined && this._location.type === 'grid') {
+            result.zone = this._zone;
         }
 
         if (this.header.hidden) {
@@ -1643,16 +1705,13 @@ export class DockGroupPanelModel
         return firedEvent.isAccepted;
     }
 
+    /** Returns `false` when zone or lock rules refused the drop. */
     private handleDropEvent(
         type: 'header' | 'content',
         event: DragEvent | PointerEvent,
         position: Position,
         index?: number
-    ): void {
-        if (this.locked === 'no-drop-target') {
-            return;
-        }
-
+    ): boolean {
         function getKind(): DockGroupDropLocation {
             switch (type) {
                 case 'header':
@@ -1660,6 +1719,16 @@ export class DockGroupPanelModel
                 case 'content':
                     return 'content';
             }
+        }
+
+        if (
+            this.accessor.canDropOnGroup?.(
+                this.groupPanel,
+                position,
+                getKind()
+            ) === false
+        ) {
+            return false;
         }
 
         const panel =
@@ -1678,7 +1747,7 @@ export class DockGroupPanelModel
         this._onWillDrop.fire(willDropEvent);
 
         if (willDropEvent.defaultPrevented) {
-            return;
+            return true;
         }
 
         const data = getPanelData();
@@ -1689,14 +1758,14 @@ export class DockGroupPanelModel
                     // don't allow to drop on self for center position
 
                     if (position === 'center') {
-                        return;
+                        return true;
                     }
 
                     if (data.panelId === null && !data.tabGroupId) {
                         // Full-group drops on self are a no-op.
                         // Tab-group drags are partial moves: an edge drop
                         // splits the layout and creates a new group.
-                        return;
+                        return true;
                     }
                 }
             }
@@ -1704,7 +1773,7 @@ export class DockGroupPanelModel
             if (type === 'header') {
                 if (data.groupId === this.id) {
                     if (data.panelId === null && !data.tabGroupId) {
-                        return;
+                        return true;
                     }
                 }
             }
@@ -1719,14 +1788,14 @@ export class DockGroupPanelModel
                     index,
                     tabGroupId: data.tabGroupId,
                 });
-                return;
+                return true;
             }
 
             const fromSameGroup =
                 this.tabsContainer.indexOf(data.panelId) !== -1;
 
             if (fromSameGroup && this.tabsContainer.size === 1) {
-                return;
+                return true;
             }
 
             const { groupId, panelId } = data;
@@ -1734,7 +1803,7 @@ export class DockGroupPanelModel
             if (isSameGroup && !position) {
                 const oldIndex = this.tabsContainer.indexOf(panelId);
                 if (oldIndex === index) {
-                    return;
+                    return true;
                 }
             }
 
@@ -1756,6 +1825,7 @@ export class DockGroupPanelModel
                 })
             );
         }
+        return true;
     }
 
     updateDragAndDropState(): void {

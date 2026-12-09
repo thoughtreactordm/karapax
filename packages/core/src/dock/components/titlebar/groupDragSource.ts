@@ -133,7 +133,7 @@ export class GroupDragSource extends CompositeDisposable {
                 ) {
                     return true;
                 }
-                return false;
+                return this.isMoveLocked();
             },
         });
 
@@ -157,7 +157,7 @@ export class GroupDragSource extends CompositeDisposable {
                     ) {
                         return true;
                     }
-                    return false;
+                    return this.isMoveLocked();
                 },
                 onDragStart: (event) => {
                     this._onDragStart.fire(event);
@@ -166,6 +166,11 @@ export class GroupDragSource extends CompositeDisposable {
         );
 
         this.addDisposables(this.html5DragSource, this.pointerDragSource);
+    }
+
+    /** `lock.move`: the group can't be dragged. */
+    private isMoveLocked(): boolean {
+        return !!this.accessor.getGroupLock?.(this.group)?.move;
     }
 
     updateDragAndDropState(): void {
