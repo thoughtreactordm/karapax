@@ -73,6 +73,18 @@ function syncStripSide(overlay: HTMLElement, reference: HTMLElement): void {
     }
 }
 
+/**
+ * A panel inside a rail that is revealed as an overlay has to stack above
+ * that rail, which itself floats above the grid.
+ */
+function syncReveal(overlay: HTMLElement, reference: HTMLElement): void {
+    if (reference.closest("[data-reveal='overlay']")) {
+        overlay.dataset.reveal = 'overlay';
+    } else {
+        delete overlay.dataset.reveal;
+    }
+}
+
 export class OverlayRenderContainer extends CompositeDisposable {
     private readonly map: Record<
         string,
@@ -219,6 +231,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
                 focusContainer.style.top = `${top}px`;
                 focusContainer.style.width = `${width}px`;
                 focusContainer.style.height = `${height}px`;
+                syncReveal(focusContainer, referenceContainer.element);
                 // Sync visibility/pointer-events with the panel's current
                 // visibility at paint time. visibilityChanged() may have
                 // flipped to hidden between scheduling this rAF and now;

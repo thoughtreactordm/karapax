@@ -77,8 +77,12 @@ export type {
     WithReason,
 } from './dock/transaction';
 export type {
+    EdgeGroupAutoHide,
+    EdgeGroupAutoHideOptions,
     EdgeGroupOptions,
     EdgeGroupPosition,
+    EdgeGroupReveal,
+    SerializedEdgeGroup,
     SerializedEdgeGroups,
 } from './dock/dockShell';
 export * from './gridview/gridviewComponent';

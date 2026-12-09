@@ -13,6 +13,56 @@ import { isInDocument, watchElementResize } from '../dom';
 
 export type EdgeGroupPosition = 'top' | 'bottom' | 'left' | 'right';
 
+export const EDGE_POSITIONS: readonly EdgeGroupPosition[] = [
+    'left',
+    'right',
+    'top',
+    'bottom',
+];
+
+/**
+ * How an auto-hide rail shows itself:
+ * - `overlay`: it floats above the grid at its pinned-open size; the grid
+ *   does not resize.
+ * - `push`: it expands in place and the grid shrinks.
+ */
+export type EdgeGroupReveal = 'overlay' | 'push';
+
+export interface EdgeGroupAutoHideOptions {
+    /** Default `'overlay'`. */
+    reveal?: EdgeGroupReveal;
+    /** Hover time in ms before the rail is revealed. Default 0. */
+    openDelay?: number;
+    /** Time in ms the rail stays open once nothing holds it. Default 600. */
+    closeDelay?: number;
+}
+
+/** `true` is auto-hide with every default; `false` turns it off. */
+export type EdgeGroupAutoHide = boolean | EdgeGroupAutoHideOptions;
+
+export const EDGE_AUTO_HIDE_DEFAULTS: Required<EdgeGroupAutoHideOptions> = {
+    reveal: 'overlay',
+    openDelay: 0,
+    closeDelay: 600,
+};
+
+/** The settings in effect, or `undefined` when auto-hide is off. */
+export function resolveEdgeGroupAutoHide(
+    value: EdgeGroupAutoHide | undefined
+): Required<EdgeGroupAutoHideOptions> | undefined {
+    if (!value) {
+        return undefined;
+    }
+    if (value === true) {
+        return { ...EDGE_AUTO_HIDE_DEFAULTS };
+    }
+    return {
+        reveal: value.reveal ?? EDGE_AUTO_HIDE_DEFAULTS.reveal,
+        openDelay: value.openDelay ?? EDGE_AUTO_HIDE_DEFAULTS.openDelay,
+        closeDelay: value.closeDelay ?? EDGE_AUTO_HIDE_DEFAULTS.closeDelay,
+    };
+}
+
 export interface EdgeGroupOptions {
     id: string;
     initialSize?: number;
@@ -20,33 +70,27 @@ export interface EdgeGroupOptions {
     maximumSize?: number;
     collapsedSize?: number;
     collapsed?: boolean;
+    /**
+     * Collapse the rail to its strip and reveal it on hover, strip click,
+     * keyboard focus, `expand()` or a drag hovering over it. An auto-hide
+     * rail starts collapsed.
+     */
+    autoHide?: EdgeGroupAutoHide;
+}
+
+export interface SerializedEdgeGroup {
+    size: number;
+    visible: boolean;
+    collapsed?: boolean;
+    autoHide?: EdgeGroupAutoHide;
+    group?: unknown;
 }
 
 export interface SerializedEdgeGroups {
-    top?: {
-        size: number;
-        visible: boolean;
-        collapsed?: boolean;
-        group?: unknown;
-    };
-    bottom?: {
-        size: number;
-        visible: boolean;
-        collapsed?: boolean;
-        group?: unknown;
-    };
-    left?: {
-        size: number;
-        visible: boolean;
-        collapsed?: boolean;
-        group?: unknown;
-    };
-    right?: {
-        size: number;
-        visible: boolean;
-        collapsed?: boolean;
-        group?: unknown;
-    };
+    top?: SerializedEdgeGroup;
+    bottom?: SerializedEdgeGroup;
+    left?: SerializedEdgeGroup;
+    right?: SerializedEdgeGroup;
 }
 
 /**
@@ -73,7 +117,11 @@ export class EdgeGroupView implements IView {
     readonly priority = LayoutPriority.Low;
 
     private _isCollapsed = false;
+    // Revealed as an overlay: not collapsed, but still occupying only its
+    // collapsed slot in the splitview while the element floats above the grid.
+    private _isOverlay = false;
     private _lastExpandedSize: number;
+    private _lastOrthogonalSize = 0;
 
     // Sizing is stored as pre-gap "base" values plus the current gap
     // contribution (_gapAdd) so the effective collapsed size can be recomputed
@@ -102,7 +150,7 @@ export class EdgeGroupView implements IView {
 
     get minimumSize(): number {
         // When collapsed, lock size to collapsedSize so sash can't drag it open
-        if (this._isCollapsed) {
+        if (this.isSlotCollapsed) {
             return this.collapsedSize;
         }
         // If the caller explicitly provides a minimumSize, respect it.
@@ -115,7 +163,7 @@ export class EdgeGroupView implements IView {
 
     get maximumSize(): number {
         // When collapsed, lock size to collapsedSize so sash can't drag it open
-        return this._isCollapsed
+        return this.isSlotCollapsed
             ? this.collapsedSize
             : this._expandedMaximumSize;
     }
@@ -126,6 +174,19 @@ export class EdgeGroupView implements IView {
 
     get isCollapsed(): boolean {
         return this._isCollapsed;
+    }
+
+    /** Revealed above the grid rather than in place. */
+    get isOverlay(): boolean {
+        return this._isOverlay;
+    }
+
+    /**
+     * Whether the rail takes only its collapsed size in the splitview. True
+     * when collapsed, and also while it is revealed as an overlay.
+     */
+    get isSlotCollapsed(): boolean {
+        return this._isCollapsed || this._isOverlay;
     }
 
     get lastExpandedSize(): number {
@@ -205,33 +266,62 @@ export class EdgeGroupView implements IView {
             return;
         }
         this._measuredTabSize = size;
-        if (this._isCollapsed) {
+        if (this.isSlotCollapsed) {
             this._onDidChange.fire({ size: this.collapsedSize });
         }
     }
 
     layout(size: number, orthogonalSize: number): void {
         // Track the last expanded size so we can restore it after collapsing
-        if (!this._isCollapsed) {
+        if (!this.isSlotCollapsed) {
             this._lastExpandedSize = size;
         }
+        this._lastOrthogonalSize = orthogonalSize;
+
+        // An overlay rail is drawn at its pinned-open size, whatever its slot is.
+        const groupSize = this._isOverlay ? this._lastExpandedSize : size;
 
         // horizontal (left/right): size=width, orthogonalSize=height → layout(width, height)
         // vertical (top/bottom): size=height, orthogonalSize=width → layout(width, height)
         if (this._orientation === 'horizontal') {
-            this._group.layout(size, orthogonalSize);
+            this._group.layout(groupSize, orthogonalSize);
         } else {
-            this._group.layout(orthogonalSize, size);
+            this._group.layout(orthogonalSize, groupSize);
         }
     }
 
-    setCollapsed(collapsed: boolean): void {
-        if (this._isCollapsed === collapsed) {
+    /**
+     * @param overlay when expanding, reveal above the grid instead of in
+     * place. Ignored when collapsing.
+     */
+    setCollapsed(collapsed: boolean, overlay = false): void {
+        const isOverlay = !collapsed && overlay;
+        if (this._isCollapsed === collapsed && this._isOverlay === isOverlay) {
             return;
         }
+        const slotWasCollapsed = this.isSlotCollapsed;
         this._isCollapsed = collapsed;
-        this._group.element.toggleAttribute('data-collapsed', collapsed);
-        // ShellManager calls resizeView directly after this; no _onDidChange needed
+        this._isOverlay = isOverlay;
+
+        const element = this._group.element;
+        element.toggleAttribute('data-collapsed', collapsed);
+
+        const sizeProperty =
+            this._orientation === 'horizontal' ? 'width' : 'height';
+        if (isOverlay) {
+            element.dataset.reveal = 'overlay';
+            element.style[sizeProperty] = `${this._lastExpandedSize}px`;
+        } else {
+            delete element.dataset.reveal;
+            element.style[sizeProperty] = '';
+        }
+
+        // When the slot changes size ShellManager resizes the view, which
+        // lays the group out. When it does not (collapsed <-> overlay), the
+        // splitview is left alone, so lay the group out here.
+        if (slotWasCollapsed && this.isSlotCollapsed) {
+            this.layout(this.collapsedSize, this._lastOrthogonalSize);
+        }
     }
 
     setVisible(_visible: boolean): void {
@@ -431,6 +521,17 @@ class MiddleColumnView implements IView, IDisposable {
         this._splitview.margin = gap;
     }
 
+    /** The sash between the given rail and the centre. */
+    getSashElement(position: 'top' | 'bottom'): HTMLElement | undefined {
+        const index = position === 'top' ? this._topIndex : this._bottomIndex;
+        if (index === undefined) {
+            return undefined;
+        }
+        return this._splitview.getSashElement(
+            position === 'top' ? index : index - 1
+        );
+    }
+
     dispose(): void {
         this._onDidChange.dispose();
         this._splitview.dispose();
@@ -551,11 +652,17 @@ export class ShellManager implements IDisposable {
         const orientation = isHorizontal ? 'horizontal' : 'vertical';
 
         const view = new EdgeGroupView(
-            { collapsedSize: this._defaultCollapsedSize, ...options },
+            {
+                collapsedSize: this._defaultCollapsedSize,
+                ...options,
+                // The resting state of an auto-hide rail is collapsed.
+                collapsed: options.collapsed || !!options.autoHide,
+            },
             group,
             orientation,
             gapAdd
         );
+        group.element.dataset.edge = position;
         if (this._suspended) {
             view.setSuspended(true);
         }
@@ -750,22 +857,28 @@ export class ShellManager implements IDisposable {
 
         // Resize currently-collapsed groups to their new collapsed size so
         // they immediately match the new theme's tab-strip dimensions.
-        if (this._leftView?.isCollapsed && this._leftIndex !== undefined) {
+        if (
+            this._leftView?.isSlotCollapsed &&
+            this._leftIndex !== undefined
+        ) {
             this._outerSplitview.resizeView(
                 this._leftIndex,
                 this._leftView.collapsedSize
             );
         }
-        if (this._rightView?.isCollapsed && this._rightIndex !== undefined) {
+        if (
+            this._rightView?.isSlotCollapsed &&
+            this._rightIndex !== undefined
+        ) {
             this._outerSplitview.resizeView(
                 this._rightIndex,
                 this._rightView.collapsedSize
             );
         }
-        if (this._topView?.isCollapsed) {
+        if (this._topView?.isSlotCollapsed) {
             this._middleColumn.resizeView('top', this._topView.collapsedSize);
         }
-        if (this._bottomView?.isCollapsed) {
+        if (this._bottomView?.isSlotCollapsed) {
             this._middleColumn.resizeView(
                 'bottom',
                 this._bottomView.collapsedSize
@@ -877,44 +990,82 @@ export class ShellManager implements IDisposable {
         }
     }
 
+    /**
+     * @param overlay when expanding, reveal the rail above the grid at its
+     * pinned-open size instead of resizing the grid. Ignored when collapsing.
+     */
     setEdgeGroupCollapsed(
         position: EdgeGroupPosition,
-        collapsed: boolean
+        collapsed: boolean,
+        overlay = false
     ): void {
         const view = this._getView(position);
         if (!view) {
             return;
         }
-        view.setCollapsed(collapsed);
-        const targetSize = collapsed
-            ? view.collapsedSize
-            : view.lastExpandedSize;
-        switch (position) {
-            case 'left':
-                if (this._leftIndex !== undefined) {
-                    this._outerSplitview.resizeView(
-                        this._leftIndex,
-                        targetSize
-                    );
-                }
-                break;
-            case 'right':
-                if (this._rightIndex !== undefined) {
-                    this._outerSplitview.resizeView(
-                        this._rightIndex,
-                        targetSize
-                    );
-                }
-                break;
-            case 'top':
-            case 'bottom':
-                this._middleColumn.resizeView(position, targetSize);
-                break;
+        const slotWasCollapsed = view.isSlotCollapsed;
+        view.setCollapsed(collapsed, overlay);
+        if (slotWasCollapsed === view.isSlotCollapsed) {
+            // collapsed <-> overlay: the slot keeps its size, so the grid is
+            // not resized.
+            return;
         }
+        this._resizeView(
+            position,
+            view.isSlotCollapsed ? view.collapsedSize : view.lastExpandedSize
+        );
     }
 
     isEdgeGroupCollapsed(position: EdgeGroupPosition): boolean {
         return this._getView(position)?.isCollapsed ?? false;
+    }
+
+    /** Whether the rail is currently revealed as an overlay above the grid. */
+    isEdgeGroupOverlay(position: EdgeGroupPosition): boolean {
+        return this._getView(position)?.isOverlay ?? false;
+    }
+
+    getEdgeGroupAutoHide(
+        position: EdgeGroupPosition
+    ): EdgeGroupAutoHide | undefined {
+        return this._viewConfigs.get(position)?.autoHide || undefined;
+    }
+
+    /** Records the setting only; the caller applies its effect on state. */
+    setEdgeGroupAutoHide(
+        position: EdgeGroupPosition,
+        autoHide: EdgeGroupAutoHide | undefined
+    ): void {
+        const config = this._viewConfigs.get(position);
+        if (config) {
+            this._viewConfigs.set(position, {
+                ...config,
+                autoHide: autoHide || undefined,
+            });
+        }
+    }
+
+    getEdgeGroupElement(position: EdgeGroupPosition): HTMLElement | undefined {
+        return this._getView(position)?.element;
+    }
+
+    /** The sash between the given rail and the rest of the layout. */
+    getEdgeGroupSash(position: EdgeGroupPosition): HTMLElement | undefined {
+        switch (position) {
+            case 'left':
+                return this._leftIndex === undefined
+                    ? undefined
+                    : this._outerSplitview.getSashElement(this._leftIndex);
+            case 'right':
+                return this._rightIndex === undefined
+                    ? undefined
+                    : this._outerSplitview.getSashElement(
+                          this._rightIndex - 1
+                      );
+            case 'top':
+            case 'bottom':
+                return this._middleColumn.getSashElement(position);
+        }
     }
 
     private _getView(position: EdgeGroupPosition): EdgeGroupView | undefined {
@@ -930,103 +1081,81 @@ export class ShellManager implements IDisposable {
         }
     }
 
+    private _outerIndex(position: 'left' | 'right'): number | undefined {
+        return position === 'left' ? this._leftIndex : this._rightIndex;
+    }
+
+    private _resizeView(position: EdgeGroupPosition, size: number): void {
+        if (position === 'top' || position === 'bottom') {
+            this._middleColumn.resizeView(position, size);
+            return;
+        }
+        const index = this._outerIndex(position);
+        if (index !== undefined) {
+            this._outerSplitview.resizeView(index, size);
+        }
+    }
+
+    private _getViewSize(position: EdgeGroupPosition): number {
+        if (position === 'top' || position === 'bottom') {
+            return this._middleColumn.getViewSize(position);
+        }
+        const index = this._outerIndex(position);
+        return index === undefined
+            ? 0
+            : this._outerSplitview.getViewSize(index);
+    }
+
     toJSON(): SerializedEdgeGroups {
         const edgeGroups: SerializedEdgeGroups = {};
 
-        if (this._leftView && this._leftIndex !== undefined) {
-            edgeGroups.left = {
-                size: this._leftView.isCollapsed
-                    ? this._leftView.lastExpandedSize
-                    : this._outerSplitview.getViewSize(this._leftIndex),
-                visible: this._outerSplitview.isViewVisible(this._leftIndex),
-                collapsed: this._leftView.isCollapsed || undefined,
+        for (const position of EDGE_POSITIONS) {
+            const view = this._getView(position);
+            if (!view) {
+                continue;
+            }
+            const autoHide = this.getEdgeGroupAutoHide(position);
+            const entry: SerializedEdgeGroup = {
+                size: view.isSlotCollapsed
+                    ? view.lastExpandedSize
+                    : this._getViewSize(position),
+                visible: this.isEdgeGroupVisible(position),
+                // A revealed auto-hide rail is only open for the moment; its
+                // saved state is collapsed.
+                collapsed: view.isCollapsed || !!autoHide || undefined,
             };
-        }
-        if (this._rightView && this._rightIndex !== undefined) {
-            edgeGroups.right = {
-                size: this._rightView.isCollapsed
-                    ? this._rightView.lastExpandedSize
-                    : this._outerSplitview.getViewSize(this._rightIndex),
-                visible: this._outerSplitview.isViewVisible(this._rightIndex),
-                collapsed: this._rightView.isCollapsed || undefined,
-            };
-        }
-        if (this._topView) {
-            edgeGroups.top = {
-                size: this._topView.isCollapsed
-                    ? this._topView.lastExpandedSize
-                    : this._middleColumn.getViewSize('top'),
-                visible: this._middleColumn.isViewVisible('top'),
-                collapsed: this._topView.isCollapsed || undefined,
-            };
-        }
-        if (this._bottomView) {
-            edgeGroups.bottom = {
-                size: this._bottomView.isCollapsed
-                    ? this._bottomView.lastExpandedSize
-                    : this._middleColumn.getViewSize('bottom'),
-                visible: this._middleColumn.isViewVisible('bottom'),
-                collapsed: this._bottomView.isCollapsed || undefined,
-            };
+            if (autoHide) {
+                entry.autoHide =
+                    typeof autoHide === 'object' ? { ...autoHide } : autoHide;
+            }
+            edgeGroups[position] = entry;
         }
 
         return edgeGroups;
     }
 
     fromJSON(data: SerializedEdgeGroups): void {
-        if (data.left && this._leftIndex !== undefined) {
+        for (const position of EDGE_POSITIONS) {
+            const entry = data[position];
+            const view = this._getView(position);
+            if (!entry || !view) {
+                continue;
+            }
+
+            this.setEdgeGroupAutoHide(position, entry.autoHide);
+            const collapsed = !!entry.collapsed || !!entry.autoHide;
+
             // Always restore the expanded size first. toJSON always records the
             // expanded size (even when collapsed), so restoredExpandedSize must
             // be applied before setCollapsed locks min/max to collapsedSize.
-            this._leftView?.restoreExpandedSize(data.left.size);
-            this._leftView?.setCollapsed(data.left.collapsed ?? false);
-            this._outerSplitview.resizeView(
-                this._leftIndex,
-                data.left.collapsed
-                    ? (this._leftView?.collapsedSize ?? data.left.size)
-                    : data.left.size
+            view.restoreExpandedSize(entry.size);
+            view.setCollapsed(collapsed);
+            this._resizeView(
+                position,
+                collapsed ? view.collapsedSize : entry.size
             );
-            if (!data.left.visible) {
-                this._outerSplitview.setViewVisible(this._leftIndex, false);
-            }
-        }
-        if (data.right && this._rightIndex !== undefined) {
-            this._rightView?.restoreExpandedSize(data.right.size);
-            this._rightView?.setCollapsed(data.right.collapsed ?? false);
-            this._outerSplitview.resizeView(
-                this._rightIndex,
-                data.right.collapsed
-                    ? (this._rightView?.collapsedSize ?? data.right.size)
-                    : data.right.size
-            );
-            if (!data.right.visible) {
-                this._outerSplitview.setViewVisible(this._rightIndex, false);
-            }
-        }
-        if (data.top) {
-            this._topView?.restoreExpandedSize(data.top.size);
-            this._topView?.setCollapsed(data.top.collapsed ?? false);
-            this._middleColumn.resizeView(
-                'top',
-                data.top.collapsed
-                    ? (this._topView?.collapsedSize ?? data.top.size)
-                    : data.top.size
-            );
-            if (!data.top.visible) {
-                this._middleColumn.setViewVisible('top', false);
-            }
-        }
-        if (data.bottom) {
-            this._bottomView?.restoreExpandedSize(data.bottom.size);
-            this._bottomView?.setCollapsed(data.bottom.collapsed ?? false);
-            this._middleColumn.resizeView(
-                'bottom',
-                data.bottom.collapsed
-                    ? (this._bottomView?.collapsedSize ?? data.bottom.size)
-                    : data.bottom.size
-            );
-            if (!data.bottom.visible) {
-                this._middleColumn.setViewVisible('bottom', false);
+            if (!entry.visible) {
+                this.setEdgeGroupVisible(position, false);
             }
         }
     }

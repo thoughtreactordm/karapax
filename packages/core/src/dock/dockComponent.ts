@@ -114,13 +114,18 @@ import {
     type WithReason,
 } from './transaction';
 import type {
+    EdgeGroupAutoHide,
+    EdgeGroupAutoHideOptions,
     EdgeGroupPosition,
     EdgeGroupOptions,
     SerializedEdgeGroups,
     IEdgeGroupHost} from './dockShell';
 import {
+    EDGE_POSITIONS,
+    resolveEdgeGroupAutoHide,
     ShellManager
 } from './dockShell';
+import { EdgeAutoHideController } from './edgeAutoHide';
 import type { DockGroupPanelApi } from '../api/dockGroupPanelApi';
 import type {
     DockTabGroupColorEntry} from './tabGroupAccent';
@@ -548,6 +553,15 @@ export class DockComponent
     readonly onDidMaximizedGroupChange = this._onDidMaximizedGroupChange.event;
 
     private readonly _shellManager: ShellManager | undefined;
+    private readonly _edgeAutoHide: EdgeAutoHideController | undefined;
+    private _overlayEdgeKey = '';
+    private readonly _onDidEdgeOverlayChange = new Emitter<void>();
+    /**
+     * Internal: the set of rails revealed as overlays changed. The panel
+     * geometry event (W1-21) reports {@link overlayEdgeGroups} as `coveredBy`.
+     */
+    readonly onDidEdgeOverlayChange: Event<void> =
+        this._onDidEdgeOverlayChange.event;
     private _inShellLayout = false;
     private _suspended = false;
     private _relayoutOnResume = false;
@@ -939,6 +953,23 @@ export class DockComponent
         // into the shell so overflow dropdowns in edge groups position correctly
         this.popupService.updateRoot(this._shellManager.element);
         this._shellThemeClassnames = new Classnames(this._shellManager.element);
+
+        const shell = this._shellManager;
+        this._edgeAutoHide = new EdgeAutoHideController({
+            rootElement: shell.element,
+            getElement: (position) => shell.getEdgeGroupElement(position),
+            getSash: (position) => shell.getEdgeGroupSash(position),
+            getAutoHide: (position) =>
+                resolveEdgeGroupAutoHide(shell.getEdgeGroupAutoHide(position)),
+            isCollapsed: (position) => shell.isEdgeGroupCollapsed(position),
+            setCollapsed: (position, collapsed) => {
+                const group = this._edgeGroupService?.get(position);
+                if (group) {
+                    this.setEdgeGroupCollapsed(group, collapsed);
+                }
+            },
+        });
+        this.addDisposables(this._edgeAutoHide, this._onDidEdgeOverlayChange);
 
         // Anchor the overlay container to the shell element so that edge groups
         // (which live outside this.element in the shell layout) are covered when
@@ -1424,6 +1455,7 @@ export class DockComponent
                 options,
                 group as IEdgeGroupHost
             );
+            this._edgeAutoHide?.refresh();
 
             return group.api;
         });
@@ -1478,22 +1510,109 @@ export class DockComponent
             group.dispose();
             this._groups.delete(group.id);
             this._onDidRemoveGroup.fire(group);
+            this._edgeAutoHide?.refresh();
+            this._syncEdgeOverlays();
         });
     }
 
+    /**
+     * Collapse or expand an edge rail. An auto-hide rail with
+     * `reveal: 'overlay'` expands above the grid instead of resizing it.
+     */
     setEdgeGroupCollapsed(group: DockGroupPanel, collapsed: boolean): void {
         const position = this._edgeGroupService?.findPositionOf(group);
         if (!position) {
             return;
         }
-        if (this._shellManager!.isEdgeGroupCollapsed(position) === collapsed) {
+        const shell = this._shellManager!;
+        const overlay =
+            !collapsed &&
+            resolveEdgeGroupAutoHide(shell.getEdgeGroupAutoHide(position))
+                ?.reveal === 'overlay';
+        const wasCollapsed = shell.isEdgeGroupCollapsed(position);
+        if (
+            wasCollapsed === collapsed &&
+            shell.isEdgeGroupOverlay(position) === overlay
+        ) {
             // Skip the splitview resize on a no-op: with non-zero theme gap,
             // redundant resizeView calls accumulate rounding drift that
             // gradually shrinks the group.
             return;
         }
-        this._shellManager!.setEdgeGroupCollapsed(position, collapsed);
-        group.api._onDidCollapsedChange.fire({ isCollapsed: collapsed });
+        shell.setEdgeGroupCollapsed(position, collapsed, overlay);
+        this._syncEdgeOverlays();
+        if (wasCollapsed !== collapsed) {
+            group.api._onDidCollapsedChange.fire({ isCollapsed: collapsed });
+        }
+        this._edgeAutoHide?.didChangeCollapsed(position);
+    }
+
+    getEdgeGroupAutoHide(
+        group: DockGroupPanel
+    ): Required<EdgeGroupAutoHideOptions> | undefined {
+        const position = this._edgeGroupService?.findPositionOf(group);
+        return position
+            ? resolveEdgeGroupAutoHide(
+                  this._shellManager!.getEdgeGroupAutoHide(position)
+              )
+            : undefined;
+    }
+
+    /**
+     * Turn auto-hide on, off, or change its settings. A rail that is open
+     * stays open in the new mode: turning auto-hide off pins it in place, and
+     * turning it on leaves it revealed until nothing holds it.
+     */
+    setEdgeGroupAutoHide(
+        group: DockGroupPanel,
+        autoHide: EdgeGroupAutoHide
+    ): void {
+        const position = this._edgeGroupService?.findPositionOf(group);
+        if (!position) {
+            return;
+        }
+        const shell = this._shellManager!;
+        shell.setEdgeGroupAutoHide(position, autoHide);
+        if (!shell.isEdgeGroupCollapsed(position)) {
+            // Re-apply the open state: overlay and in-place differ.
+            this.setEdgeGroupCollapsed(group, false);
+        }
+        this._edgeAutoHide?.refresh();
+        // The setting is part of the serialized layout.
+        this._bufferOnDidLayoutChange.fire();
+    }
+
+    /**
+     * Internal: rails currently revealed as overlays above the grid, with
+     * their viewport rectangles.
+     */
+    get overlayEdgeGroups(): {
+        position: EdgeGroupPosition;
+        group: DockGroupPanel;
+        rect: DOMRect;
+    }[] {
+        const result = [];
+        for (const position of EDGE_POSITIONS) {
+            const group = this._edgeGroupService?.get(position);
+            if (group && this._shellManager?.isEdgeGroupOverlay(position)) {
+                result.push({
+                    position,
+                    group,
+                    rect: group.element.getBoundingClientRect(),
+                });
+            }
+        }
+        return result;
+    }
+
+    private _syncEdgeOverlays(): void {
+        const key = EDGE_POSITIONS.filter((position) =>
+            this._shellManager?.isEdgeGroupOverlay(position)
+        ).join(',');
+        if (key !== this._overlayEdgeKey) {
+            this._overlayEdgeKey = key;
+            this._onDidEdgeOverlayChange.fire();
+        }
     }
 
     isEdgeGroupCollapsed(group: DockGroupPanel): boolean {
@@ -1902,7 +2021,10 @@ export class DockComponent
                     | GroupPanelViewState
                     | undefined;
                 const id = groupState?.id ?? `${_position}-group`;
-                this.addEdgeGroup(_position, { id });
+                this.addEdgeGroup(_position, {
+                    id,
+                    autoHide: fixedData.autoHide,
+                });
             }
         }
 
@@ -1971,6 +2093,8 @@ export class DockComponent
         }
 
         this._shellManager!.fromJSON(edgeGroups);
+        this._edgeAutoHide?.refresh();
+        this._syncEdgeOverlays();
     }
 
     clear(): void {
