@@ -29,6 +29,10 @@ export interface GroupChangedEvent {
     // empty
 }
 
+export interface PinnedChangeEvent {
+    readonly isPinned: boolean;
+}
+
 export type DockPanelMoveParams = DockGroupMoveParams;
 
 export interface DockPanelApi extends Omit<
@@ -52,7 +56,23 @@ export interface DockPanelApi extends Omit<
     readonly onDidRendererChange: Event<RendererChangedEvent>;
     readonly location: DockGroupLocation;
     readonly onDidLocationChange: Event<DockGroupPanelLocationChangeEvent>;
+    /**
+     * Whether the tab is pinned. Pinned tabs lead their group's tab strip,
+     * outside any tab group, and are skipped by `closeOthers()`.
+     */
+    readonly isPinned: boolean;
+    /** Fires when the panel is pinned or unpinned. */
+    readonly onDidPinnedChange: Event<PinnedChangeEvent>;
+    /**
+     * Pin or unpin the tab. Pinning takes it out of its tab group and puts it
+     * at the end of the pinned section; unpinning makes it a loose tab right
+     * after the pinned section. Runs as one layout transaction and is saved
+     * by `toJSON()`.
+     */
+    setPinned(pinned: boolean): void;
     close(): void;
+    /** Close the other panels of this panel's group, except pinned ones. */
+    closeOthers(): void;
     setTitle(title: string): void;
     setRenderer(renderer: DockPanelRenderer): void;
     moveTo(options: DockPanelMoveParams): void;
@@ -84,6 +104,10 @@ export class DockPanelApiImpl
     readonly _onDidRendererChange = new Emitter<RendererChangedEvent>();
     readonly onDidRendererChange = this._onDidRendererChange.event;
 
+    readonly _onDidPinnedChange = new Emitter<PinnedChangeEvent>();
+    readonly onDidPinnedChange: Event<PinnedChangeEvent> =
+        this._onDidPinnedChange.event;
+
     private readonly _onDidLocationChange =
         new Emitter<DockGroupPanelLocationChangeEvent>();
     readonly onDidLocationChange: Event<DockGroupPanelLocationChangeEvent> =
@@ -105,6 +129,10 @@ export class DockPanelApiImpl
 
     get renderer(): DockPanelRenderer {
         return this.panel.renderer;
+    }
+
+    get isPinned(): boolean {
+        return this.panel.pinned;
     }
 
     set group(value: DockGroupPanel) {
@@ -150,6 +178,7 @@ export class DockPanelApiImpl
         this.addDisposables(
             this.groupEventsDisposable,
             this._onDidRendererChange,
+            this._onDidPinnedChange,
             this._onDidTitleChange,
             this._onDidGroupChange,
             this._onDidActiveGroupChange,
@@ -191,8 +220,20 @@ export class DockPanelApiImpl
         this.panel.setRenderer(renderer);
     }
 
+    setPinned(pinned: boolean): void {
+        this.accessor.withOrigin('api', () =>
+            this.group.model.setPanelPinned(this.panel, pinned)
+        );
+    }
+
     close(): void {
         this.group.model.closePanel(this.panel);
+    }
+
+    closeOthers(): void {
+        this.accessor.withOrigin('api', () =>
+            this.group.model.closeOthers(this.panel)
+        );
     }
 
     maximize(): void {

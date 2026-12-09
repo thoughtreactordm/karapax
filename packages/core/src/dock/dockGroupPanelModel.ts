@@ -32,7 +32,8 @@ import {
 import type {
     GroupDragEvent,
     ITabsContainer,
-    TabDragEvent} from './components/titlebar/tabsContainer';
+    TabDragEvent,
+    TabDropIndexEvent} from './components/titlebar/tabsContainer';
 import {
     TabsContainer,
 } from './components/titlebar/tabsContainer';
@@ -270,6 +271,11 @@ export class DockGroupPanelModel
     private _height = 0;
 
     private readonly _panels: IDockPanel[] = [];
+    /**
+     * A pinned panel being dropped into a tab group: placed where it was
+     * dropped, as if unpinned, because it is about to be unpinned.
+     */
+    private _joiningTabGroup: string | undefined;
     private readonly _panelDisposables = new Map<string, IDisposable>();
     private readonly _tabGroupDisposables = new Map<string, IDisposable>();
     private readonly _pendingMicrotaskDisposables = new Set<IDisposable>();
@@ -585,51 +591,21 @@ export class DockGroupPanelModel
                 const dragData = getPanelData();
                 const draggedPanelId = dragData?.panelId ?? null;
 
-                const accepted = this.handleDropEvent(
-                    'header',
-                    event.event,
-                    'center',
-                    event.index
-                );
-                if (!accepted) {
-                    return;
-                }
+                // A pinned tab dropped into a tab group is unpinned. It
+                // lands where it was dropped (not in the pinned section), so
+                // the move and the unpin are one transaction.
+                const pinnedIntoTabGroup =
+                    !!draggedPanelId &&
+                    !!event.targetTabGroupId &&
+                    this._tabGroupMap.has(event.targetTabGroupId) &&
+                    !!this.accessor.getGroupPanel?.(draggedPanelId)?.pinned;
 
-                // Update tab group membership after the move completes
-                if (draggedPanelId && event.targetTabGroupId) {
-                    // Compute the local index within the target tab group
-                    // from the global panel index so the panel is inserted
-                    // at the correct position, not just appended.
-                    const tabGroup = this._tabGroupMap.get(
-                        event.targetTabGroupId
+                if (pinnedIntoTabGroup) {
+                    this.accessor.mutation('move', () =>
+                        this._handleTabDrop(event, draggedPanelId, true)
                     );
-                    let localIndex: number | undefined;
-                    if (tabGroup) {
-                        const globalIdx = this._panels.findIndex(
-                            (p) => p.id === draggedPanelId
-                        );
-                        if (globalIdx !== -1) {
-                            // Count how many of this group's panels
-                            // appear before the dragged panel
-                            localIndex = 0;
-                            for (const pid of tabGroup.panelIds) {
-                                const pidIdx = this._panels.findIndex(
-                                    (p) => p.id === pid
-                                );
-                                if (pidIdx < globalIdx) {
-                                    localIndex++;
-                                }
-                            }
-                        }
-                    }
-                    this.addPanelToTabGroup(
-                        event.targetTabGroupId,
-                        draggedPanelId,
-                        localIndex
-                    );
-                } else if (draggedPanelId && event.targetTabGroupId === null) {
-                    // Dropped outside any group — remove from current group
-                    this.removePanelFromTabGroup(draggedPanelId);
+                } else {
+                    this._handleTabDrop(event, draggedPanelId, false);
                 }
             }),
 
@@ -717,6 +693,68 @@ export class DockGroupPanelModel
         );
     }
 
+    /** Apply a drop on the tab strip (see the `tabsContainer.onDrop` wiring). */
+    private _handleTabDrop(
+        event: TabDropIndexEvent,
+        draggedPanelId: string | null,
+        pinnedIntoTabGroup: boolean
+    ): void {
+        this._joiningTabGroup = pinnedIntoTabGroup
+            ? (draggedPanelId ?? undefined)
+            : undefined;
+        let accepted: boolean;
+        try {
+            accepted = this.handleDropEvent(
+                'header',
+                event.event,
+                'center',
+                event.index
+            );
+        } finally {
+            this._joiningTabGroup = undefined;
+        }
+        if (!accepted) {
+            return;
+        }
+
+        // Update tab group membership after the move completes
+        if (draggedPanelId && event.targetTabGroupId) {
+            // Compute the local index within the target tab group
+            // from the global panel index so the panel is inserted
+            // at the correct position, not just appended.
+            const tabGroup = this._tabGroupMap.get(
+                event.targetTabGroupId
+            );
+            let localIndex: number | undefined;
+            if (tabGroup) {
+                const globalIdx = this._panels.findIndex(
+                    (p) => p.id === draggedPanelId
+                );
+                if (globalIdx !== -1) {
+                    // Count how many of this group's panels
+                    // appear before the dragged panel
+                    localIndex = 0;
+                    for (const pid of tabGroup.panelIds) {
+                        const pidIdx = this._panels.findIndex(
+                            (p) => p.id === pid
+                        );
+                        if (pidIdx < globalIdx) {
+                            localIndex++;
+                        }
+                    }
+                }
+            }
+            this.addPanelToTabGroup(
+                event.targetTabGroupId,
+                draggedPanelId,
+                localIndex
+            );
+        } else if (draggedPanelId && event.targetTabGroupId === null) {
+            // Dropped outside any group — remove from current group
+            this.removePanelFromTabGroup(draggedPanelId);
+        }
+    }
+
     private _scheduleTabGroupUpdate(): void {
         if (this._pendingTabGroupUpdate) {
             return;
@@ -741,6 +779,112 @@ export class DockGroupPanelModel
         return this.accessor.mutation
             ? this.accessor.mutation('tab-group', func)
             : func();
+    }
+
+    /** How many pinned tabs lead the strip. */
+    get pinnedCount(): number {
+        let count = 0;
+        while (count < this._panels.length && this._panels[count].pinned) {
+            count++;
+        }
+        return count;
+    }
+
+    private _leadsStrip(panel: IDockPanel): boolean {
+        return !!panel.pinned && panel.id !== this._joiningTabGroup;
+    }
+
+    /**
+     * Pin or unpin `panel`. Pinning takes it out of its tab group and puts it
+     * at the end of the pinned section; unpinning puts it right after the
+     * pinned section, as a loose tab.
+     */
+    setPanelPinned(panel: IDockPanel, pinned: boolean): void {
+        if (!this._panels.includes(panel) || !!panel.pinned === pinned) {
+            return;
+        }
+        const apply = () => {
+            if (pinned) {
+                this.removePanelFromTabGroup(panel.id);
+            }
+            panel.setPinnedFlag(pinned);
+            this._keepPinnedLeading();
+            this.accessor.fireLayoutChange?.();
+        };
+        if (this.accessor.mutation) {
+            this.accessor.mutation('pin', apply);
+        } else {
+            apply();
+        }
+    }
+
+    /** Unpin `panel` (about to join a tab group) without a transaction of its own. */
+    private _unpinForTabGroup(panel: IDockPanel): void {
+        if (!panel.pinned) {
+            return;
+        }
+        panel.setPinnedFlag(false);
+        this._keepPinnedLeading();
+        this.accessor.fireLayoutChange?.();
+    }
+
+    /**
+     * Restore the strip order invariant: pinned tabs first, each section in
+     * its current relative order.
+     */
+    private _keepPinnedLeading(): void {
+        const order = [
+            ...this._panels.filter((p) => p.pinned),
+            ...this._panels.filter((p) => !p.pinned),
+        ];
+        let moved = false;
+        order.forEach((panel, index) => {
+            moved = this._placePanel(panel, index) || moved;
+        });
+        if (moved) {
+            this.tabsContainer.updateTabGroups();
+        }
+    }
+
+    /** Move `panel` to `index` in both the flat list and the tab strip. */
+    private _placePanel(panel: IDockPanel, index: number): boolean {
+        const current = this._panels.indexOf(panel);
+        if (current === -1 || current === index) {
+            return false;
+        }
+        this._panels.splice(current, 1);
+        this._panels.splice(index, 0, panel);
+        this.tabsContainer.delete(panel.id);
+        this.tabsContainer.openPanel(panel, index);
+        if (this._activePanel === panel) {
+            // The strip rebuilt the tab; give it back its active state.
+            this.tabsContainer.setActivePanel(panel);
+        }
+        return true;
+    }
+
+    /**
+     * Close every other panel of this group except pinned ones, as one
+     * transaction.
+     */
+    closeOthers(panel: IDockPanel): void {
+        if (!this._panels.includes(panel)) {
+            return;
+        }
+        const others = this._panels.filter((p) => p !== panel && !p.pinned);
+        if (others.length === 0) {
+            return;
+        }
+        const close = () => {
+            for (const other of others) {
+                this.doClose(other);
+            }
+        };
+        if (this.accessor.mutation) {
+            this.accessor.mutation('remove', close);
+        } else {
+            close();
+        }
     }
 
     createTabGroup(options?: CreateTabGroupOptions): ITabGroup {
@@ -816,7 +960,8 @@ export class DockGroupPanelModel
         }
 
         // Ensure the panel actually exists in this group model
-        if (!this._panels.some((p) => p.id === panelId)) {
+        const panel = this._panels.find((p) => p.id === panelId);
+        if (!panel) {
             return;
         }
 
@@ -830,6 +975,9 @@ export class DockGroupPanelModel
             if (existingGroup) {
                 this.removePanelFromTabGroup(panelId);
             }
+
+            // Tab groups never hold pinned tabs: joining one unpins.
+            this._unpinForTabGroup(panel);
 
             tabGroup.addPanel(panelId, index);
             this._panelToTabGroup.set(panelId, tabGroup);
@@ -879,6 +1027,11 @@ export class DockGroupPanelModel
 
         if (!targetGroup) {
             return;
+        }
+
+        const panel = this._panels.find((p) => p.id === sourcePanelId);
+        if (panel) {
+            this._unpinForTabGroup(panel);
         }
 
         if (sourceGroup) {
@@ -944,9 +1097,10 @@ export class DockGroupPanelModel
         // Adjust target index to account for removed panels
         const adjustedIndex = targetIndex - groupPanelsBefore;
 
-        // Clamp target index to valid range after removal
+        // Clamp target index to valid range after removal; a tab group
+        // never goes inside the pinned section.
         const insertAt = Math.max(
-            0,
+            this.pinnedCount,
             Math.min(adjustedIndex, this._panels.length)
         );
 
@@ -1178,8 +1332,10 @@ export class DockGroupPanelModel
 
             const concreteGroup = this._tabGroupMap.get(tabGroup.id)!;
             for (const panelId of data.panelIds) {
-                // Only add panels that actually exist in this group model
-                if (this._panels.some((p) => p.id === panelId)) {
+                // Only add panels that actually exist in this group model;
+                // a pinned tab is never in a tab group.
+                const member = this._panels.find((p) => p.id === panelId);
+                if (member && !member.pinned) {
                     tabGroup.addPanel(panelId);
                     this._panelToTabGroup.set(panelId, concreteGroup);
                     this._enforceContiguity(concreteGroup, panelId);
@@ -1399,6 +1555,14 @@ export class DockGroupPanelModel
             options.index > this.panels.length
         ) {
             options.index = this.panels.length;
+        }
+
+        if (!this._panels.includes(panel)) {
+            // Pinned tabs lead the strip and only reorder among themselves.
+            const pinnedCount = this.pinnedCount;
+            options.index = this._leadsStrip(panel)
+                ? Math.min(options.index, pinnedCount)
+                : Math.max(options.index, pinnedCount);
         }
 
         const skipSetActive = !!options.skipSetActive;
@@ -1747,7 +1911,9 @@ export class DockGroupPanelModel
         this._onWillDrop.fire(willDropEvent);
 
         if (willDropEvent.defaultPrevented) {
-            return true;
+            // Not accepted: the tab-strip caller must not then change tab
+            // group membership (or pin state) for a vetoed drop.
+            return false;
         }
 
         const data = getPanelData();

@@ -114,6 +114,7 @@ export type {
 export type {
     TitleEvent,
     RendererChangedEvent,
+    PinnedChangeEvent,
     DockPanelApi,
     DockPanelMoveParams,
 } from './api/dockPanelApi';

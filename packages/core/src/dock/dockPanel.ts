@@ -21,6 +21,8 @@ export interface IDockPanel extends IDisposable, IPanel {
     readonly api: DockPanelApi;
     readonly title: string | undefined;
     readonly params: Parameters | undefined;
+    /** Whether the tab is pinned (see `api.setPinned`). */
+    readonly pinned: boolean;
     readonly minimumWidth?: number;
     readonly minimumHeight?: number;
     readonly maximumWidth?: number;
@@ -30,6 +32,11 @@ export interface IDockPanel extends IDisposable, IPanel {
         options?: { skipSetActive?: boolean }
     ): void;
     updateFromStateModel(state: GroupviewPanelState): void;
+    /**
+     * Set the pin flag only. The group model owns the tab order and calls
+     * this; use `api.setPinned` to pin a tab.
+     */
+    setPinnedFlag(pinned: boolean): void;
     init(params: IGroupPanelInitParameters): void;
     toJSON(): GroupviewPanelState;
     setTitle(title: string): void;
@@ -47,6 +54,7 @@ export class DockPanel
     private _params?: Parameters;
     private _title: string | undefined;
     private _renderer: DockPanelRenderer | undefined;
+    private _pinned: boolean;
 
     private _minimumWidth: number | undefined;
     private _minimumHeight: number | undefined;
@@ -59,6 +67,10 @@ export class DockPanel
 
     get title(): string | undefined {
         return this._title;
+    }
+
+    get pinned(): boolean {
+        return this._pinned;
     }
 
     get group(): DockGroupPanel {
@@ -93,10 +105,12 @@ export class DockPanel
         private readonly containerApi: DockApi,
         group: DockGroupPanel,
         readonly view: IDockPanelModel,
-        options: { renderer?: DockPanelRenderer } & Partial<Constraints>
+        options: { renderer?: DockPanelRenderer; pinned?: boolean } &
+            Partial<Constraints>
     ) {
         super();
         this._renderer = options.renderer;
+        this._pinned = !!options.pinned;
         this._group = group;
         this._minimumWidth = options.minimumWidth;
         this._minimumHeight = options.minimumHeight;
@@ -166,7 +180,16 @@ export class DockPanel
             maximumHeight: this._maximumHeight,
             minimumWidth: this._minimumWidth,
             maximumWidth: this._maximumWidth,
+            pinned: this._pinned || undefined,
         };
+    }
+
+    setPinnedFlag(pinned: boolean): void {
+        if (this._pinned === pinned) {
+            return;
+        }
+        this._pinned = pinned;
+        this.api._onDidPinnedChange.fire({ isPinned: pinned });
     }
 
     setTitle(title: string): void {
@@ -226,6 +249,8 @@ export class DockPanel
         this.update({ params: state.params ?? {} });
         this.setTitle(state.title ?? this.id);
         this.setRenderer(state.renderer ?? this.accessor.renderer);
+        // Applied before the restore re-opens the panel, which places it.
+        this.setPinnedFlag(!!state.pinned);
 
         // state.contentComponent;
         // state.tabComponent;
