@@ -319,6 +319,11 @@ export class Splitview {
         this.saveProportions();
     }
 
+    /** The sash between the views at `index` and `index + 1`. */
+    getSashElement(index: number): HTMLElement | undefined {
+        return this.sashes[index]?.container;
+    }
+
     getViewSize(index: number): number {
         if (index < 0 || index >= this.viewItems.length) {
             return -1;

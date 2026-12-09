@@ -82,6 +82,15 @@
     :where(.kx-groupview > .kx-content-container) { flex-grow: 1; min-width: 0; min-height: 0; }
     :where(.kx-groupview[data-collapsed] > .kx-content-container) { display: none; }
 
+    /* An auto-hide rail revealed as an overlay keeps its collapsed slot and
+       floats over the grid; JS sets its open size inline. */
+    :where(.kx-view:has(> .kx-edge-group[data-reveal='overlay'])) { overflow: visible; z-index: 100; }
+    :where(.kx-edge-group[data-reveal='overlay']) { position: absolute; top: 0; left: 0; }
+    :where(.kx-edge-group[data-reveal='overlay']:is([data-edge='top'], [data-edge='bottom'])) { width: 100%; }
+    :where(.kx-edge-group[data-reveal='overlay'][data-edge='right']) { left: auto; right: 0; }
+    :where(.kx-edge-group[data-reveal='overlay'][data-edge='bottom']) { top: auto; bottom: 0; }
+    :where(.kx-render-overlay[data-reveal='overlay']) { z-index: 101; }
+
     /* ---- Header: tabs and actions -------------------------------------- */
 
     :where(.kx-tabs-and-actions-container) { display: flex; flex-shrink: 0; box-sizing: border-box; }

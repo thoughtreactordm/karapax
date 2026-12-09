@@ -17,6 +17,10 @@ import type {
 import {
     GridviewPanelApiImpl
 } from './gridviewPanelApi';
+import type {
+    EdgeGroupAutoHide,
+    EdgeGroupAutoHideOptions,
+} from '../dock/dockShell';
 
 export interface DockGroupMoveParams {
     group?: DockGroupPanel;
@@ -82,6 +86,16 @@ export interface DockGroupPanelApi extends GridviewPanelApi {
      * Always returns false for non-edge groups.
      */
     isCollapsed(): boolean;
+    /**
+     * The auto-hide settings in effect (edge groups only), or `undefined`
+     * when the group does not auto-hide.
+     */
+    readonly autoHide: Required<EdgeGroupAutoHideOptions> | undefined;
+    /**
+     * Turn auto-hide on (`true` or settings) or off (`false`) for this edge
+     * group. Saved in `toJSON`. No-op for non-edge groups.
+     */
+    setAutoHide(autoHide: EdgeGroupAutoHide): void;
 }
 
 export interface DockGroupPanelLocationChangeEvent {
@@ -277,6 +291,20 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
             return false;
         }
         return this.accessor.isEdgeGroupCollapsed(this._group);
+    }
+
+    get autoHide(): Required<EdgeGroupAutoHideOptions> | undefined {
+        if (!this._group) {
+            return undefined;
+        }
+        return this.accessor.getEdgeGroupAutoHide(this._group);
+    }
+
+    setAutoHide(autoHide: EdgeGroupAutoHide): void {
+        if (!this._group) {
+            return;
+        }
+        this.accessor.setEdgeGroupAutoHide(this._group, autoHide);
     }
 
     override initialize(group: DockGroupPanel): void {
