@@ -76,6 +76,14 @@ export interface EdgeGroupOptions {
      * rail starts collapsed.
      */
     autoHide?: EdgeGroupAutoHide;
+    /**
+     * Remove the rail when its last panel leaves, inside the same batch and
+     * with its reason. Default `true`. A rail in a protected zone is always
+     * kept, whatever this says.
+     */
+    removeWhenEmpty?: boolean;
+    /** Zone label (see the dock's `zones` option). Saved in `toJSON`. */
+    zone?: string;
 }
 
 export interface SerializedEdgeGroup {
@@ -83,6 +91,9 @@ export interface SerializedEdgeGroup {
     visible: boolean;
     collapsed?: boolean;
     autoHide?: EdgeGroupAutoHide;
+    /** Only written when the rail opted out (`false`). */
+    removeWhenEmpty?: false;
+    zone?: string;
     group?: unknown;
 }
 
@@ -1036,12 +1047,49 @@ export class ShellManager implements IDisposable {
         position: EdgeGroupPosition,
         autoHide: EdgeGroupAutoHide | undefined
     ): void {
+        this._updateConfig(position, { autoHide: autoHide || undefined });
+    }
+
+    setEdgeGroupZone(position: EdgeGroupPosition, zone: string | undefined): void {
+        this._updateConfig(position, { zone });
+    }
+
+    /** The rail's options as they stand now (copy). */
+    getEdgeGroupOptions(
+        position: EdgeGroupPosition
+    ): EdgeGroupOptions | undefined {
+        const config = this._viewConfigs.get(position);
+        return config ? { ...config } : undefined;
+    }
+
+    /**
+     * The options that would recreate the rail as it is now: its current
+     * settings and its open size. Collapsed state is left out.
+     */
+    captureEdgeGroupOptions(
+        position: EdgeGroupPosition
+    ): EdgeGroupOptions | undefined {
+        const config = this._viewConfigs.get(position);
+        const view = this._getView(position);
+        if (!config || !view) {
+            return undefined;
+        }
+        const { collapsed: _collapsed, ...rest } = config;
+        return {
+            ...rest,
+            initialSize: view.isSlotCollapsed
+                ? view.lastExpandedSize
+                : this._getViewSize(position),
+        };
+    }
+
+    private _updateConfig(
+        position: EdgeGroupPosition,
+        patch: Partial<EdgeGroupOptions>
+    ): void {
         const config = this._viewConfigs.get(position);
         if (config) {
-            this._viewConfigs.set(position, {
-                ...config,
-                autoHide: autoHide || undefined,
-            });
+            this._viewConfigs.set(position, { ...config, ...patch });
         }
     }
 
@@ -1128,6 +1176,13 @@ export class ShellManager implements IDisposable {
                 entry.autoHide =
                     typeof autoHide === 'object' ? { ...autoHide } : autoHide;
             }
+            const config = this._viewConfigs.get(position);
+            if (config?.removeWhenEmpty === false) {
+                entry.removeWhenEmpty = false;
+            }
+            if (config?.zone !== undefined) {
+                entry.zone = config.zone;
+            }
             edgeGroups[position] = entry;
         }
 
@@ -1142,7 +1197,12 @@ export class ShellManager implements IDisposable {
                 continue;
             }
 
-            this.setEdgeGroupAutoHide(position, entry.autoHide);
+            this._updateConfig(position, {
+                autoHide: entry.autoHide || undefined,
+                removeWhenEmpty:
+                    entry.removeWhenEmpty === false ? false : undefined,
+                zone: entry.zone,
+            });
             const collapsed = !!entry.collapsed || !!entry.autoHide;
 
             // Always restore the expanded size first. toJSON always records the

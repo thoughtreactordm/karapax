@@ -7331,9 +7331,11 @@ describe('dockComponent', () => {
             dock.dispose();
         });
 
-        test('moveGroup from edge to grid leaves edge group empty and collapsed (#1235)', () => {
+        test('moveGroup from edge to grid leaves an opted-out edge group empty and collapsed (#1235)', () => {
             const c = document.createElement('div');
-            const dock = createFixedDock(c, ['left']);
+            const dock = createFixedDock(c, ['left'], {
+                left: { id: 'left-group', removeWhenEmpty: false },
+            });
             dock.layout(1000, 800);
 
             const edgeGroup = dock.groups.find(
@@ -7385,9 +7387,11 @@ describe('dockComponent', () => {
             dock.dispose();
         });
 
-        test('moveGroup from edge to grid does not destroy the edge group', () => {
+        test('moveGroup from edge to grid does not destroy an opted-out edge group', () => {
             const c = document.createElement('div');
-            const dock = createFixedDock(c, ['right']);
+            const dock = createFixedDock(c, ['right'], {
+                right: { id: 'right-group', removeWhenEmpty: false },
+            });
             dock.layout(1000, 800);
 
             const edgeGroup = dock.groups.find(
@@ -7445,13 +7449,25 @@ describe('dockComponent', () => {
                     width: 1000,
                     orientation: Orientation.HORIZONTAL,
                 },
-                panels: {},
+                panels: {
+                    'left-panel': {
+                        id: 'left-panel',
+                        contentComponent: 'default',
+                    },
+                },
                 edgeGroups: {
-                    left: { size: 220, visible: true },
+                    left: {
+                        size: 220,
+                        visible: true,
+                        group: { id: 'left-group', views: ['left-panel'] },
+                    },
                 },
             });
 
             expect(dock.getEdgeGroup('left')).toBeDefined();
+            expect(dock.getGroupPanel('left-panel')?.group.id).toBe(
+                'left-group'
+            );
             dock.dispose();
         });
     });
