@@ -127,7 +127,22 @@ export type DockHeaderDirection = 'horizontal' | 'vertical';
 
 export type DockDndStrategy = 'auto' | 'pointer' | 'html5';
 
+/**
+ * Rules for one zone, keyed by zone label in {@link DockOptions.zones}.
+ * Code, never serialized. Only `protected` is honoured so far, and only for
+ * edge rails; W1-17 extends this to groups, drops and locks.
+ */
+export interface ZonePolicy {
+    /** Rails in this zone are never removed for being empty. */
+    protected?: boolean;
+}
+
 export interface DockOptions {
+    /**
+     * Zone policies by zone label. A rail joins a zone with
+     * `addEdgeGroup(position, { zone })`.
+     */
+    zones?: Record<string, ZonePolicy>;
     /**
      * Disable the auto-resizing which is controlled through a `ResizeObserver`.
      * Call `.layout(width, height)` to manually resize the container.
@@ -324,6 +339,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
      * when we add or remove new properties to `DockOptions`
      */
     const properties: Record<keyof DockOptions, undefined> = {
+        zones: undefined,
         disableAutoResizing: undefined,
         suspended: undefined,
         hideBorders: undefined,

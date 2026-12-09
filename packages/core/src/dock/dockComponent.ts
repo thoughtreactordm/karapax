@@ -554,6 +554,22 @@ export class DockComponent
 
     private readonly _shellManager: ShellManager | undefined;
     private readonly _edgeAutoHide: EdgeAutoHideController | undefined;
+    /**
+     * Rails whose last panel left during the open transaction. Checked when
+     * the outermost mutation finishes; a rail that got a panel back in the
+     * meantime stays.
+     */
+    private readonly _emptiedEdgeRails = new Set<EdgeGroupPosition>();
+    /** A restore ran in this transaction: check every rail, not just emptied ones. */
+    private _sweepAllEdgeRails = false;
+    /**
+     * Options of rails removed for being empty, by position, so a drop on
+     * that edge brings the rail back as it was. Kept for the dock's lifetime.
+     */
+    private readonly _removedEdgeRails = new Map<
+        EdgeGroupPosition,
+        EdgeGroupOptions
+    >();
     private _overlayEdgeKey = '';
     private readonly _onDidEdgeOverlayChange = new Emitter<void>();
     /**
@@ -1181,7 +1197,30 @@ export class DockComponent
 
                     const data = getPanelData();
 
-                    if (data) {
+                    if (
+                        data &&
+                        event.position !== 'center' &&
+                        this._removedEdgeRails.has(event.position)
+                    ) {
+                        // A rail was removed from this edge for being
+                        // empty: the drop brings it back instead of
+                        // splitting the grid.
+                        this.mutation('move', () => {
+                            const rail = this.restoreRemovedEdgeRail(
+                                event.position as EdgeGroupPosition
+                            );
+                            if (!rail) {
+                                return;
+                            }
+                            this.moveGroupOrPanel({
+                                from: {
+                                    groupId: data.groupId,
+                                    panelId: data.panelId ?? undefined,
+                                },
+                                to: { group: rail, position: 'center' },
+                            });
+                        });
+                    } else if (data) {
                         this.moveGroupOrPanel({
                             from: {
                                 groupId: data.groupId,
@@ -1440,14 +1479,17 @@ export class DockComponent
             group.model.location = { type: 'edge', position };
             group.model.headerPosition = position;
 
-            // Collapse when the group becomes empty
+            // Collapse when the group becomes empty, and queue it for
+            // removeWhenEmpty.
             const autoCollapseDisposable = group.model.onDidRemovePanel(() => {
                 if (group.model.isEmpty) {
                     this.setEdgeGroupCollapsed(group, true);
+                    this.didEmptyEdgeRail(position);
                 }
             });
 
             service.add(position, group, autoCollapseDisposable);
+            this._removedEdgeRails.delete(position);
             this._onDidAddGroup.fire(group);
 
             this._shellManager!.addEdgeView(
@@ -1501,18 +1543,103 @@ export class DockComponent
                     skipDispose: false,
                 });
             }
-
-            // Remove from the shell splitview
-            this._shellManager!.removeEdgeView(position);
-
-            // Clean up service-tracked state + group itself
-            service.remove(position);
-            group.dispose();
-            this._groups.delete(group.id);
-            this._onDidRemoveGroup.fire(group);
-            this._edgeAutoHide?.refresh();
-            this._syncEdgeOverlays();
+            this.detachEdgeRail(position, group);
         });
+        // Removed on purpose: a drop on this edge should not bring it back.
+        this._removedEdgeRails.delete(position);
+    }
+
+    private detachEdgeRail(
+        position: EdgeGroupPosition,
+        group: DockGroupPanel
+    ): void {
+        // Remove from the shell splitview
+        this._shellManager!.removeEdgeView(position);
+
+        // Clean up service-tracked state + group itself
+        this._edgeGroupService!.remove(position);
+        this._emptiedEdgeRails.delete(position);
+        group.dispose();
+        this._groups.delete(group.id);
+        this._onDidRemoveGroup.fire(group);
+        this._edgeAutoHide?.refresh();
+        this._syncEdgeOverlays();
+    }
+
+    /** Whether the rail's zone policy guarantees it is never removed. */
+    private isProtectedEdgeZone(zone: string | undefined): boolean {
+        return zone !== undefined && !!this.options.zones?.[zone]?.protected;
+    }
+
+    /** Whether a rail with these options goes away once it is empty. */
+    private removesWhenEmpty(options: {
+        removeWhenEmpty?: boolean;
+        zone?: string;
+    }): boolean {
+        return (
+            options.removeWhenEmpty !== false &&
+            !this.isProtectedEdgeZone(options.zone)
+        );
+    }
+
+    private didEmptyEdgeRail(position: EdgeGroupPosition): void {
+        this._emptiedEdgeRails.add(position);
+        if (this._mutationDepth === 0) {
+            // Emptied outside any transaction: settle it in one of its own.
+            this.mutation('remove', () => undefined);
+        }
+    }
+
+    /**
+     * Runs as the outermost mutation finishes, still inside its transaction,
+     * so the removals are reported with the transaction's reason.
+     */
+    private sweepEmptyEdgeRails(): void {
+        const service = this._edgeGroupService;
+        if (!service || !this._shellManager) {
+            return;
+        }
+        const candidates = this._sweepAllEdgeRails
+            ? EDGE_POSITIONS
+            : [...this._emptiedEdgeRails];
+        for (const position of candidates) {
+            const group = service.get(position);
+            const options = this._shellManager.captureEdgeGroupOptions(position);
+            if (
+                !group ||
+                !options ||
+                group.panels.length > 0 ||
+                !this.removesWhenEmpty(options)
+            ) {
+                continue;
+            }
+            this._removedEdgeRails.set(position, { ...options, id: group.id });
+            this.detachEdgeRail(position, group);
+        }
+    }
+
+    /**
+     * Bring back a rail removed for being empty, with the options it had.
+     * Returns `undefined` when nothing was removed there or a rail exists.
+     */
+    private restoreRemovedEdgeRail(
+        position: EdgeGroupPosition
+    ): DockGroupPanel | undefined {
+        const options = this._removedEdgeRails.get(position);
+        if (
+            !options ||
+            !this._edgeGroupService ||
+            this._edgeGroupService.has(position)
+        ) {
+            return undefined;
+        }
+        this.addEdgeGroup(position, {
+            ...options,
+            id: this._groups.has(options.id)
+                ? this.getNextGroupId()
+                : options.id,
+        });
+        return this._edgeGroupService.get(position);
     }
 
     /**
@@ -1748,6 +1875,13 @@ export class DockComponent
         }
     ): void {
         const existingPanels = new Map<string, IDockPanel>();
+
+        if (!this._rollingBack) {
+            // The restored layout keeps no empty rail that removes itself
+            // when empty, including ones the host added beforehand. A
+            // rollback puts back exactly what was there, so it skips this.
+            this._sweepAllEdgeRails = true;
+        }
 
         let tempGroup: DockGroupPanel | undefined;
 
@@ -2006,26 +2140,49 @@ export class DockComponent
             return;
         }
 
-        // Auto-create edge groups for positions in the serialized state that
-        // don't already have a group registered (e.g. when fromJSON is called
-        // before the user has called addEdgeGroup).
-        for (const _position of [
-            'top',
-            'bottom',
-            'left',
-            'right',
-        ] as EdgeGroupPosition[]) {
-            const fixedData = edgeGroups[_position];
-            if (fixedData && !edgeService.has(_position)) {
-                const groupState = fixedData.group as
-                    | GroupPanelViewState
-                    | undefined;
-                const id = groupState?.id ?? `${_position}-group`;
-                this.addEdgeGroup(_position, {
-                    id,
-                    autoHide: fixedData.autoHide,
-                });
+        // Protected-zone rails keep their zone through a restore that does
+        // not mention it.
+        const protectedZones = new Map<EdgeGroupPosition, string>();
+        for (const [position] of edgeService.entries()) {
+            const zone = this._shellManager!.getEdgeGroupOptions(position)?.zone;
+            if (zone !== undefined && this.isProtectedEdgeZone(zone)) {
+                protectedZones.set(position, zone);
             }
+        }
+
+        // Create the rails the snapshot has and the dock doesn't (e.g. when
+        // fromJSON is called before the host called addEdgeGroup). A rail
+        // that is empty in the snapshot and would remove itself when empty
+        // is skipped, except by a rollback, which restores exactly.
+        for (const _position of EDGE_POSITIONS) {
+            const fixedData = edgeGroups[_position];
+            if (!fixedData || edgeService.has(_position)) {
+                continue;
+            }
+            const groupState = fixedData.group as
+                | GroupPanelViewState
+                | undefined;
+            const hasPanels = (groupState?.views ?? []).some(
+                (panelId) => !!panels[panelId]
+            );
+            if (
+                !hasPanels &&
+                !this._rollingBack &&
+                this.removesWhenEmpty(fixedData)
+            ) {
+                continue;
+            }
+            const id = groupState?.id ?? `${_position}-group`;
+            this.addEdgeGroup(_position, {
+                // Settings the snapshot does not carry (min/max size,
+                // collapsed size) come from the rail last seen there.
+                ...this._removedEdgeRails.get(_position),
+                id,
+                initialSize: fixedData.size,
+                autoHide: fixedData.autoHide,
+                removeWhenEmpty: fixedData.removeWhenEmpty,
+                zone: fixedData.zone,
+            });
         }
 
         // Restore panel contents of edge groups
@@ -2093,6 +2250,11 @@ export class DockComponent
         }
 
         this._shellManager!.fromJSON(edgeGroups);
+        for (const [position, zone] of protectedZones) {
+            if (edgeGroups[position] && edgeGroups[position].zone === undefined) {
+                this._shellManager!.setEdgeGroupZone(position, zone);
+            }
+        }
         this._edgeAutoHide?.refresh();
         this._syncEdgeOverlays();
     }
@@ -2614,6 +2776,9 @@ export class DockComponent
                     'karapax: the batch() callback must be synchronous; do async work before calling batch()'
                 );
             }
+            if (outer) {
+                this.sweepEmptyEdgeRails();
+            }
             return result;
         } catch (err) {
             failed = true;
@@ -2622,6 +2787,10 @@ export class DockComponent
             }
             throw err;
         } finally {
+            if (outer) {
+                this._emptiedEdgeRails.clear();
+                this._sweepAllEdgeRails = false;
+            }
             this._mutationDepth--;
             const rolledBack = failed && snapshot !== undefined;
             if (outer) {
