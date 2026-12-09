@@ -25,6 +25,7 @@ import type { ITabGroup } from './tabGroup';
 import type { CspNonceProvider } from '../dom';
 export type { CspNonceProvider };
 import type { DockTabGroupColorEntry } from './tabGroupAccent';
+import type { PlacementResolver, ZonePolicy } from './zones';
 
 export interface IHeaderActionsRenderer extends IDisposable {
     readonly element: HTMLElement;
@@ -127,22 +128,30 @@ export type DockHeaderDirection = 'horizontal' | 'vertical';
 
 export type DockDndStrategy = 'auto' | 'pointer' | 'html5';
 
-/**
- * Rules for one zone, keyed by zone label in {@link DockOptions.zones}.
- * Code, never serialized. Only `protected` is honoured so far, and only for
- * edge rails; W1-17 extends this to groups, drops and locks.
- */
-export interface ZonePolicy {
-    /** Rails in this zone are never removed for being empty. */
-    protected?: boolean;
-}
+export type {
+    GroupLock,
+    ZonePolicy,
+    ZonePanel,
+    PlacementContext,
+    PlacementResult,
+    PlacementResolver,
+    PlacementTarget,
+} from './zones';
 
 export interface DockOptions {
     /**
-     * Zone policies by zone label. A rail joins a zone with
-     * `addEdgeGroup(position, { zone })`.
+     * Zone policies by zone label. A group joins a zone with
+     * `addGroup({ zone })` or `group.api.setZone(zone)`, a rail with
+     * `addEdgeGroup(position, { zone })`. Change one later with
+     * `api.setZonePolicy(id, policy)`.
      */
     zones?: Record<string, ZonePolicy>;
+    /**
+     * Decides where a panel lands when `addPanel` gets no position, and
+     * where a dropped panel goes. A result that breaks zone or lock rules
+     * falls back to the default target, with a warning in dev builds.
+     */
+    placementResolver?: PlacementResolver;
     /**
      * Disable the auto-resizing which is controlled through a `ResizeObserver`.
      * Call `.layout(width, height)` to manually resize the container.
@@ -340,6 +349,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
      */
     const properties: Record<keyof DockOptions, undefined> = {
         zones: undefined,
+        placementResolver: undefined,
         disableAutoResizing: undefined,
         suspended: undefined,
         hideBorders: undefined,

@@ -1236,6 +1236,14 @@ export class Tabs extends CompositeDisposable {
             return false;
         }
 
+        // Zone and lock rules: no gap opens where the drop is refused.
+        if (
+            this.accessor.canDropOnGroup?.(this.group, 'center', 'tab') ===
+            false
+        ) {
+            return false;
+        }
+
         // Stale-state guard: if a previous drag's anim state is still here
         // but the current drag is a different identity, drop the stale one
         // so the new drag starts from a clean slate.

@@ -87,9 +87,13 @@ export class ContentContainer
             event: DragEvent | PointerEvent,
             position: Position
         ): boolean => {
+            // Zone and lock rules (no overlay where the drop is refused).
             if (
-                this.group.locked === 'no-drop-target' ||
-                (this.group.locked && position === 'center')
+                this.accessor.canDropOnGroup?.(
+                    this.group.owner,
+                    position,
+                    'content'
+                ) === false
             ) {
                 return false;
             }

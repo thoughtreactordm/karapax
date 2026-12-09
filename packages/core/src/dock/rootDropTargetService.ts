@@ -23,6 +23,8 @@ export interface IRootDropTargetHost {
     readonly element: HTMLElement;
     readonly options: DockComponentOptions;
     isGridEmpty(): boolean;
+    /** Zone rules for the current drag landing on the outer edge. */
+    canDropAtRoot?(): boolean;
     rootDropTargetOverrideTarget(): DropTargetTargetModel | undefined;
     /**
      * Build, fire, and return the verdict for an unhandled-drag-over event.
@@ -60,6 +62,9 @@ export class RootDropTargetService implements IRootDropTargetService {
 
             if (data) {
                 if (data.viewId !== host.id) {
+                    return false;
+                }
+                if (host.canDropAtRoot?.() === false) {
                     return false;
                 }
                 if (position === 'center') {

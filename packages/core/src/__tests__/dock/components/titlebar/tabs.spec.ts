@@ -35,7 +35,6 @@ function createTabsForDropTest() {
     });
     const group = fromPartial<DockGroupPanel>({
         id: 'test-group-id',
-        locked: false,
         model: fromPartial({
             canDisplayOverlay: vi.fn().mockReturnValue(true),
             dropTargetContainer: undefined,
@@ -147,7 +146,6 @@ describe('tabs', () => {
                     canDisplayOverlay: vi.fn(),
                     dropTargetContainer: undefined,
                 },
-                locked: false,
             });
         }
 
@@ -301,7 +299,6 @@ describe('tabs', () => {
             });
             const group = fromPartial<DockGroupPanel>({
                 id: 'test-group-id',
-                locked: false,
                 model: fromPartial({
                     canDisplayOverlay: vi.fn().mockReturnValue(true),
                     dropTargetContainer: undefined,

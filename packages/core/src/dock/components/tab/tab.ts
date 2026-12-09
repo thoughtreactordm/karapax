@@ -93,7 +93,10 @@ export class Tab extends CompositeDisposable {
             event: DragEvent | PointerEvent,
             position: Position
         ): boolean => {
-            if (this.group.locked) {
+            if (
+                this.accessor.canDropOnGroup?.(this.group, position, 'tab') ===
+                false
+            ) {
                 return false;
             }
 

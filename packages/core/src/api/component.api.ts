@@ -23,6 +23,7 @@ import type {
     WithReason,
 } from '../dock/transaction';
 import type { Parameters } from '../panel/types';
+import type { ZonePolicy } from '../dock/zones';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type {
     AddGridviewComponentOptions,
@@ -935,6 +936,24 @@ export class DockApi implements CommonApi<SerializedDock> {
 
     updateOptions(options: Partial<DockComponentOptions>) {
         this.component.updateOptions(options);
+    }
+
+    // === Zones (W1-17) ===
+
+    /**
+     * Add, replace or (with `undefined`) drop the policy for a zone.
+     * Policies are code and are not saved in `toJSON`.
+     */
+    setZonePolicy(id: string, policy: ZonePolicy | undefined): void {
+        this.component.setZonePolicy(id, policy);
+    }
+
+    /**
+     * Remove every group and rail in the zone, with their panels. This is
+     * the only way a protected zone goes away. The policy is kept.
+     */
+    removeZone(id: string): void {
+        this.component.withOrigin('api', () => this.component.removeZone(id));
     }
 
     // === Tab Group API ===

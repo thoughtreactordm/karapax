@@ -68,6 +68,20 @@ import {
 import { DockGroupPanel } from './dockGroupPanel';
 import { DockPanelModel } from './dockPanelModel';
 import { getPanelData } from '../dnd/dataTransfer';
+import type { PanelTransfer } from '../dnd/dataTransfer';
+import type {
+    GroupLock,
+    PlacementContext,
+    PlacementTarget,
+    ZonePanel,
+    ZonePolicy,
+} from './zones';
+import {
+    devWarn,
+    lockFromLegacy,
+    normalizeLock,
+    resolveGroupLock,
+} from './zones';
 import type { Parameters } from '../panel/types';
 import {
     Classnames,
@@ -230,6 +244,14 @@ export interface DockActivePanelChangeEvent {
     readonly reason: LayoutChangeReason;
 }
 
+/** A protected zone's slot, held across a restore that doesn't mention it. */
+interface ProtectedSlot {
+    group: DockGroupPanel;
+    entry: { value: DockGroupPanel; disposable: IDisposable };
+    side: Position;
+    size: number;
+}
+
 interface RollbackSnapshot {
     readonly layout: SerializedDock;
     readonly text: string;
@@ -320,6 +342,8 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     setEdgeGroupVisible(position: EdgeGroupPosition, visible: boolean): void;
     isEdgeGroupVisible(position: EdgeGroupPosition): boolean;
     removeEdgeGroup(position: EdgeGroupPosition): void;
+    setZonePolicy(id: string, policy: ZonePolicy | undefined): void;
+    removeZone(id: string): void;
 }
 
 export class DockComponent
@@ -393,6 +417,10 @@ export class DockComponent
           >
         | undefined;
     private _rollingBack = false;
+    /** Set by `removeZone`: protected slots may go. */
+    private _removingZone = false;
+    /** Set while a restore clears the layout: protected slots are handled by the restore. */
+    private _restoring = false;
 
     private readonly _onDidMutateLayoutCommitted = new Emitter<
         DockLayoutMutationEvent
@@ -1005,6 +1033,36 @@ export class DockComponent
         this.updateTheme();
         this.setSuspended(!!options.suspended);
 
+        // lock.resize: pin locked groups and rails for the whole sash
+        // gesture. Capture phase, so it runs before the splitview reads
+        // the constraints on its own pointerdown.
+        this.addDisposables(
+            addDisposableListener(
+                this.rootElement,
+                'pointerdown',
+                (event) => {
+                    const target = event.target as Element | null;
+                    if (!target?.closest?.('.kx-sash')) {
+                        return;
+                    }
+                    if (!this.freezeResizeLocked()) {
+                        return;
+                    }
+                    const doc = this.rootElement.ownerDocument;
+                    const end = () => {
+                        this.releaseResizeLocked();
+                        doc.removeEventListener('pointerup', end);
+                        doc.removeEventListener('pointercancel', end);
+                        doc.removeEventListener('contextmenu', end);
+                    };
+                    doc.addEventListener('pointerup', end);
+                    doc.addEventListener('pointercancel', end);
+                    doc.addEventListener('contextmenu', end);
+                },
+                true
+            )
+        );
+
         // Sashes mark themselves `data-dragging` on pointerdown (splitview);
         // mirror that on the root for as long as the resize gesture lasts.
         this.addDisposables(
@@ -1199,6 +1257,27 @@ export class DockComponent
 
                     if (
                         data &&
+                        data.viewId === this.id &&
+                        !this.canDropAtRoot()
+                    ) {
+                        return;
+                    }
+
+                    if (
+                        data &&
+                        data.viewId === this.id &&
+                        data.panelId &&
+                        !data.tabGroupId &&
+                        this.routeDroppedPanel(data.groupId, data.panelId, {
+                            group: undefined,
+                            position: event.position,
+                        })
+                    ) {
+                        return;
+                    }
+
+                    if (
+                        data &&
                         event.position !== 'center' &&
                         this._removedEdgeRails.has(event.position)
                     ) {
@@ -1328,6 +1407,12 @@ export class DockComponent
 
         if ('suspended' in options) {
             this.setSuspended(!!options.suspended);
+        }
+
+        if ('zones' in options) {
+            for (const group of this.groups) {
+                group.model.refreshZoneState();
+            }
         }
 
         if ('theme' in options) {
@@ -1475,7 +1560,10 @@ export class DockComponent
         }
 
         return this.mutation('add', () => {
-            const group = this.createGroup({ id: options.id });
+            const group = this.createGroup({
+                id: options.id,
+                zone: options.zone,
+            });
             group.model.location = { type: 'edge', position };
             group.model.headerPosition = position;
 
@@ -1568,8 +1656,480 @@ export class DockComponent
 
     /** Whether the rail's zone policy guarantees it is never removed. */
     private isProtectedEdgeZone(zone: string | undefined): boolean {
-        return zone !== undefined && !!this.options.zones?.[zone]?.protected;
+        return this.isProtectedZone(zone);
     }
+
+    // #region zones and locks (W1-17)
+
+    zonePolicy(zone: string | undefined): ZonePolicy | undefined {
+        return zone === undefined ? undefined : this.options.zones?.[zone];
+    }
+
+    isProtectedZone(zone: string | undefined): boolean {
+        return !!this.zonePolicy(zone)?.protected;
+    }
+
+    /** The lock in effect: own flags, then the zone's, then `false`. */
+    getGroupLock(group: DockGroupPanel): GroupLock {
+        return resolveGroupLock(
+            group.model.ownLock,
+            this.zonePolicy(group.model.zone)?.lock
+        );
+    }
+
+    setGroupLock(group: DockGroupPanel, lock: Partial<GroupLock>): void {
+        group.model.setOwnLock(lock);
+        this._bufferOnDidLayoutChange.fire();
+    }
+
+    setGroupZone(group: DockGroupPanel, zone: string | undefined): void {
+        zone = zone || undefined;
+        if (group.model.zone === zone) {
+            return;
+        }
+        group.model.zone = zone;
+        const position = this._edgeGroupService?.findPositionOf(group);
+        if (position) {
+            this._shellManager!.setEdgeGroupZone(position, zone);
+        }
+        this._bufferOnDidLayoutChange.fire();
+    }
+
+    /** Add, replace or (with `undefined`) drop a zone's policy. */
+    setZonePolicy(id: string, policy: ZonePolicy | undefined): void {
+        const zones = { ...this.options.zones };
+        if (policy) {
+            zones[id] = policy;
+        } else {
+            delete zones[id];
+        }
+        this._options = { ...this._options, zones };
+        this.refreshZoneState();
+    }
+
+    /**
+     * Remove every group and rail in the zone, with their panels. The only
+     * way a protected zone goes away.
+     */
+    removeZone(id: string): void {
+        this.mutation('remove', () => {
+            const removing = this._removingZone;
+            this._removingZone = true;
+            try {
+                for (const group of [...this.groups]) {
+                    if (group.model.zone !== id) {
+                        continue;
+                    }
+                    const position =
+                        this._edgeGroupService?.findPositionOf(group);
+                    if (position) {
+                        this.removeEdgeGroup(position);
+                    } else if (this._groups.has(group.id)) {
+                        this.doRemoveGroup(group);
+                    }
+                }
+            } finally {
+                this._removingZone = removing;
+            }
+        });
+    }
+
+    private refreshZoneState(): void {
+        for (const group of this.groups) {
+            group.model.refreshZoneState();
+        }
+    }
+
+    /**
+     * Pin every resize-locked group and rail at its current size. Returns
+     * `false` (and pins nothing) when no group is resize-locked.
+     */
+    private freezeResizeLocked(): boolean {
+        const locked = this.groups.filter((group) => this.isGroupSizeLocked(group));
+        if (locked.length === 0) {
+            return false;
+        }
+        const rails: EdgeGroupPosition[] = [];
+        for (const group of locked) {
+            const position = this._edgeGroupService?.findPositionOf(group);
+            if (position) {
+                rails.push(position);
+            } else {
+                group.setFrozenSize({ width: group.width, height: group.height });
+            }
+        }
+        const gridFrozen = rails.length < locked.length;
+        this._shellManager?.freezeSizes({
+            rails,
+            center: gridFrozen
+                ? {
+                      minimumWidth: this.gridview.minimumWidth,
+                      maximumWidth: this.gridview.maximumWidth,
+                      minimumHeight: this.gridview.minimumHeight,
+                      maximumHeight: this.gridview.maximumHeight,
+                  }
+                : undefined,
+        });
+        return true;
+    }
+
+    private releaseResizeLocked(): void {
+        for (const group of this.groups) {
+            group.setFrozenSize(undefined);
+        }
+        this._shellManager?.freezeSizes(undefined);
+    }
+
+    /** Whether sashes must leave this group's size alone. */
+    isGroupSizeLocked(group: DockGroupPanel): boolean {
+        return this.getGroupLock(group).resize;
+    }
+
+    /**
+     * The last group of a protected zone, which stays as an empty slot
+     * instead of being disposed.
+     */
+    private isProtectedSlot(group: DockGroupPanel): boolean {
+        const zone = group.model.zone;
+        if (!this.isProtectedZone(zone)) {
+            return false;
+        }
+        return !this.groups.some(
+            (other) => other !== group && other.model.zone === zone
+        );
+    }
+
+    toZonePanel(panel: IDockPanel): ZonePanel {
+        return {
+            id: panel.id,
+            component: panel.view.contentComponent,
+            title: panel.title,
+            params: panel.params,
+            panel,
+        };
+    }
+
+    /** The panels a drag carries: one panel, a tab group or a whole group. */
+    private draggedPanels(
+        source: DockGroupPanel,
+        data: PanelTransfer
+    ): IDockPanel[] {
+        if (data.panelId) {
+            const panel = source.panels.find((p) => p.id === data.panelId);
+            return panel ? [panel] : [];
+        }
+        if (data.tabGroupId) {
+            const tabGroup = source.model
+                .getTabGroups()
+                .find((tg) => tg.id === data.tabGroupId);
+            const ids = new Set(tabGroup?.panelIds ?? []);
+            return source.panels.filter((p) => ids.has(p.id));
+        }
+        return [...source.panels];
+    }
+
+    /**
+     * Zone rules for a drag from this dock landing in `targetZone`: a
+     * protected zone's panels stay in it, `accepts` filters what comes in,
+     * and a `move`-locked group can't be dragged.
+     */
+    private zoneRulesAllow(
+        data: PanelTransfer,
+        targetZone: string | undefined
+    ): boolean {
+        const source = this._groups.get(data.groupId)?.value;
+        if (!source) {
+            return true;
+        }
+        if (
+            data.panelId === null &&
+            !data.tabGroupId &&
+            this.getGroupLock(source).move
+        ) {
+            return false;
+        }
+        const sourceZone = source.model.zone;
+        if (sourceZone === targetZone) {
+            return true;
+        }
+        if (this.isProtectedZone(sourceZone)) {
+            return false;
+        }
+        const accepts = this.zonePolicy(targetZone)?.accepts;
+        if (!accepts) {
+            return true;
+        }
+        return this.draggedPanels(source, data).every((panel) =>
+            accepts(this.toZonePanel(panel))
+        );
+    }
+
+    /**
+     * Whether the current drag may land on `group` at `position`. `kind`
+     * `'content'` with a non-center position splits beside the group;
+     * everything else stacks into it.
+     */
+    canDropOnGroup(
+        group: DockGroupPanel,
+        position: Position,
+        kind: DockGroupDropLocation
+    ): boolean {
+        const data = getPanelData();
+        const internal = !!data && data.viewId === this.id;
+        const lock = this.getGroupLock(group);
+        const stacking = kind !== 'content' || position === 'center';
+        if (stacking) {
+            const reorder = internal && data!.groupId === group.id;
+            if (lock.stack && !reorder) {
+                return false;
+            }
+        } else if (lock.split) {
+            return false;
+        }
+        if (!internal) {
+            // External drags are the host's call (onUnhandledDragOver).
+            return true;
+        }
+        return this.zoneRulesAllow(data!, group.model.zone);
+    }
+
+    /** Whether the current drag may land on the dock's outer edge. */
+    canDropAtRoot(): boolean {
+        const data = getPanelData();
+        if (!data || data.viewId !== this.id) {
+            return true;
+        }
+        return this.zoneRulesAllow(data, undefined);
+    }
+
+    /**
+     * Whether moving `panels` into (or beside) `group` keeps zone and lock
+     * rules, as a user gesture would have to. Used to vet resolver results.
+     */
+    private placementAllowed(
+        panels: ZonePanel[],
+        sourceGroup: DockGroupPanel | undefined,
+        target: DockGroupPanel,
+        position: Position
+    ): boolean {
+        const lock = this.getGroupLock(target);
+        if (position === 'center') {
+            if (lock.stack && sourceGroup !== target) {
+                return false;
+            }
+        } else if (lock.split) {
+            return false;
+        }
+        const targetZone = target.model.zone;
+        const sourceZone = sourceGroup?.model.zone;
+        if (sourceGroup && sourceZone === targetZone) {
+            return true;
+        }
+        if (sourceGroup && this.isProtectedZone(sourceZone)) {
+            return false;
+        }
+        const accepts = this.zonePolicy(targetZone)?.accepts;
+        return !accepts || panels.every((panel) => accepts(panel));
+    }
+
+    /**
+     * Run the host's `placementResolver` and turn its answer into a
+     * concrete target. Returns `'reject'`, a target, or `undefined` for
+     * "use the proposed target".
+     */
+    private resolvePlacement(
+        panel: ZonePanel,
+        sourceGroup: DockGroupPanel | undefined,
+        context: PlacementContext
+    ):
+        | 'reject'
+        | { group: DockGroupPanel; position: Position; index?: number }
+        | undefined {
+        const resolver = this.options.placementResolver;
+        if (!resolver) {
+            return undefined;
+        }
+        const result = resolver(panel, context);
+        if (result === undefined) {
+            return undefined;
+        }
+        const fallback = (why: string) => {
+            devWarn(
+                `placementResolver result for panel '${panel.id}' ${why}; using the default target`
+            );
+            return undefined;
+        };
+        if (result === 'reject') {
+            return context.source === 'drop'
+                ? 'reject'
+                : fallback("is 'reject', which only applies to drops");
+        }
+        let target:
+            | { group: DockGroupPanel; position: Position; index?: number }
+            | undefined;
+        if ('zone' in result) {
+            const groups = this.groups.filter(
+                (g) => g.model.zone === result.zone
+            );
+            if (groups.length === 0) {
+                return fallback(`names zone '${result.zone}', which has no groups`);
+            }
+            const active = this.activeGroup;
+            const group =
+                active && groups.includes(active) ? active : groups[0];
+            const direction = result.direction ?? 'within';
+            const position =
+                direction === 'within'
+                    ? 'center'
+                    : (toTarget(direction) as Position);
+            if (position !== 'center' && group.api.location.type === 'edge') {
+                return fallback(
+                    `splits beside rail '${group.id}', which can't be split`
+                );
+            }
+            target = { group, position };
+        } else if ('group' in result) {
+            const group =
+                typeof result.group === 'string'
+                    ? this._groups.get(result.group)?.value
+                    : result.group;
+            if (!group || !this._groups.has(group.id)) {
+                return fallback('names a group that is not in this dock');
+            }
+            target = { group, position: 'center', index: result.index };
+        } else {
+            return fallback('is not a recognised placement');
+        }
+        if (
+            !this.placementAllowed(
+                [panel],
+                sourceGroup,
+                target.group,
+                target.position
+            )
+        ) {
+            return fallback(
+                `breaks the zone or lock rules of group '${target.group.id}'`
+            );
+        }
+        return target;
+    }
+
+    /**
+     * Before a restore: take out the slot of every protected zone the
+     * snapshot doesn't mention, emptied, remembering its side and size.
+     */
+    private takeProtectedSlots(data: SerializedDock): ProtectedSlot[] {
+        if (this._rollingBack || typeof data !== 'object' || data === null) {
+            return [];
+        }
+        const mentioned = new Set<string>();
+        const visit = (node: any): void => {
+            if (!node || typeof node !== 'object') {
+                return;
+            }
+            if (node.type === 'leaf') {
+                if (typeof node.data?.zone === 'string') {
+                    mentioned.add(node.data.zone);
+                }
+            } else if (Array.isArray(node.data)) {
+                node.data.forEach(visit);
+            }
+        };
+        visit(data.grid?.root);
+        for (const entry of Object.values(data.edgeGroups ?? {})) {
+            if (typeof entry?.zone === 'string') {
+                mentioned.add(entry.zone);
+            }
+        }
+
+        const slots: ProtectedSlot[] = [];
+        const taken = new Set<string>();
+        for (const group of this.groups) {
+            const zone = group.model.zone;
+            if (
+                zone === undefined ||
+                group.api.location.type !== 'grid' ||
+                !this.isProtectedZone(zone) ||
+                mentioned.has(zone) ||
+                taken.has(zone) ||
+                !this.gridview.element.contains(group.element)
+            ) {
+                continue;
+            }
+            taken.add(zone);
+
+            const location = getGridLocation(group.element);
+            const count = this.gridview.length;
+            const first = count > 1 && location[0] <= (count - 1) / 2;
+            const horizontal =
+                this.gridview.orientation === Orientation.HORIZONTAL;
+            const side: Position = horizontal
+                ? first
+                    ? 'left'
+                    : 'right'
+                : first
+                  ? 'top'
+                  : 'bottom';
+            const size = horizontal ? group.width : group.height;
+
+            for (const panel of [...group.panels]) {
+                this.removePanel(panel, { removeEmptyGroup: false });
+            }
+            const entry = this._groups.get(group.id)!;
+            this.movingLock(() =>
+                super.doRemoveGroup(group, {
+                    skipActive: true,
+                    skipDispose: true,
+                })
+            );
+            this._groups.delete(group.id);
+            slots.push({ group, entry, side, size });
+        }
+        return slots;
+    }
+
+    /** After a restore: put the kept slots back on their side. */
+    private putBackProtectedSlots(slots: ProtectedSlot[]): void {
+        for (const slot of slots) {
+            let group = slot.group;
+            const reused = !this._groups.has(group.id);
+            if (reused) {
+                this._groups.set(group.id, slot.entry);
+            } else {
+                // The restored layout took the id: a fresh group with the
+                // same zone and lock fills the slot.
+                slot.entry.disposable.dispose();
+                group.dispose();
+                this._onDidRemoveGroup.fire(group);
+                group = this.createGroup({
+                    zone: slot.group.model.zone,
+                    lock: slot.group.model.ownLock,
+                });
+            }
+
+            this.gridview.normalize();
+            const vertical = slot.side === 'top' || slot.side === 'bottom';
+            const horizontalRoot =
+                this.gridview.orientation === Orientation.HORIZONTAL;
+            if (vertical === horizontalRoot) {
+                this.gridview.insertOrthogonalSplitviewAtRoot();
+            }
+            const location =
+                slot.side === 'top' || slot.side === 'left'
+                    ? [0]
+                    : [this.gridview.length];
+            const add = () => this.doAddGroup(group, location, slot.size);
+            if (reused) {
+                this.movingLock(add);
+            } else {
+                add();
+            }
+            this.setGroupLocationToGrid(group);
+        }
+    }
+
+    // #endregion
 
     /** Whether a rail with these options goes away once it is empty. */
     private removesWhenEmpty(options: {
@@ -1929,7 +2489,14 @@ export class DockComponent
             });
         }
 
-        this.clear();
+        const keptSlots = this.takeProtectedSlots(data);
+
+        this._restoring = true;
+        try {
+            this.clear();
+        } finally {
+            this._restoring = false;
+        }
 
         if (typeof data !== 'object' || data === null) {
             throw new Error(
@@ -1968,7 +2535,8 @@ export class DockComponent
 
                 const group = this.createGroup({
                     id,
-                    locked: !!locked,
+                    lock: data.lock ?? lockFromLegacy(locked),
+                    zone: data.zone,
                     hideHeader: !!hideHeader,
                     headerPosition,
                 });
@@ -2054,6 +2622,8 @@ export class DockComponent
 
             this._layoutFromShell(width, height);
 
+            this.putBackProtectedSlots(keptSlots);
+
             if (data.edgeGroups) {
                 this.deserializeEdgeGroups(
                     data.edgeGroups,
@@ -2075,6 +2645,13 @@ export class DockComponent
                 'karapax: failed to deserialize layout. Reverting changes',
                 err
             );
+
+            for (const slot of keptSlots) {
+                if (!this._groups.has(slot.group.id)) {
+                    slot.entry.disposable.dispose();
+                    slot.group.dispose();
+                }
+            }
 
             /**
              * Takes all the successfully created groups and remove all of their panels.
@@ -2099,7 +2676,12 @@ export class DockComponent
             }
 
             // fires clean-up events and clears the underlying HTML gridview.
-            this.clear();
+            this._restoring = true;
+            try {
+                this.clear();
+            } finally {
+                this._restoring = false;
+            }
 
             /**
              * even though we have cleaned-up we still want to inform the caller of their error
@@ -2193,6 +2775,15 @@ export class DockComponent
                 | undefined;
             if (groupState) {
                 const { views, activeView } = groupState;
+                const lock = normalizeLock(
+                    groupState.lock ?? lockFromLegacy(groupState.locked)
+                );
+                edgeGroup.model.setOwnLock({
+                    split: lock.split,
+                    stack: lock.stack,
+                    resize: lock.resize,
+                    move: lock.move,
+                });
                 const createdPanels: IDockPanel[] = [];
 
                 const reused = new Set<IDockPanel>();
@@ -2255,6 +2846,11 @@ export class DockComponent
                 this._shellManager!.setEdgeGroupZone(position, zone);
             }
         }
+        // The shell's record is the rail's zone; mirror it on the group.
+        for (const [position, group] of edgeService.entries()) {
+            group.model.zone =
+                this._shellManager!.getEdgeGroupOptions(position)?.zone;
+        }
         this._edgeAutoHide?.refresh();
         this._syncEdgeOverlays();
     }
@@ -2288,7 +2884,13 @@ export class DockComponent
             this.doSetGroupAndPanelActive(undefined);
         }
 
-        this.gridview.clear();
+        // Protected slots stay in the grid, emptied.
+        const keptInGrid = this.groups.some(
+            (group) => group.api.location.type === 'grid'
+        );
+        if (!keptInGrid) {
+            this.gridview.clear();
+        }
     }
 
     closeAllGroups(): void {
@@ -2328,6 +2930,7 @@ export class DockComponent
         };
 
         let index: number | undefined;
+        let resolvedTarget: Position | undefined;
 
         if (options.position) {
             if (isPanelOptionsWithPanel(options.position)) {
@@ -2390,14 +2993,33 @@ export class DockComponent
             }
         } else {
             referenceGroup = this.activeGroup;
+            const placed = this.resolvePlacement(
+                {
+                    id: options.id,
+                    component: options.component,
+                    title: options.title,
+                    params: options.params,
+                },
+                undefined,
+                {
+                    source: 'addPanel',
+                    reason: this.currentReason(),
+                    proposed: { group: referenceGroup, position: 'center' },
+                }
+            );
+            if (placed && placed !== 'reject') {
+                referenceGroup = placed.group;
+                index = placed.index;
+                resolvedTarget = placed.position;
+            }
         }
 
         let panel: DockPanel;
 
         if (referenceGroup) {
-            const target = toTarget(
-                <Direction>options.position?.direction || 'within'
-            );
+            const target =
+                resolvedTarget ??
+                toTarget(<Direction>options.position?.direction || 'within');
 
             if (
                 referenceGroup.api.location.type === 'edge' ||
@@ -2425,12 +3047,14 @@ export class DockComponent
                     location,
                     target
                 );
+                // A group split off a zoned group joins its zone.
                 const group = this.createGroupAtLocation(
                     relativeLocation,
                     this.orientationAtLocation(relativeLocation) ===
                         Orientation.VERTICAL
                         ? initial?.height
-                        : initial?.width
+                        : initial?.width,
+                    { zone: referenceGroup.model.zone }
                 );
                 panel = this.createPanel(options, group);
                 group.model.openPanel(panel, {
@@ -2588,7 +3212,13 @@ export class DockComponent
                 target
             );
 
-            const group = this.createGroup(options);
+            const group = this.createGroup({
+                ...options,
+                zone:
+                    'zone' in options
+                        ? options.zone
+                        : referenceGroup.model.zone,
+            });
             const size =
                 this.getLocationOrientation(relativeLocation) ===
                 Orientation.VERTICAL
@@ -2664,6 +3294,20 @@ export class DockComponent
     ): DockGroupPanel {
         // Edge groups are permanent structural elements - never remove them from the layout
         if (this._edgeGroupService?.includes(group)) {
+            return group;
+        }
+
+        // The last group of a protected zone stays as an empty slot; only
+        // removeZone() takes it away. A restore handles slots itself.
+        if (
+            !options?.skipDispose &&
+            !this._removingZone &&
+            !this._restoring &&
+            this.isProtectedSlot(group)
+        ) {
+            for (const panel of [...group.panels]) {
+                this.removePanel(panel, { removeEmptyGroup: false });
+            }
             return group;
         }
 
@@ -2969,7 +3613,107 @@ export class DockComponent
     }
 
     moveGroupOrPanel(options: MoveGroupOrPanelOptions): void {
-        this.mutation('move', () => this._doMoveGroupOrPanel(options));
+        this.mutation('move', () => {
+            const destination = options.to.group;
+            const zone = destination.model.zone;
+            const splitting =
+                !!options.to.position && options.to.position !== 'center';
+            const source = this._groups.get(options.from.groupId)?.value;
+            const firstId = options.from.panelId
+                ? options.from.panelId
+                : options.from.tabGroupId
+                  ? source?.model
+                        .getTabGroups()
+                        .find((tg) => tg.id === options.from.tabGroupId)
+                        ?.panelIds[0]
+                  : source?.panels[0]?.id;
+
+            this._doMoveGroupOrPanel(options);
+
+            if (!splitting || !firstId) {
+                return;
+            }
+            // Where a split lands decides its zone: beside a zoned group
+            // means in that zone.
+            const landed = this.getGroupPanel(firstId)?.group;
+            if (
+                landed &&
+                landed !== destination &&
+                landed.api.location.type === 'grid' &&
+                landed.model.zone !== zone
+            ) {
+                landed.model.zone = zone;
+            }
+        });
+    }
+
+    /**
+     * Whether `group` must stay where it is when its panels leave for
+     * `destination`: the last group of a protected zone leaving the zone,
+     * or (for its only panel) a `move`-locked group.
+     */
+    private keepsGroupInPlace(
+        group: DockGroupPanel,
+        destination: DockGroupPanel,
+        panelMove: boolean
+    ): boolean {
+        if (
+            group.model.zone !== destination.model.zone &&
+            this.isProtectedSlot(group)
+        ) {
+            return true;
+        }
+        return panelMove && this.getGroupLock(group).move;
+    }
+
+    /**
+     * Apply the `placementResolver` to a user drop of one panel. Returns
+     * `true` when the drop was handled here (rejected or redirected).
+     */
+    private routeDroppedPanel(
+        groupId: string,
+        panelId: string,
+        proposed: PlacementTarget
+    ): boolean {
+        if (!this.options.placementResolver) {
+            return false;
+        }
+        const sourceGroup = this._groups.get(groupId)?.value;
+        const panel = sourceGroup?.panels.find((p) => p.id === panelId);
+        if (!sourceGroup || !panel) {
+            return false;
+        }
+        const result = this.resolvePlacement(
+            this.toZonePanel(panel),
+            sourceGroup,
+            { source: 'drop', reason: this.currentReason(), proposed }
+        );
+        if (result === undefined) {
+            return false;
+        }
+        if (result === 'reject') {
+            return true;
+        }
+        if (result.group === sourceGroup && result.position === 'center') {
+            // Back into its own group: the panel stays where it is.
+            return true;
+        }
+        if (
+            result.group === proposed.group &&
+            result.position === proposed.position &&
+            result.index === proposed.index
+        ) {
+            return false;
+        }
+        this.moveGroupOrPanel({
+            from: { groupId, panelId },
+            to: {
+                group: result.group,
+                position: result.position,
+                index: result.index,
+            },
+        });
+        return true;
     }
 
     private _doMoveGroupOrPanel(options: MoveGroupOrPanelOptions): void {
@@ -3077,7 +3821,10 @@ export class DockComponent
                 destinationTarget
             );
 
-            if (sourceGroup.size < 2) {
+            if (
+                sourceGroup.size < 2 &&
+                !this.keepsGroupInPlace(sourceGroup, destinationGroup, true)
+            ) {
                 /**
                  * If we are moving from a group which only has one panel left we will consider
                  * moving the group itself rather than moving the panel into a newly created group
@@ -3222,6 +3969,16 @@ export class DockComponent
                     })
                 );
                 this.doSetGroupAndPanelActive(group);
+
+                // Reached with one panel when the source had to stay put
+                // (protected slot, move lock); it is empty now.
+                if (
+                    !options.keepEmptyGroups &&
+                    sourceGroup.model.size === 0 &&
+                    sourceGroup.api.location.type === 'grid'
+                ) {
+                    this.doRemoveGroup(sourceGroup, { skipActive: true });
+                }
 
                 this._onDidMovePanel.fire({
                     panel: removedPanel,
@@ -3437,7 +4194,10 @@ export class DockComponent
                 this.doSetGroupAndPanelActive(to);
             }
         } else {
-            if (from.api.location.type === 'edge') {
+            if (
+                from.api.location.type === 'edge' ||
+                this.keepsGroupInPlace(from, to, false)
+            ) {
                 /**
                  * Edge groups are permanent structural elements and must
                  * stay anchored in their edge slot. Move the panels into a
@@ -3626,6 +4386,17 @@ export class DockComponent
                 view.model.onMove((event) => {
                     const { groupId, itemId, target, index, tabGroupId } =
                         event;
+                    if (
+                        itemId &&
+                        !tabGroupId &&
+                        this.routeDroppedPanel(groupId, itemId, {
+                            group: view,
+                            position: target,
+                            index,
+                        })
+                    ) {
+                        return;
+                    }
                     this.moveGroupOrPanel({
                         from: {
                             groupId: groupId,

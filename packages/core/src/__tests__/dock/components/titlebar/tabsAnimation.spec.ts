@@ -68,7 +68,6 @@ function createTabs(
 
     const group = fromPartial<DockGroupPanel>({
         id: 'test-group',
-        locked: false,
         model: fromPartial({
             canDisplayOverlay: vi.fn().mockReturnValue(true),
             dropTargetContainer: undefined,
