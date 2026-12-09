@@ -1,0 +1,203 @@
+/*
+ * Playground themes, on top of @karapax/core/structure.css.
+ *
+ * Rules:
+ * - Tailwind utilities (via @apply) only, keyed on the engine's data-*
+ *   attributes. The theme is picked by `data-spacing` on the dock root,
+ *   which the `spacing` option sets.
+ * - Visual properties only (colour, border, radius, spacing inside
+ *   host-owned boxes). Nothing re-declares a property structure.css sets,
+ *   and nothing uses !important.
+ * - Tab padding lives in the tab component (PlaygroundTab.vue), as
+ *   structure.css asks, so a collapsed tab still reaches zero width.
+ *
+ * flush:  IDE-style, edge to edge, hairline dividers.
+ * spaced: rounded cards separated by the dock's gap (`--kx-gap`).
+ */
+
+@layer components {
+    /* ---- Shared ------------------------------------------------------ */
+
+    [data-spacing] {
+        --kx-tab-group-color-grey: var(--color-zinc-500);
+        --kx-tab-group-color-blue: var(--color-sky-500);
+        --kx-tab-group-color-red: var(--color-rose-500);
+        --kx-tab-group-color-yellow: var(--color-amber-400);
+        --kx-tab-group-color-green: var(--color-emerald-500);
+        --kx-tab-group-color-pink: var(--color-pink-400);
+        --kx-tab-group-color-purple: var(--color-violet-500);
+        --kx-tab-group-color-cyan: var(--color-cyan-400);
+        --kx-tab-group-color-orange: var(--color-orange-400);
+    }
+
+    [data-spacing] .kx-groupview {
+        @apply bg-zinc-900 text-zinc-300;
+    }
+
+    [data-spacing] .kx-tabs-and-actions-container {
+        @apply bg-zinc-950/50;
+    }
+
+    [data-spacing] .kx-tab {
+        @apply cursor-pointer text-zinc-500 transition-colors;
+    }
+
+    [data-spacing] .kx-tab:hover {
+        @apply text-zinc-200;
+    }
+
+    [data-spacing] .kx-tab[data-active] {
+        @apply text-zinc-200;
+    }
+
+    [data-spacing] .kx-groupview[data-active] .kx-tab[data-active] {
+        @apply text-white;
+    }
+
+    [data-spacing] .kx-tab:focus-visible {
+        @apply ring-2 ring-kx-accent ring-inset;
+    }
+
+    [data-spacing] .kx-tab[data-dragging] {
+        @apply opacity-50;
+    }
+
+    /* Tab groups: the engine sets --kx-tab-group-color on chip and tabs. */
+    [data-spacing] .kx-tab-group-chip {
+        @apply mx-1 cursor-pointer rounded px-2 py-0.5 text-xs font-medium text-zinc-950;
+        @apply bg-(--kx-tab-group-color,var(--color-zinc-500));
+    }
+
+    /*
+     * .kx-tab-group-underline is left alone: the engine sizes it inline over
+     * the whole strip and draws the indicator as an SVG stroke in the group
+     * colour, so any background here would cover the tabs.
+     */
+
+    /* Drop feedback: structure.css only positions these. */
+    [data-spacing] .kx-drop-target-selection {
+        @apply rounded-sm bg-kx-accent/15 ring-2 ring-kx-accent/70 ring-inset;
+    }
+
+    [data-spacing] .kx-drop-target-anchor {
+        @apply rounded-sm bg-kx-accent/15 ring-2 ring-kx-accent/70 ring-inset;
+    }
+
+    [data-spacing] .kx-sash:hover,
+    [data-spacing] .kx-sash[data-dragging] {
+        @apply bg-kx-accent/80 transition-colors delay-150;
+    }
+
+    [data-spacing] .kx-tabs-overflow-container {
+        @apply rounded-md bg-zinc-800 p-1 shadow-xl ring-1 ring-zinc-700;
+    }
+
+    /* ---- flush ------------------------------------------------------- */
+
+    /* Hairline divider centred in the 4px sash. */
+    [data-spacing='flush'] .kx-horizontal > .kx-sash-container > .kx-sash {
+        @apply bg-[linear-gradient(to_right,transparent_1.5px,var(--color-zinc-800)_1.5px,var(--color-zinc-800)_2.5px,transparent_2.5px)];
+    }
+
+    [data-spacing='flush'] .kx-vertical > .kx-sash-container > .kx-sash {
+        @apply bg-[linear-gradient(to_bottom,transparent_1.5px,var(--color-zinc-800)_1.5px,var(--color-zinc-800)_2.5px,transparent_2.5px)];
+    }
+
+    /* While hovered or dragged the sash shows the accent, not the hairline. */
+    [data-spacing='flush'] .kx-sash-container > .kx-sash:is(:hover, [data-dragging]) {
+        @apply bg-none;
+    }
+
+    [data-spacing='flush'] .kx-tabs-and-actions-container[data-strip-side='top'] {
+        @apply border-b border-zinc-800;
+    }
+
+    [data-spacing='flush'] .kx-tabs-and-actions-container[data-strip-side='bottom'] {
+        @apply border-t border-zinc-800;
+    }
+
+    [data-spacing='flush'] .kx-tabs-and-actions-container[data-strip-side='left'] {
+        @apply border-r border-zinc-800;
+    }
+
+    [data-spacing='flush'] .kx-tabs-and-actions-container[data-strip-side='right'] {
+        @apply border-l border-zinc-800;
+    }
+
+    /* `border-e` is logical, so it separates tabs in vertical strips too. */
+    [data-spacing='flush'] .kx-tab {
+        @apply border-e border-zinc-800;
+    }
+
+    [data-spacing='flush'] .kx-tab[data-active] {
+        @apply bg-zinc-900;
+    }
+
+    /* Active marker on the strip's outer edge, accent in the active group. */
+    [data-spacing='flush'] .kx-tab[data-active]::before {
+        @apply absolute bg-zinc-600 content-[''];
+    }
+
+    [data-spacing='flush'] .kx-groupview[data-active] .kx-tab[data-active]::before {
+        @apply bg-kx-accent;
+    }
+
+    [data-spacing='flush'] [data-strip-side='top'] .kx-tab[data-active]::before {
+        @apply inset-x-0 top-0 h-0.5;
+    }
+
+    [data-spacing='flush'] [data-strip-side='bottom'] .kx-tab[data-active]::before {
+        @apply inset-x-0 bottom-0 h-0.5;
+    }
+
+    [data-spacing='flush'] [data-strip-side='left'] .kx-tab[data-active]::before {
+        @apply inset-y-0 left-0 w-0.5;
+    }
+
+    [data-spacing='flush'] [data-strip-side='right'] .kx-tab[data-active]::before {
+        @apply inset-y-0 right-0 w-0.5;
+    }
+
+    /* ---- spaced ------------------------------------------------------ */
+
+    /*
+     * A border, not a ring (the strip's background would cover an inset
+     * shadow) and not an outline (the engine sets `outline: none` inline on
+     * groups).
+     */
+    [data-spacing='spaced'] .kx-groupview {
+        @apply rounded-xl border border-zinc-800;
+    }
+
+    [data-spacing='spaced'] .kx-groupview[data-active] {
+        @apply border-kx-accent/40;
+    }
+
+    [data-spacing='spaced'] .kx-tabs-and-actions-container {
+        @apply p-1;
+    }
+
+    [data-spacing='spaced'] .kx-tabs-container {
+        @apply gap-1;
+    }
+
+    [data-spacing='spaced'] .kx-tab {
+        @apply rounded-md;
+    }
+
+    [data-spacing='spaced'] .kx-tab:hover {
+        @apply bg-zinc-800/60;
+    }
+
+    [data-spacing='spaced'] .kx-tab[data-active] {
+        @apply bg-zinc-800 ring-1 ring-zinc-700 ring-inset;
+    }
+
+    [data-spacing='spaced'] .kx-groupview[data-active] .kx-tab[data-active] {
+        @apply ring-kx-accent/50;
+    }
+
+    [data-spacing='spaced'] .kx-sash {
+        @apply rounded-full;
+    }
+}
