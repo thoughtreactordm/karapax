@@ -229,7 +229,11 @@ export class DockPanelApiImpl
     }
 
     close(): void {
-        this.group.model.closePanel(this.panel);
+        // Programmatic, like the other api methods. The built-in close
+        // controls report `'user'` by wrapping this call (see DefaultTab).
+        this.accessor.withOrigin('api', () =>
+            this.group.model.closePanel(this.panel)
+        );
     }
 
     closeOthers(): void {

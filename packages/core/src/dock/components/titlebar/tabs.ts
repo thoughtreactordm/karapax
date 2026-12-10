@@ -573,7 +573,7 @@ export class Tabs extends CompositeDisposable {
             this._tabs[index + 1]?.value ?? this._tabs[index - 1]?.value
         )?.panel.id;
 
-        tab.panel.api.close();
+        this.accessor.withOrigin('user', () => tab.panel.api.close());
 
         if (neighbourId !== undefined) {
             const nextIndex = this._tabs.findIndex(

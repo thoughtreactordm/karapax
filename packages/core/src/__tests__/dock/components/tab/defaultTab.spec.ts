@@ -43,7 +43,8 @@ describe('defaultTab', () => {
             onDidTitleChange: vi.fn(),
             close: vi.fn(),
         });
-        const containerApi = fromPartial<DockApi>({});
+        const batch = vi.fn((fn: () => unknown) => fn());
+        const containerApi = fromPartial<DockApi>({ batch: batch as DockApi['batch'] });
 
         cut.init({
             api,
@@ -59,6 +60,10 @@ describe('defaultTab', () => {
 
         fireEvent.click(el!);
         expect(api.close).toHaveBeenCalledTimes(1);
+        // A click is a user gesture: the close is tagged 'user'.
+        expect(batch).toHaveBeenCalledWith(expect.any(Function), {
+            reason: 'user',
+        });
     });
 
     test('that close button prevents default behavior', () => {
@@ -68,7 +73,9 @@ describe('defaultTab', () => {
             onDidTitleChange: vi.fn(),
             close: vi.fn(),
         });
-        const containerApi = fromPartial<DockApi>({});
+        const containerApi = fromPartial<DockApi>({
+            batch: ((fn: () => unknown) => fn()) as DockApi['batch'],
+        });
 
         cut.init({
             api,

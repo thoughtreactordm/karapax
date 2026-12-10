@@ -55,7 +55,11 @@ export class DefaultTab extends CompositeDisposable implements ITabRenderer {
                 }
 
                 ev.preventDefault();
-                params.api.close();
+                // A click is a user gesture: report the close as `'user'`.
+                // Custom tab renderers can close the same way.
+                params.containerApi.batch(() => params.api.close(), {
+                    reason: 'user',
+                });
             })
         );
 
