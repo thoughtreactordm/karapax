@@ -26,6 +26,11 @@ import type { CspNonceProvider } from '../dom';
 export type { CspNonceProvider };
 import type { DockTabGroupColorEntry } from './tabGroupAccent';
 import type { PlacementResolver, ZonePolicy } from './zones';
+import type {
+    MaximizedNavigation,
+    SplitRequestEvent,
+    SplitRequestResult,
+} from './commands';
 
 export interface IHeaderActionsRenderer extends IDisposable {
     readonly element: HTMLElement;
@@ -43,16 +48,19 @@ export interface DropOverlayModelParams {
 export interface LiveRegionEvent {
     /**
      * What changed: a panel was added (`'open'`) or removed (`'close'`); a
-     * group was maximized (`'maximize'`) / restored (`'restore'`); or a group
-     * moved between an edge rail and the grid (`'dock'`). `panel` is the
-     * affected panel — for group events, the group's active panel.
+     * group was maximized (`'maximize'`) / restored (`'restore'`); a group
+     * moved between an edge rail and the grid (`'dock'`); or a keyboard
+     * command focused (`'focus'`) or moved (`'move'`) a panel. `panel` is
+     * the affected panel — for group events, the group's active panel.
      */
     kind:
         | 'open'
         | 'close'
         | 'maximize'
         | 'restore'
-        | 'dock';
+        | 'dock'
+        | 'focus'
+        | 'move';
     panel: IDockPanel;
 }
 
@@ -143,6 +151,19 @@ export type {
     DockHistoryChangeEvent,
     DockHistoryOptions,
 } from './history';
+export type {
+    CommandDirection,
+    CycleTabTarget,
+    DockCommandArg,
+    DockCommandInfo,
+    DockCommandsApi,
+    MaximizedNavigation,
+    SplitCommandOptions,
+    SplitMode,
+    SplitPanelOptions,
+    SplitRequestEvent,
+    SplitRequestResult,
+} from './commands';
 
 export interface DockOptions {
     /**
@@ -164,6 +185,23 @@ export interface DockOptions {
      * {@link DockHistoryOptions}.
      */
     history?: DockHistoryOptions;
+    /**
+     * What `api.commands.focus` and `cycleGroup` do while a group is
+     * maximized: `'switch'` (default) maximizes the neighbour instead,
+     * `'none'` does nothing, `'exit'` restores the layout first. `move`,
+     * `moveGroup`, `split` and `resize` always do nothing while maximized.
+     */
+    maximizedNavigation?: MaximizedNavigation;
+    /** Pixels `api.commands.resize` moves an edge by. Default `24`. */
+    keyboardResizeStep?: number;
+    /**
+     * Fills the new group of a bare `api.commands.split` (one with no
+     * `panel` or `mode`). Return panel options to create, `'empty'`,
+     * `'move'` (the active tab moves out), or `undefined` for the fallback:
+     * an empty group beside a group with one panel or none, otherwise a
+     * move.
+     */
+    onSplitRequest?: (event: SplitRequestEvent) => SplitRequestResult;
     /**
      * Disable the auto-resizing which is controlled through a `ResizeObserver`.
      * Call `.layout(width, height)` to manually resize the container.
@@ -363,6 +401,9 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
         zones: undefined,
         placementResolver: undefined,
         history: undefined,
+        maximizedNavigation: undefined,
+        keyboardResizeStep: undefined,
+        onSplitRequest: undefined,
         disableAutoResizing: undefined,
         suspended: undefined,
         hideBorders: undefined,

@@ -17,6 +17,14 @@ export interface DockMessages {
     groupRestored(title: string): string;
     groupDocked(title: string): string;
 
+    // --- keyboard commands ---
+    /** A command focused a panel. */
+    panelFocused(title: string): string;
+    /** A command moved a panel (or its group). */
+    panelMoved(title: string): string;
+    /** A command focused an empty group. */
+    emptyGroupFocused(): string;
+
     // --- keyboard-docking narration ---
     /** Target phase: which group is highlighted, and how to proceed. */
     movePickTarget(
@@ -55,6 +63,10 @@ export const DEFAULT_MESSAGES: DockMessages = {
     groupMaximized: (title) => `${title} maximized`,
     groupRestored: (title) => `${title} restored`,
     groupDocked: (title) => `${title} docked`,
+
+    panelFocused: (title) => `${title} focused`,
+    panelMoved: (title) => `${title} moved`,
+    emptyGroupFocused: () => `Empty group focused`,
 
     movePickTarget: (source, target, current, total) =>
         `Moving ${source}. Target ${target}, ${current} of ${total}. Enter to choose where, Escape to cancel.`,

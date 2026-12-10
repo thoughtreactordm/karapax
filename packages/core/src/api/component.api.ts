@@ -26,6 +26,7 @@ import type {
 } from '../dock/transaction';
 import type { Parameters } from '../panel/types';
 import type { ZonePolicy } from '../dock/zones';
+import type { DockCommandsApi } from '../dock/commands';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type {
     AddGridviewComponentOptions,
@@ -860,6 +861,17 @@ export class DockApi implements CommonApi<SerializedDock> {
      * `renderer: 'always'` content are not reloaded, and they leave changes
      * that were not recorded in place.
      */
+    /**
+     * Keyboard-first layout commands: spatial focus, move, split and
+     * resize, group and tab cycling, maximize, rails, undo/redo, and a
+     * registry for command palettes. Karapax binds no keys; the host does.
+     * Each command runs as one transaction with reason `user`, so locks,
+     * zone rules and undo apply, and returns whether it changed anything.
+     */
+    get commands(): DockCommandsApi {
+        return this.component.commands;
+    }
+
     get history(): DockHistoryApi {
         const history = this.component.history;
         const component = this.component;

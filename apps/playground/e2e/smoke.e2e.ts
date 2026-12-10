@@ -212,4 +212,64 @@ describe('playground scenarios', () => {
         expect(errors).toEqual([]);
         await page.close();
     });
+
+    test('keyboard commands: host keys drive focus, move, split, rails and undo', async () => {
+        const { page, errors } = await open('keyboard-commands');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const groupOf = (title: string) => page.locator('.kx-groupview', { has: tab(title) });
+        const activeTab = () =>
+            page.locator('.kx-groupview[data-active] .kx-tab[data-active]').first().textContent();
+        const focusedGroupHas = (title: string) =>
+            page.evaluate(
+                (t) =>
+                    [...document.querySelectorAll('.kx-groupview')]
+                        .find((g) => g.contains(document.activeElement))
+                        ?.textContent?.includes(t) ?? false,
+                title
+            );
+
+        // Click into Editor's content, then navigate by keyboard.
+        await page.getByTestId('panel-editor').click();
+        await page.keyboard.press('Alt+ArrowRight');
+        await expect.poll(activeTab).toContain('Preview');
+        expect(await focusedGroupHas('Preview')).toBe(true);
+        await page.keyboard.press('Alt+ArrowDown');
+        await expect.poll(activeTab).toContain('Output');
+
+        // Move the Output tab up into Preview's group.
+        await page.keyboard.press('Alt+Shift+ArrowUp');
+        await expect.poll(() => groupOf('Preview').locator('.kx-tab', { hasText: 'Output' }).count()).toBe(1);
+
+        // Focusing left past Editor reveals the auto-hide Files rail.
+        await page.keyboard.press('Alt+ArrowLeft');
+        await page.keyboard.press('Alt+ArrowLeft');
+        await expect.poll(activeTab).toContain('Files');
+        const rail = page.locator('[data-testid="kx-edge-group-left-rail"]');
+        await expect.poll(async () => (await rail.boundingBox())!.width).toBeGreaterThan(150);
+
+        // A bare split asks the host hook, which spawns a scratch card.
+        await page.keyboard.press('Alt+ArrowRight');
+        await page.keyboard.press('Alt+s');
+        await tab('scratch-1').waitFor();
+        await expect.poll(activeTab).toContain('scratch-1');
+
+        // The palette runs a command by id.
+        await page.getByTestId('palette').selectOption('dock.toggleEdgeRight');
+        await page.getByTestId('palette-run').click();
+        await expect.poll(activeTab).toContain('Outline');
+
+        // Each command is one undo step: the rail expansion, then the split.
+        const rightRail = page.locator('[data-testid="kx-edge-group-right-rail"]');
+        const railWidth = async () => (await rightRail.boundingBox())!.width;
+        expect(await railWidth()).toBeGreaterThan(150);
+        await page.getByTestId('panel-editor').click();
+        await page.keyboard.press('Control+z');
+        await expect.poll(railWidth).toBeLessThan(100);
+        expect(await tab('scratch-1').count()).toBe(1);
+        await page.keyboard.press('Control+z');
+        await expect.poll(() => tab('scratch-1').count()).toBe(0);
+
+        expect(errors).toEqual([]);
+        await page.close();
+    });
 });

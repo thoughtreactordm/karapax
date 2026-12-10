@@ -73,6 +73,14 @@ export const scenarios: readonly Scenario[] = [
             'Gestures and host-labelled batches are undo steps; plain API calls are not, and undo leaves them in place. The live iframe keeps its load count at 1.',
         component: defineAsyncComponent(() => import('./UndoRedo.vue')),
     },
+    {
+        id: 'keyboard-commands',
+        title: 'Keyboard commands',
+        cards: 'W1-20',
+        summary:
+            'Spatial focus, move, split and resize from the keyboard, rails included. The key bindings are this host\'s; the palette runs any command by id.',
+        component: defineAsyncComponent(() => import('./KeyboardCommands.vue')),
+    },
 ];
 
 export function findScenario(id: string | undefined): Scenario {

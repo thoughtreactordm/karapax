@@ -284,6 +284,11 @@ export class BranchNode extends CompositeDisposable implements IView {
         return this.splitview.getViewSize(index);
     }
 
+    /** Grow child `grow` by `delta` at the expense of child `shrink` only. */
+    resizeChildPair(grow: number, shrink: number, delta: number): number {
+        return this.splitview.resizePair(grow, shrink, delta);
+    }
+
     resizeChild(index: number, size: number): void {
         if (index < 0 || index >= this.children.length) {
             throw new Error('Invalid index');

@@ -789,6 +789,123 @@ export class Gridview implements IDisposable {
         });
     }
 
+    /**
+     * Every view in tree order (depth first, children in on-screen order),
+     * read from the model rather than the DOM. `visible` ignores
+     * maximizing: a view hidden only because another is maximized counts as
+     * visible.
+     */
+    leaves(): { view: IGridView; location: number[]; visible: boolean }[] {
+        const result: {
+            view: IGridView;
+            location: number[];
+            visible: boolean;
+        }[] = [];
+        const hiddenOnMaximize = this._maximizedNode?.hiddenOnMaximize;
+        const visit = (node: BranchNode, location: number[]) => {
+            node.children.forEach((child, index) => {
+                const childLocation = [...location, index];
+                if (child instanceof LeafNode) {
+                    const visible = hiddenOnMaximize
+                        ? !hiddenOnMaximize.includes(child)
+                        : node.isChildVisible(index);
+                    result.push({
+                        view: child.view,
+                        location: childLocation,
+                        visible,
+                    });
+                } else if (child instanceof BranchNode) {
+                    visit(child, childLocation);
+                }
+            });
+        };
+        if (this._root) {
+            visit(this.root, []);
+        }
+        return result;
+    }
+
+    /** Where `view` sits in the tree, found from the model; no DOM walking. */
+    locationOf(view: IGridView): number[] | undefined {
+        return this.leaves().find((leaf) => leaf.view === view)?.location;
+    }
+
+    /**
+     * The views in the subtree at `location` (one view for a leaf).
+     */
+    viewsAt(location: number[]): IGridView[] {
+        const [, node] = this.getNode(location);
+        const views: IGridView[] = [];
+        const visit = (n: Node) => {
+            if (n instanceof LeafNode) {
+                views.push(n.view);
+            } else if (n instanceof BranchNode) {
+                n.children.forEach(visit);
+            }
+        };
+        visit(node);
+        return views;
+    }
+
+    /**
+     * The edge of the view at `location` facing `side`, as a pair of
+     * siblings: the nearest ancestor (or the view itself) laid out along
+     * that axis with a visible sibling on that side. Returns the parent's
+     * location and the two child indexes, or `undefined` when the view is on
+     * the grid's outer edge.
+     */
+    edgeBeside(
+        location: number[],
+        side: Position
+    ): { parent: number[]; index: number; neighbour: number } | undefined {
+        if (side === 'center') {
+            return undefined;
+        }
+        const [path] = this.getNode(location);
+        const horizontal = side === 'left' || side === 'right';
+        const step = side === 'left' || side === 'top' ? -1 : 1;
+        for (let depth = path.length - 1; depth >= 0; depth--) {
+            const parent = path[depth];
+            const along =
+                (parent.orientation === Orientation.HORIZONTAL) === horizontal;
+            if (!along) {
+                continue;
+            }
+            const index = location[depth];
+            for (
+                let i = index + step;
+                i >= 0 && i < parent.children.length;
+                i += step
+            ) {
+                if (parent.isChildVisible(i)) {
+                    return {
+                        parent: location.slice(0, depth),
+                        index,
+                        neighbour: i,
+                    };
+                }
+            }
+        }
+        return undefined;
+    }
+
+    /**
+     * Grow child `grow` of the branch at `parent` by `delta` pixels, taking
+     * the space from child `shrink` only. Returns the delta applied.
+     */
+    resizeChildPair(
+        parent: number[],
+        grow: number,
+        shrink: number,
+        delta: number
+    ): number {
+        const [, node] = this.getNode(parent);
+        if (!(node instanceof BranchNode)) {
+            return 0;
+        }
+        return node.resizeChildPair(grow, shrink, delta);
+    }
+
     public next(location: number[]): LeafNode {
         return this.progmaticSelect(location);
     }
