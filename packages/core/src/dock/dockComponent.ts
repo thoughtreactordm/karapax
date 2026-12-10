@@ -1391,40 +1391,14 @@ export class DockComponent
                         return;
                     }
 
-                    if (
-                        data &&
-                        event.position !== 'center' &&
-                        this._removedEdgeRails.has(event.position)
-                    ) {
-                        // A rail was removed from this edge for being
-                        // empty: the drop brings it back instead of
-                        // splitting the grid.
-                        this.mutation('move', () => {
-                            const rail = this.restoreRemovedEdgeRail(
-                                event.position as EdgeGroupPosition
-                            );
-                            if (!rail) {
-                                return;
-                            }
-                            this.moveGroupOrPanel({
-                                from: {
-                                    groupId: data.groupId,
-                                    panelId: data.panelId ?? undefined,
-                                },
-                                to: { group: rail, position: 'center' },
-                            });
-                        });
-                    } else if (data) {
-                        this.moveGroupOrPanel({
-                            from: {
+                    if (data) {
+                        this.moveToRoot(
+                            {
                                 groupId: data.groupId,
                                 panelId: data.panelId ?? undefined,
                             },
-                            to: {
-                                group: this.orthogonalize(event.position),
-                                position: 'center',
-                            },
-                        });
+                            event.position
+                        );
                     } else {
                         this._onDidDrop.fire(
                             new DockDidDropEvent({
@@ -1456,6 +1430,50 @@ export class DockComponent
                 // Edge group visibility is managed via setEdgeGroupVisible
                 break;
         }
+    }
+
+    /**
+     * Move a panel (or a whole group) to the layout's outer edge at
+     * `position`, as a drop on the root does: beside the whole grid, or into
+     * the rail on that edge when one was removed for being empty.
+     */
+    moveToRoot(
+        from: { groupId: string; panelId?: string },
+        position: Position
+    ): void {
+        if (position !== 'center' && this._removedEdgeRails.has(position)) {
+            // A rail was removed from this edge for being empty: the drop
+            // brings it back instead of splitting the grid.
+            this.mutation('move', () => {
+                const rail = this.restoreRemovedEdgeRail(
+                    position as EdgeGroupPosition
+                );
+                if (!rail) {
+                    return;
+                }
+                this.moveGroupOrPanel({
+                    from,
+                    to: { group: rail, position: 'center' },
+                });
+            });
+            return;
+        }
+        this.moveGroupOrPanel({
+            from,
+            to: { group: this.orthogonalize(position), position: 'center' },
+        });
+    }
+
+    /** Keyboard move mode: preview a root target (see the root drop module). */
+    showRootMoveTarget(
+        zones: readonly Position[],
+        hover: Position | null
+    ): void {
+        this._rootDropTargetService?.showMoveTarget(zones, hover);
+    }
+
+    clearRootMoveTarget(): void {
+        this._rootDropTargetService?.clearMoveTarget();
     }
 
     private orthogonalize(

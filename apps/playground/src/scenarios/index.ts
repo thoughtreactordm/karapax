@@ -89,6 +89,14 @@ export const scenarios: readonly Scenario[] = [
             'Interaction events, panel geometry and the iframe shield. A fake native view follows its panel by geometry events alone and hides during drags, sash resizes and under an overlay rail.',
         component: defineAsyncComponent(() => import('./OcclusionEvents.vue')),
     },
+    {
+        id: 'drop-compass',
+        title: 'Drop compass',
+        cards: 'W1-22',
+        summary:
+            'dropOverlay: \'compass\': a five-way target over the hovered group and targets on the layout\'s outer edges. Locks and zone rules hide refused targets; Alt+Shift+M moves a tab by keyboard.',
+        component: defineAsyncComponent(() => import('./DropCompass.vue')),
+    },
 ];
 
 export function findScenario(id: string | undefined): Scenario {

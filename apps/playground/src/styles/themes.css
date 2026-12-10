@@ -83,6 +83,25 @@
         @apply rounded-sm bg-kx-accent/15 ring-2 ring-kx-accent/70 ring-inset;
     }
 
+    /* Drop compass: structure.css places the zones; the look is ours. */
+    [data-spacing] .kx-compass-zone {
+        @apply flex items-center justify-center rounded-md bg-zinc-900/90 text-sm text-zinc-300 shadow-lg ring-1 ring-zinc-600;
+    }
+
+    [data-spacing] .kx-compass-zone[data-hover] {
+        @apply bg-kx-accent text-zinc-950 ring-kx-accent;
+    }
+
+    [data-spacing] .kx-compass-zone[data-compass-zone='left']::before { content: '←'; }
+    [data-spacing] .kx-compass-zone[data-compass-zone='right']::before { content: '→'; }
+    [data-spacing] .kx-compass-zone[data-compass-zone='top']::before { content: '↑'; }
+    [data-spacing] .kx-compass-zone[data-compass-zone='bottom']::before { content: '↓'; }
+    [data-spacing] .kx-compass-zone[data-compass-zone='center']::before { content: '▣'; }
+
+    [data-spacing] .kx-compass[data-compass='root'] .kx-compass-zone {
+        @apply bg-zinc-800/95 ring-zinc-500;
+    }
+
     [data-spacing] .kx-sash:hover,
     [data-spacing] .kx-sash[data-dragging] {
         @apply bg-kx-accent/80 transition-colors delay-150;

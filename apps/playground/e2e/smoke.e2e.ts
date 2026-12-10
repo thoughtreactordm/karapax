@@ -328,4 +328,64 @@ describe('playground scenarios', () => {
         expect(errors).toEqual([]);
         await page.close();
     });
+
+    test('drop compass: a drag lands on the zone under the pointer; refused targets are hidden; move mode by keyboard', async () => {
+        const { page, errors } = await open('drop-compass');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const groupOf = (title: string) => page.locator('.kx-groupview', { has: tab(title) });
+        const contentOf = (id: string) =>
+            page.getByTestId(`panel-${id}`).locator('xpath=ancestor::*[contains(@class,"kx-content-container")]');
+        const centre = async (locator: ReturnType<Page['locator']>) => {
+            const box = (await locator.boundingBox())!;
+            return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        };
+
+        // Drag Readme over Preview: the group compass and the outer-edge targets show.
+        const from = await centre(tab('Readme'));
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        const over = await centre(contentOf('preview'));
+        await page.mouse.move(over.x, over.y, { steps: 12 });
+        const preview = contentOf('preview');
+        await expect.poll(() => preview.locator('[data-compass-zone]').count()).toBe(5);
+        expect(await page.locator(".kx-compass[data-compass='root'] [data-compass-zone]").count()).toBe(4);
+
+        // The chat zone refuses Readme: no targets over it.
+        const chat = await centre(contentOf('chat'));
+        await page.mouse.move(chat.x, chat.y, { steps: 8 });
+        await page.mouse.move(chat.x + 3, chat.y, { steps: 2 });
+        expect(await contentOf('chat').locator('.kx-compass').count()).toBe(0);
+
+        // Back over Preview and onto its left zone.
+        await page.mouse.move(over.x, over.y, { steps: 8 });
+        const left = await centre(preview.locator("[data-compass-zone='left']"));
+        await page.mouse.move(left.x, left.y, { steps: 4 });
+        await expect.poll(() => preview.locator("[data-compass-zone='left'][data-hover]").count()).toBe(1);
+        await page.mouse.up();
+
+        await expect.poll(() => page.locator('.kx-compass').count()).toBe(0);
+        const readme = (await groupOf('Readme').boundingBox())!;
+        const previewBox = (await groupOf('Preview').boundingBox())!;
+        expect(readme.x + readme.width).toBeLessThanOrEqual(previewBox.x + 1);
+        expect(await groupOf('Editor').locator('.kx-tab').count()).toBe(1);
+
+        // Keyboard: move Terminal to the layout's top edge.
+        await page.getByTestId('panel-terminal').click();
+        await page.keyboard.press('Alt+Shift+M');
+        expect(await page.locator('[data-move-mode]').count()).toBe(1);
+        // Up past the groups above (Chat's zone refuses Terminal) to the edge.
+        for (let i = 0; i < 4; i++) {
+            await page.keyboard.press('ArrowUp');
+        }
+        await expect.poll(() => page.getByTestId('move-mode').textContent()).toContain('layout edge top');
+        expect(await page.locator(".kx-compass[data-compass='root'] [data-compass-zone='top'][data-hover]").count()).toBe(1);
+        await page.keyboard.press('Enter');
+        await expect.poll(() => page.locator('[data-move-mode]').count()).toBe(0);
+        const terminal = (await groupOf('Terminal').boundingBox())!;
+        const dock = (await page.locator('.kx-dock').first().boundingBox())!;
+        expect(terminal.width).toBeGreaterThan(dock.width - 20);
+
+        expect(errors).toEqual([]);
+        await page.close();
+    });
 });

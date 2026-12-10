@@ -9,6 +9,7 @@ import type {
     WillShowOverlayEvent,
 } from '../dnd/droptarget';
 import { html5Backend, pointerBackend } from '../dnd/backend';
+import { Droptarget } from '../dnd/droptarget';
 import { getPanelData } from '../dnd/dataTransfer';
 import type { DockComponentOptions } from './options';
 import { defineModule } from './modules';
@@ -44,11 +45,19 @@ export interface IRootDropTargetService extends IDisposable {
     readonly onDrop: Event<DroptargetEvent>;
     /** Apply changed options (dndEdges). */
     setOptions(options: Partial<DockComponentOptions>): void;
+    /**
+     * Keyboard move mode: show the root preview at `hover` (if any) and, in
+     * compass mode, the root compass offering `zones`, without a drag.
+     */
+    showMoveTarget(zones: readonly Position[], hover: Position | null): void;
+    /** Clear what {@link showMoveTarget} showed. */
+    clearMoveTarget(): void;
 }
 
 export class RootDropTargetService implements IRootDropTargetService {
     private readonly _html5Target: IDropTarget;
     private readonly _pointerTarget: IDropTarget;
+    private readonly _compassEnabled: () => boolean;
 
     readonly onWillShowOverlay: Event<WillShowOverlayEvent>;
     readonly onDrop: Event<DroptargetEvent>;
@@ -85,6 +94,25 @@ export class RootDropTargetService implements IRootDropTargetService {
             return host.dispatchUnhandledDragOver(event, position);
         };
 
+        // Drop compass (W1-22): one target per outer edge, and a center
+        // target only while the grid is empty. Zone rules hide them all.
+        const compass = {
+            kind: 'root' as const,
+            enabled: () => host.options.dropOverlay === 'compass',
+            allows: (position: Position) => {
+                const data = getPanelData();
+                if (data && data.viewId !== host.id) {
+                    return false;
+                }
+                if (data && host.canDropAtRoot?.() === false) {
+                    return false;
+                }
+                return position !== 'center' || host.isGridEmpty();
+            },
+        };
+
+        this._compassEnabled = compass.enabled;
+
         const overlayModel =
             typeof host.options.dndEdges === 'object' &&
             host.options.dndEdges !== null
@@ -97,6 +125,7 @@ export class RootDropTargetService implements IRootDropTargetService {
             acceptedTargetZones: ['top', 'bottom', 'left', 'right', 'center'],
             overlayModel,
             getOverrideTarget: () => host.rootDropTargetOverrideTarget(),
+            compass,
         });
 
         this._pointerTarget = pointerBackend.createDropTarget(host.element, {
@@ -105,6 +134,7 @@ export class RootDropTargetService implements IRootDropTargetService {
             acceptedTargetZones: ['top', 'bottom', 'left', 'right', 'center'],
             overlayModel,
             getOverrideTarget: () => host.rootDropTargetOverrideTarget(),
+            compass,
         });
 
         this.onWillShowOverlay = Event.any(
@@ -139,6 +169,26 @@ export class RootDropTargetService implements IRootDropTargetService {
                 this._html5Target.setOverlayModel(DEFAULT_ROOT_OVERLAY_MODEL);
                 this._pointerTarget.setOverlayModel(DEFAULT_ROOT_OVERLAY_MODEL);
             }
+        }
+    }
+
+    showMoveTarget(zones: readonly Position[], hover: Position | null): void {
+        const target = this._html5Target;
+        if (!(target instanceof Droptarget)) {
+            return;
+        }
+        target.clearOverlay();
+        if (this._compassEnabled()) {
+            target.showCompass(zones, hover);
+        }
+        if (hover) {
+            target.showOverlay(hover);
+        }
+    }
+
+    clearMoveTarget(): void {
+        if (this._html5Target instanceof Droptarget) {
+            this._html5Target.clearOverlay();
         }
     }
 
