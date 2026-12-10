@@ -15,8 +15,12 @@ const sub = props.params.api.onDidTitleChange((event) => {
 });
 onBeforeUnmount(() => sub.dispose());
 
+// A click is a user gesture: tag the close 'user' so it is an undo step
+// (a bare `api.close()` is programmatic and reports 'api').
 function close(): void {
-    props.params.api.close();
+    props.params.containerApi.batch(() => props.params.api.close(), {
+        reason: 'user',
+    });
 }
 </script>
 
