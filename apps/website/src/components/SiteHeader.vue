@@ -8,7 +8,6 @@ const navLinks = [
     { label: 'Examples', href: '#examples' },
     { label: 'Features', href: '#features' },
     { label: 'Quick start', href: '#quick-start' },
-    { label: 'Status', href: '#status' },
 ];
 
 const isScrolled = ref(false);

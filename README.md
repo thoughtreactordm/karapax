@@ -1,6 +1,6 @@
 # Karapax
 
-**Headless app-shell layout engine for the web.** Docking panels, tabs, splits, and grids with no framework requirement.
+**App-shell layout engine for the web.** Docking panels, tabs, splits, and grids in plain TypeScript, unstyled, with no framework requirement.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)
@@ -35,7 +35,7 @@ Karapax gives you the structure behind IDE-style interfaces: resizable splits, t
 # Vanilla TypeScript / JavaScript
 pnpm add @karapax/core
 
-# Vue 3 (requires vue ^3.4)
+# Vue 3 (requires vue ^3.5)
 pnpm add @karapax/vue
 ```
 
@@ -136,7 +136,7 @@ For simpler layouts, use `createSplitview` and `createGridview`.
 
 ## Styling
 
-Karapax is headless. It ships no stylesheet and no bundled themes. Style the layout with your own CSS, which can target Karapax's DOM structure and its `--kx-*` custom properties. Pass a `DockTheme` object to set a theme class name and layout behavior.
+Karapax is unstyled. It ships one structural stylesheet, `@karapax/core/structure.css`, and no themes. Style the layout with your own CSS, which can target Karapax's DOM structure and its `--kx-*` custom properties. Pass a `DockTheme` object to set a theme class name and layout behavior.
 
 ## Development
 
