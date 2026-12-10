@@ -568,6 +568,15 @@ class MiddleColumnView implements IView, IDisposable {
         }
     }
 
+    /** Grow the rail by `delta`, taking the space from the centre only. */
+    resizeViewBy(position: 'top' | 'bottom', delta: number): number {
+        const index = position === 'top' ? this._topIndex : this._bottomIndex;
+        if (index === undefined) {
+            return 0;
+        }
+        return this._splitview.resizePair(index, this._centerIndex, delta);
+    }
+
     updateMargin(gap: number): void {
         this._splitview.margin = gap;
     }
@@ -1205,6 +1214,31 @@ export class ShellManager implements IDisposable {
         if (index !== undefined) {
             this._outerSplitview.resizeView(index, size);
         }
+    }
+
+    /**
+     * Grow an expanded, docked rail by `delta` pixels (negative shrinks it),
+     * taking the space from the centre only. Collapsed and overlay rails are
+     * left alone. Returns the delta applied.
+     */
+    resizeEdgeGroupBy(position: EdgeGroupPosition, delta: number): number {
+        const view = this._getView(position);
+        if (
+            !view ||
+            view.isSlotCollapsed ||
+            view.isOverlay ||
+            !this.isEdgeGroupVisible(position)
+        ) {
+            return 0;
+        }
+        if (position === 'top' || position === 'bottom') {
+            return this._middleColumn.resizeViewBy(position, delta);
+        }
+        const index = this._outerIndex(position);
+        if (index === undefined) {
+            return 0;
+        }
+        return this._outerSplitview.resizePair(index, this._middleIndex, delta);
     }
 
     private _getViewSize(position: EdgeGroupPosition): number {

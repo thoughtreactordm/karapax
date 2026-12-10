@@ -37,6 +37,11 @@ export interface ILiveRegionService extends IDisposable {
      * narration here too, so all announcements use one region.
      */
     announce(message: string, politeness?: 'polite' | 'assertive'): void;
+    /**
+     * Announce a panel event through `getAnnouncement`, then `messages`.
+     * Keyboard commands narrate focus and moves here.
+     */
+    announceEvent(panel: IDockPanel, kind: LiveRegionEvent['kind']): void;
 }
 
 /** Bulk transactions whose per-panel events should not each be announced. */
@@ -102,8 +107,8 @@ export class LiveRegionService
         this.addDisposables(
             { dispose: () => this._polite.remove() },
             { dispose: () => this._assertive.remove() },
-            host.onDidAddPanel((panel) => this._announce(panel, 'open')),
-            host.onDidRemovePanel((panel) => this._announce(panel, 'close')),
+            host.onDidAddPanel((panel) => this.announceEvent(panel, 'open')),
+            host.onDidRemovePanel((panel) => this.announceEvent(panel, 'close')),
             // Bracket bulk transactions so a fromJSON / clear doesn't announce
             // every nested add/remove.
             host.onWillMutateLayout((e) => {
@@ -119,7 +124,7 @@ export class LiveRegionService
             host.onDidMaximizedGroupChange((e) => {
                 const panel = e.group.activePanel;
                 if (panel) {
-                    this._announce(
+                    this.announceEvent(
                         panel,
                         e.isMaximized ? 'maximize' : 'restore'
                     );
@@ -154,7 +159,7 @@ export class LiveRegionService
             if (!panel) {
                 return;
             }
-            this._announce(panel, 'dock');
+            this.announceEvent(panel, 'dock');
         });
         this._locationSubs.set(group.id, sub);
     }
@@ -185,7 +190,7 @@ export class LiveRegionService
         region.textContent = message;
     }
 
-    private _announce(
+    announceEvent(
         panel: IDockPanel,
         kind: LiveRegionEvent['kind']
     ): void {
@@ -215,6 +220,10 @@ export class LiveRegionService
                 return m.groupRestored(name);
             case 'dock':
                 return m.groupDocked(name);
+            case 'focus':
+                return m.panelFocused(name);
+            case 'move':
+                return m.panelMoved(name);
         }
     }
 }

@@ -360,6 +360,33 @@ export class Splitview {
         this.relayout(lowPriorityIndexes, highPriorityIndexes);
     }
 
+    /**
+     * Grow view `grow` by `delta` pixels at the expense of view `shrink`,
+     * leaving every other view alone (a keyboard resize of one edge). The
+     * delta is clamped to both views' size limits. Returns the delta applied.
+     */
+    resizePair(grow: number, shrink: number, delta: number): number {
+        const a = this.viewItems[grow];
+        const b = this.viewItems[shrink];
+        if (!a || !b || a === b || !a.visible || !b.visible) {
+            return 0;
+        }
+        const min = Math.max(a.minimumSize - a.size, b.size - b.maximumSize);
+        const max = Math.min(a.maximumSize - a.size, b.size - b.minimumSize);
+        if (min > max) {
+            return 0;
+        }
+        const applied = clamp(Math.round(delta), min, max);
+        if (applied === 0) {
+            return 0;
+        }
+        a.size += applied;
+        b.size -= applied;
+        this.layoutViews();
+        this.saveProportions();
+        return applied;
+    }
+
     public getViews<T extends IView>(): T[] {
         return this.viewItems.map((x) => x.view as T);
     }

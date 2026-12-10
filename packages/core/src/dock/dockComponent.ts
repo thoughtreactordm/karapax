@@ -31,7 +31,9 @@ import type {
     DockDndOverlayEvent,
     DockOptions,
     MovementOptions,
-    DockHeaderPosition} from './options';
+    DockHeaderPosition,
+    LiveRegionEvent,
+} from './options';
 import {
     DockUnhandledDragOverEvent,
     isGroupOptionsWithGroup,
@@ -119,6 +121,8 @@ import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { defaultTheme } from './theme';
 import { LayoutHistory } from './history';
+import { DockCommands } from './commands';
+import type { DockCommandsApi } from './commands';
 import {
     LayoutTransactions,
     type BatchOptions,
@@ -291,6 +295,8 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly committed: DockCommittedEvents;
     /** Undo/redo (W1-19). */
     readonly history: LayoutHistory;
+    /** Keyboard-first commands (W1-20). */
+    readonly commands: DockCommandsApi;
     batch<T>(fn: () => T, options?: BatchOptions): T;
     readonly onWillMutateLayout: Event<DockLayoutMutationEvent>;
     readonly onDidMutateLayout: Event<DockLayoutMutationEvent>;
@@ -418,6 +424,8 @@ export class DockComponent
     readonly transactions = new LayoutTransactions(this);
     /** Undo/redo (W1-19). Exposed as `api.history`. */
     readonly history: LayoutHistory;
+    /** Keyboard-first commands (W1-20). Exposed as `api.commands`. */
+    readonly commands: DockCommands;
     /** A loose (unbracketed) change is waiting for `withOrigin` to finish. */
     private _looseCommitPending = false;
     /**
@@ -884,8 +892,22 @@ export class DockComponent
         );
     }
 
-    announce(message: string): void {
-        this._moduleRegistry.services.liveRegionService?.announce(message);
+    announce(
+        message: string,
+        politeness?: 'polite' | 'assertive'
+    ): void {
+        this._moduleRegistry.services.liveRegionService?.announce(
+            message,
+            politeness
+        );
+    }
+
+    /** Announce a panel event through the `getAnnouncement` / `messages` hooks. */
+    announceEvent(panel: IDockPanel, kind: LiveRegionEvent['kind']): void {
+        this._moduleRegistry.services.liveRegionService?.announceEvent(
+            panel,
+            kind
+        );
     }
 
     dockPanel(
@@ -1265,6 +1287,8 @@ export class DockComponent
             }),
             this.history
         );
+        this.commands = new DockCommands(this);
+        this.addDisposables(this.commands);
 
         // Root edge-drop wiring lives with its (optional) module — guard it so
         // the module is independently removable.
@@ -1722,6 +1746,90 @@ export class DockComponent
     private isProtectedEdgeZone(zone: string | undefined): boolean {
         return this.isProtectedZone(zone);
     }
+
+    // #region keyboard commands (W1-20)
+
+    /**
+     * Every group in command order, read from the model (no DOM walking):
+     * the left rail, the top rail, the grid in tree order, the bottom rail,
+     * the right rail. `shown` is false for a hidden rail or a grid view the
+     * host hid; a view hidden only by maximizing counts as shown.
+     */
+    commandGroups(): { group: DockGroupPanel; shown: boolean }[] {
+        const rail = (position: EdgeGroupPosition) => {
+            const group = this._edgeGroupService?.get(position);
+            return group
+                ? [{ group, shown: this.isEdgeGroupVisible(position) }]
+                : [];
+        };
+        const grid = this.gridview.leaves().map((leaf) => ({
+            group: leaf.view as DockGroupPanel,
+            shown: leaf.visible,
+        }));
+        return [
+            ...rail('left'),
+            ...rail('top'),
+            ...grid,
+            ...rail('bottom'),
+            ...rail('right'),
+        ];
+    }
+
+    /** The internal group of the rail on `position`. */
+    edgeGroup(position: EdgeGroupPosition): DockGroupPanel | undefined {
+        return this._edgeGroupService?.get(position);
+    }
+
+    edgePositionOf(group: DockGroupPanel): EdgeGroupPosition | undefined {
+        return this._edgeGroupService?.findPositionOf(group);
+    }
+
+    /** The rail's slot element in the shell (kept on screen while collapsed). */
+    edgeGroupElement(position: EdgeGroupPosition): HTMLElement | undefined {
+        return this._shellManager?.getEdgeGroupElement(position);
+    }
+
+    /** Grow a docked rail by `delta` pixels against the grid. */
+    resizeEdgeGroupBy(position: EdgeGroupPosition, delta: number): number {
+        return this._shellManager?.resizeEdgeGroupBy(position, delta) ?? 0;
+    }
+
+    /**
+     * The grid edge of `group` facing `side`: the groups on each side of it
+     * and a way to move it. `undefined` when the group is on the grid's
+     * outer edge on that side.
+     */
+    gridEdgeBeside(
+        group: DockGroupPanel,
+        side: Position
+    ):
+        | {
+              grow: DockGroupPanel[];
+              shrink: DockGroupPanel[];
+              resize(delta: number): number;
+          }
+        | undefined {
+        const location = this.gridview.locationOf(group);
+        if (!location) {
+            return undefined;
+        }
+        const edge = this.gridview.edgeBeside(location, side);
+        if (!edge) {
+            return undefined;
+        }
+        const { parent, index, neighbour } = edge;
+        return {
+            grow: this.gridview.viewsAt([...parent, index]) as DockGroupPanel[],
+            shrink: this.gridview.viewsAt([
+                ...parent,
+                neighbour,
+            ]) as DockGroupPanel[],
+            resize: (delta) =>
+                this.gridview.resizeChildPair(parent, index, neighbour, delta),
+        };
+    }
+
+    // #endregion
 
     // #region zones and locks (W1-17)
 
@@ -2393,48 +2501,42 @@ export class DockComponent
         this.doSetGroupAndPanelActive(panel.group);
     }
 
+    /**
+     * Activate the next group (or, with `includePanel`, the next tab until
+     * the last, then the next group). Groups cycle like `commands.cycleGroup`:
+     * visible non-empty groups, expanded rails included, in model order.
+     * Rebuilt on the group model (P6): it no longer walks the DOM, so an
+     * active edge rail no longer throws.
+     */
     override moveToNext(options: MovementOptions = {}): void {
-        if (!options.group) {
-            if (!this.activeGroup) {
-                return;
-            }
-            options.group = this.activeGroup;
-        }
-
-        if (options.includePanel && options.group) {
-            if (
-                options.group.activePanel !==
-                options.group.panels[options.group.panels.length - 1]
-            ) {
-                options.group.model.moveToNext({ suppressRoll: true });
-                return;
-            }
-        }
-
-        const location = getGridLocation(options.group.element);
-        const next = <DockGroupPanel>this.gridview.next(location)?.view;
-        this.doSetGroupAndPanelActive(next);
+        this.moveToAdjacent(options, 1);
     }
 
+    /** The reverse of {@link moveToNext}. */
     override moveToPrevious(options: MovementOptions = {}): void {
-        if (!options.group) {
-            if (!this.activeGroup) {
+        this.moveToAdjacent(options, -1);
+    }
+
+    private moveToAdjacent(options: MovementOptions, step: 1 | -1): void {
+        const group = options.group ?? this.activeGroup;
+        if (!group) {
+            return;
+        }
+        if (options.includePanel && group.activePanel) {
+            const panels = group.panels;
+            const edge = step === 1 ? panels[panels.length - 1] : panels[0];
+            if (group.activePanel !== edge) {
+                if (step === 1) {
+                    group.model.moveToNext({ suppressRoll: true });
+                } else {
+                    group.model.moveToPrevious({ suppressRoll: true });
+                }
                 return;
             }
-            options.group = this.activeGroup;
         }
-
-        if (options.includePanel && options.group) {
-            if (options.group.activePanel !== options.group.panels[0]) {
-                options.group.model.moveToPrevious({ suppressRoll: true });
-                return;
-            }
-        }
-
-        const location = getGridLocation(options.group.element);
-        const next = this.gridview.previous(location)?.view;
-        if (next) {
-            this.doSetGroupAndPanelActive(next as DockGroupPanel);
+        const next = this.commands.nextGroup(group, step);
+        if (next && next !== group) {
+            this.doSetGroupAndPanelActive(next);
         }
     }
 
