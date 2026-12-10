@@ -75,6 +75,59 @@ describe('suspended', () => {
         expect(group.api.height).toBe(300);
     });
 
+    test('a dock that starts suspended applies its first layout() at a real size, then defers', () => {
+        ({ dock, container } = createDock({ suspended: true }));
+        // A zero size (a hidden host) is not a size: remembered as usual.
+        dock.layout(0, 0);
+        dock.layout(800, 400);
+        dock.addPanel({ id: 'a', component: 'default' });
+        dock.addPanel({
+            id: 'b',
+            component: 'default',
+            position: { direction: 'right' },
+        });
+        const a = dock.getGroupPanel('a')!.group;
+        const b = dock.getGroupPanel('b')!.group;
+        // Split at the real size, not the empty grid's 100x100 minimum.
+        expect(a.api.width).toBe(400);
+        expect(b.api.width).toBe(400);
+        expect(a.api.height).toBe(400);
+
+        // Every later call is remembered as before.
+        dock.layout(600, 300);
+        expect(a.api.width).toBe(400);
+
+        dock.updateOptions({ suspended: false });
+        expect(a.api.width).toBe(300);
+        expect(b.api.width).toBe(300);
+        expect(a.api.height).toBe(300);
+    });
+
+    test('an unsized dock keeps watching its shell while suspended; a sized one does not', () => {
+        const live = new Set<Element>();
+        const observe = vi
+            .spyOn(window.ResizeObserver.prototype, 'observe')
+            .mockImplementation((el: Element) => void live.add(el));
+        const unobserve = vi
+            .spyOn(window.ResizeObserver.prototype, 'unobserve')
+            .mockImplementation((el: Element) => void live.delete(el));
+
+        try {
+            ({ dock, container } = createDock({ suspended: true }));
+            expect(live.has(dock.rootElement)).toBe(true);
+            dock.dispose();
+            container.remove();
+
+            ({ dock, container } = createDock());
+            dock.layout(1000, 500);
+            dock.updateOptions({ suspended: true });
+            expect(live.has(dock.rootElement)).toBe(false);
+        } finally {
+            observe.mockRestore();
+            unobserve.mockRestore();
+        }
+    });
+
     test('no onDidLayoutChange while suspended; one coalesced event on resume', async () => {
         ({ dock, container } = createDock());
         dock.layout(1000, 500);
@@ -150,6 +203,9 @@ describe('suspended', () => {
 
         try {
             ({ dock, container } = createDock());
+            // Sized: an unsized dock keeps watching its shell until it has a
+            // size (see below).
+            dock.layout(1000, 500);
             dock.addEdgeGroup('left', { id: 'rail' });
             const shell = dock.rootElement;
             const strip = container.querySelector(

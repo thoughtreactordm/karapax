@@ -219,6 +219,12 @@ export interface DockOptions {
      * `renderer: 'always'` content keep their state. Clearing the flag
      * reconnects the observers, runs one layout pass at the current size and
      * fires one `onDidLayoutChange` if anything changed meanwhile.
+     *
+     * One exception: a dock that has never had a size still takes its first
+     * one, from a `layout()` call at a non-zero size or from its resize
+     * observer, which stays connected until then. So a dock that starts
+     * suspended and is filled in the background splits at its real size,
+     * not at the empty grid's 100x100 minimum.
      */
     suspended?: boolean;
     /**

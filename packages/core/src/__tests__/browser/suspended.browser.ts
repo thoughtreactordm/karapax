@@ -24,13 +24,14 @@ class Content implements IContentRenderer {
 let host: HTMLElement | undefined;
 let dock: DockComponent | undefined;
 
-function createDock(): DockComponent {
+function createDock(options: { suspended?: boolean } = {}): DockComponent {
     host = document.createElement('div');
     host.style.cssText =
         'position:absolute;left:0;top:0;width:800px;height:600px;';
     document.body.appendChild(host);
     dock = new DockComponent(host, {
         createComponent: (o) => new Content(o.name),
+        ...options,
     });
     return dock;
 }
@@ -95,6 +96,31 @@ describe('suspended (real ResizeObserver)', () => {
         host!.style.width = '800px';
         await frames();
         expect(panel.group.api.width).toBe(400);
+    });
+
+    test('a dock that starts suspended takes its first size from the observer, then ignores resizes', async () => {
+        // No layout() call: a host relying on auto-resizing.
+        const d = createDock({ suspended: true });
+        await frames();
+        const a = d.addPanel({ id: 'a', component: 'default' });
+        const b = d.addPanel({
+            id: 'b',
+            component: 'default',
+            position: { direction: 'right' },
+        });
+        // Split at the measured size, not the empty grid's 100x100 minimum.
+        expect(a.group.api.width).toBe(400);
+        expect(b.group.api.width).toBe(400);
+        expect(a.group.api.height).toBe(600);
+
+        // That first size was the exception: later resizes wait.
+        host!.style.width = '1000px';
+        await frames();
+        expect(a.group.api.width).toBe(400);
+
+        d.updateOptions({ suspended: false });
+        expect(a.group.api.width).toBe(500);
+        expect(b.group.api.width).toBe(500);
     });
 
     test('resuming at an unchanged size does no layout and fires nothing', async () => {

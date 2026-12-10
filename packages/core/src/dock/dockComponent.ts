@@ -647,6 +647,13 @@ export class DockComponent
     private _suspended = false;
     private _relayoutOnResume = false;
     private _pendingLayout: { width: number; height: number } | undefined;
+    /**
+     * Whether the host has laid the dock out at a real (non-zero) size.
+     * Until then (and until the shell has measured itself) the grid sits at
+     * its 100x100 minimum, and a split made at that size stays lopsided
+     * when the grid grows.
+     */
+    private _hostSized = false;
 
     private readonly _onDidRemoveGroup = new Emitter<DockGroupPanel>();
     readonly onDidRemoveGroup: Event<DockGroupPanel> =
@@ -1611,7 +1618,10 @@ export class DockComponent
         if (suspended) {
             this._onDidSuspendedChange.fire(true);
             this._bufferOnDidLayoutChange.pause();
-            this._shellManager?.setSuspended(true);
+            this._shellManager?.setSuspended(
+                true,
+                !this._hostSized && !this._shellManager.hasMeasuredSize
+            );
             return;
         }
 
@@ -1653,7 +1663,15 @@ export class DockComponent
         height: number,
         forceResize?: boolean | undefined
     ): void {
-        if (this._suspended && !this._inShellLayout) {
+        // A suspended dock defers layout() - except the first one at a real
+        // size: there is no earlier layout to keep, and panels added before
+        // it would split against the empty grid's 100x100 minimum.
+        const sized = width > 0 && height > 0;
+        const firstSize =
+            sized &&
+            !this._hostSized &&
+            !this._shellManager?.hasMeasuredSize;
+        if (this._suspended && !this._inShellLayout && !firstSize) {
             this._pendingLayout = { width, height };
             return;
         }
@@ -1662,6 +1680,9 @@ export class DockComponent
             this._shellManager.layout(width, height);
         } else {
             super.layout(width, height, forceResize);
+        }
+        if (sized && !this._inShellLayout) {
+            this._hostSized = true;
         }
         // Undefined while the base constructor lays out the empty grid.
         this._geometry?.schedule();
