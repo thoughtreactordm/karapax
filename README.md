@@ -138,6 +138,21 @@ For simpler layouts, use `createSplitview` and `createGridview`.
 
 Karapax is unstyled. It ships one structural stylesheet, `@karapax/core/structure.css`, and no themes. Style the layout with your own CSS, which can target Karapax's DOM structure and its `--kx-*` custom properties. Pass a `DockTheme` object to set a theme class name and layout behavior.
 
+State is exposed as `data-*` attributes on the elements, such as `data-active` on the active group and tab, and `data-empty` on a group with no panels. Karapax draws nothing inside an empty group, so a placeholder is yours to add:
+
+```css
+.kx-groupview[data-empty] > .kx-content-container {
+  display: grid;
+  place-items: center;
+}
+.kx-groupview[data-empty] > .kx-content-container::before {
+  content: 'Drop a tab here';
+  opacity: 0.5;
+}
+```
+
+For a component instead of CSS text, render into the empty group's `.kx-content-container` yourself.
+
 ## Development
 
 This repository is a pnpm workspace.

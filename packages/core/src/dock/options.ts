@@ -279,7 +279,8 @@ export interface DockOptions {
     /**
      * Set to `emptyGroup` to keep one empty group in the grid when the last
      * panel is removed. By default the grid is left empty and the host app
-     * renders its own empty state.
+     * renders its own empty state. Any group with no panels carries
+     * `data-empty`, the hook for a placeholder inside it.
      */
     noPanelsOverlay?: 'emptyGroup';
     theme?: DockTheme;
