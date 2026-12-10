@@ -1,3 +1,4 @@
+import { onSashGestureEnd } from '../dom';
 import { addDisposableListener } from '../events';
 import { CompositeDisposable } from '../lifecycle';
 import { PointerDragController } from '../dnd/pointer/pointerDragController';
@@ -150,6 +151,7 @@ export class EdgeAutoHideController extends CompositeDisposable {
                 }
             }),
             pointerDrags.onDragEnd(() => this._endDrag()),
+            pointerDrags.onDragCancel(() => this._endDrag()),
 
             {
                 dispose: () => {
@@ -341,18 +343,16 @@ export class EdgeAutoHideController extends CompositeDisposable {
         }
 
         // The same endings the splitview uses for its sash gesture.
-        const doc = this.host.rootElement.ownerDocument;
+        const listener = onSashGestureEnd(
+            this.host.rootElement.ownerDocument,
+            () => end()
+        );
         const end = () => {
-            doc.removeEventListener('pointerup', end);
-            doc.removeEventListener('pointercancel', end);
-            doc.removeEventListener('contextmenu', end);
+            listener.dispose();
             this._endSashDrag = undefined;
             this._sashDragging = false;
             this.refresh();
         };
-        doc.addEventListener('pointerup', end);
-        doc.addEventListener('pointercancel', end);
-        doc.addEventListener('contextmenu', end);
         this._endSashDrag = end;
     }
 

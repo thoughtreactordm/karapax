@@ -119,6 +119,11 @@ export class OverlayRenderContainer extends CompositeDisposable {
         );
     }
 
+    /** The elements `renderer: 'always'` panels are drawn in. */
+    get elements(): HTMLElement[] {
+        return Object.values(this.map).map((entry) => entry.element);
+    }
+
     updateAllPositions(): void {
         if (this._disposed) {
             return;

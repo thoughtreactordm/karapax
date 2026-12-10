@@ -182,6 +182,10 @@
     /* Puts the HTML5 drag source on its own layer for the drag image. */
     :where(.kx-dragged) { transform: translate3d(0, 0, 0); }
     :where(.kx-drop-target) { position: relative; }
+    /* iframeShield: a transparent cover over panel content during a drag or
+       sash resize. It sits below the drop overlays. */
+    :where(.kx-content-container:has(> .kx-iframe-shield)) { position: relative; }
+    :where(.kx-iframe-shield) { position: absolute; inset: 0; z-index: 999; background: transparent; pointer-events: auto; }
     :where(.kx-drop-target-dropzone, .kx-drop-target-container) { position: absolute; inset: 0; pointer-events: none; }
     :where(.kx-drop-target-dropzone) { z-index: 1000; }
     :where(.kx-drop-target-container) { z-index: 9999; overflow: hidden; }

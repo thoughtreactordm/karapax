@@ -219,6 +219,14 @@ export interface DockOptions {
      * fires one `onDidLayoutChange` if anything changed meanwhile.
      */
     suspended?: boolean;
+    /**
+     * Cover every panel's content with a transparent layer while a drag or
+     * sash resize is in progress, so iframes in panels can't swallow the
+     * pointer. Off by default. It can't help with native views drawn above
+     * the page (Electron `WebContentsView`); hide those from
+     * `onDidStartInteraction` / `onDidEndInteraction`.
+     */
+    iframeShield?: boolean;
     hideBorders?: boolean;
     singleTabMode?: 'fullwidth' | 'default';
     nonce?: CspNonceProvider;
@@ -406,6 +414,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
         onSplitRequest: undefined,
         disableAutoResizing: undefined,
         suspended: undefined,
+        iframeShield: undefined,
         hideBorders: undefined,
         singleTabMode: undefined,
         nonce: undefined,

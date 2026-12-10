@@ -27,6 +27,8 @@ import type {
 import type { Parameters } from '../panel/types';
 import type { ZonePolicy } from '../dock/zones';
 import type { DockCommandsApi } from '../dock/commands';
+import type { DockInteractionEvent } from '../dock/interactions';
+import type { DockPanelGeometryChangeEvent } from '../dock/panelGeometry';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type {
     AddGridviewComponentOptions,
@@ -639,8 +641,44 @@ export class DockApi implements CommonApi<SerializedDock> {
         return this.component.onWillDragPanel;
     }
 
+    /**
+     * A drag over the dock that no built-in target handles: a foreign drag
+     * (custom MIME type, file) or a drag onto an edge. Call `event.accept()`
+     * to show the drop overlays; the drop then arrives in `onDidDrop`.
+     */
     get onUnhandledDragOver(): Event<DockDndOverlayEvent> {
         return this.component.onUnhandledDragOver;
+    }
+
+    /**
+     * A drag (panel, group, or one from outside the dock) or a sash resize
+     * started. `affected` lists the visible panels it can cover or move,
+     * with their content rectangles. Hide what must not be covered (native
+     * views, say) here and bring it back in {@link onDidEndInteraction}.
+     */
+    get onDidStartInteraction(): Event<DockInteractionEvent> {
+        return this.component.onDidStartInteraction;
+    }
+
+    /**
+     * The interaction ended. Fires exactly once per
+     * {@link onDidStartInteraction}, however it ended: drop, Escape, a drop
+     * outside the window, `pointercancel`, the window losing focus, a
+     * `dragend` without a drop, or the dock being disposed.
+     */
+    get onDidEndInteraction(): Event<DockInteractionEvent> {
+        return this.component.onDidEndInteraction;
+    }
+
+    /**
+     * A panel's content rectangle (viewport CSS px), visibility or covering
+     * layers changed. Fires after the layout pass, at most once per frame per
+     * panel and only for panels that changed; not while suspended (one
+     * catch-up event per changed panel on resume). The first subscriber gets
+     * the current geometry of every panel.
+     */
+    get onDidPanelGeometryChange(): Event<DockPanelGeometryChangeEvent> {
+        return this.component.onDidPanelGeometryChange;
     }
 
     /**

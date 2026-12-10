@@ -8,6 +8,7 @@ import {
     addClasses,
     toggleClass,
     disableIframePointEvents,
+    onSashGestureEnd,
 } from '../dom';
 import { markDragging } from '../dnd/dragState';
 import type { Event} from '../events';
@@ -595,17 +596,12 @@ export class Splitview {
                     this.saveProportions();
 
                     doc.removeEventListener('pointermove', onPointerMove);
-                    doc.removeEventListener('pointerup', end);
-                    doc.removeEventListener('pointercancel', end);
-                    doc.removeEventListener('contextmenu', end);
 
                     this._onDidSashEnd.fire(undefined);
                 };
 
                 doc.addEventListener('pointermove', onPointerMove);
-                doc.addEventListener('pointerup', end);
-                doc.addEventListener('pointercancel', end);
-                doc.addEventListener('contextmenu', end);
+                onSashGestureEnd(doc, end);
             };
 
             sash.addEventListener('pointerdown', onPointerStart);

@@ -272,4 +272,60 @@ describe('playground scenarios', () => {
         expect(errors).toEqual([]);
         await page.close();
     });
+
+    test('occlusion: the native stand-in follows its panel, hides during a sash drag and under an overlay rail; a custom MIME drop lands', async () => {
+        const { page, errors } = await open('occlusion');
+        const status = page.getByTestId('native-status');
+        const nativeView = page.getByTestId('native-view');
+        await expect.poll(() => status.textContent()).toContain('shown');
+        const before = (await nativeView.boundingBox())!;
+
+        // Drag the vertical sash between the native panel and the iframe
+        // panel 150px left. Synthetic pointer events, as in the core
+        // geometry tests: Playwright's mouse doesn't move playground sashes
+        // (seen on main before W1-21 too).
+        await page.evaluate(() => {
+            const sash = [...document.querySelectorAll<HTMLElement>('.kx-dock .kx-sash')].find((el) => {
+                const r = el.getBoundingClientRect();
+                return r.height > r.width;
+            })!;
+            const r = sash.getBoundingClientRect();
+            const init = { bubbles: true, pointerId: 1, isPrimary: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+            sash.dispatchEvent(new PointerEvent('pointerdown', init));
+            document.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: init.clientX - 150 }));
+        });
+
+        await expect.poll(() => status.textContent()).toContain('interaction: sash');
+        expect(await page.locator('.kx-shell[data-resizing]').count()).toBe(1);
+        expect(await page.locator('.kx-iframe-shield').count()).toBeGreaterThan(0);
+
+        await page.evaluate(() => document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })));
+        await expect.poll(() => status.textContent()).toContain('shown');
+        expect(await page.locator('.kx-iframe-shield').count()).toBe(0);
+        await expect.poll(async () => (await nativeView.boundingBox())!.width).toBeLessThan(before.width - 100);
+        expect(await page.getByTestId('interaction-status').textContent()).toContain('starts 1 / ends 1');
+
+        // Revealing the overlay rail over the native panel reports coveredBy.
+        await page.locator('.kx-tab', { hasText: 'Explorer' }).click();
+        await expect.poll(() => status.textContent()).toContain('covered by edge-rail:left');
+        await page.getByTestId('panel-notes').click();
+        await expect.poll(() => status.textContent()).toContain('shown');
+
+        // Drag the custom MIME chip onto the Notes panel. (Playwright's
+        // dragTo moves in one step, which fires no dragover.)
+        const chip = (await page.getByTestId('mime-chip').boundingBox())!;
+        const notes = (await page.getByTestId('panel-notes').boundingBox())!;
+        await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(notes.x + notes.width / 2, notes.y + notes.height / 2, { steps: 12 });
+        await page.mouse.move(notes.x + notes.width / 2 + 5, notes.y + notes.height / 2, { steps: 2 });
+        expect(await page.locator('.kx-iframe-shield').count()).toBeGreaterThan(0);
+        expect(await page.getByTestId('panel-notes').locator('xpath=ancestor::*[contains(@class,"kx-content-container")]').locator('.kx-drop-target-selection').count()).toBe(1);
+        await page.mouse.up();
+        await page.locator('.kx-tab', { hasText: 'Dropped #1' }).waitFor();
+        await expect.poll(() => page.getByTestId('interaction-status').textContent()).toContain('starts 2 / ends 2');
+
+        expect(errors).toEqual([]);
+        await page.close();
+    });
 });
