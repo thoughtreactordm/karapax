@@ -8,7 +8,7 @@ import type {
 import {
     applyTabGroupAccent
 } from '../../tabGroupAccent';
-import type { ITabGroupChipRenderer } from '../../framework';
+import type { ITabGroupChipRenderer } from '../../renderers';
 import type { DockApi } from '../../../api/component.api';
 import { LongPressDetector } from '../../../dnd/pointer/longPress';
 

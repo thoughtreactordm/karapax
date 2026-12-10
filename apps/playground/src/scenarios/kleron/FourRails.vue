@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import type { DockApi, DockReadyEvent, EdgeGroupPosition } from '@karapax/core';
+import type { DockApi, DockReadyEvent, EdgeGroupPosition } from '@karapax/vue';
 import { useBench } from '../../bench/bench';
 import { useResettable } from '../../composables';
 import PlaygroundDock from '../../dock/PlaygroundDock.vue';

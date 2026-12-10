@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { DockApi, DockReadyEvent } from '@karapax/core';
+import type { DockApi, DockReadyEvent } from '@karapax/vue';
 import { useBench } from '../bench/bench';
 import { useResettable } from '../composables';
 import { resetLiveCounters } from '../dock/LivePanel.vue';

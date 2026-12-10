@@ -51,7 +51,7 @@ export interface IDragGhostSpec {
      * Called when the backend is done with the ghost. HTML5 fires it after
      * the drag-image snapshot is captured (next tick); pointer fires it
      * when the follow-cursor ghost is removed at drag end. Use for custom
-     * framework renderers that need teardown.
+     * ghost renderers that need teardown.
      */
     dispose?: () => void;
 }
@@ -159,7 +159,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
                     });
                     if (ghost.dispose) {
                         // addGhostImage removes the element from the DOM on
-                        // the next tick; dispose the framework renderer on
+                        // the next tick; dispose the ghost renderer on
                         // the same schedule.
                         const disposeGhost = ghost.dispose;
                         setTimeout(() => disposeGhost(), 0);
@@ -168,7 +168,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
 
                 if (event.dataTransfer) {
                     event.dataTransfer.effectAllowed = 'move';
-                    // Some third-party DnD libs (e.g. react-dnd) cancel the
+                    // Some third-party DnD libraries cancel the
                     // dragstart when `dataTransfer.types` is empty.
                     if (event.dataTransfer.items.length === 0) {
                         event.dataTransfer.setData('text/plain', '');

@@ -26,7 +26,7 @@ import { Tab } from '../tab/tab';
 import type { TabDragEvent, TabDropIndexEvent } from './tabsContainer';
 import type { ITabGroup } from '../../tabGroup';
 import { TabGroupManager } from './tabGroups';
-import type { ITabGroupChipRenderer } from '../../framework';
+import type { ITabGroupChipRenderer } from '../../renderers';
 import type { DroptargetEvent } from '../../../dnd/droptarget';
 
 interface TabAnimationState {

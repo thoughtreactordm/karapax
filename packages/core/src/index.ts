@@ -5,7 +5,7 @@ export {
 
 /**
  * Events, Emitters and Disposables are very common concepts that many codebases will contain, however we need
- * to export them for dock framework packages to use.
+ * to export them for adapter packages and plugins to use.
  * To be a good citizen these are exported with a `Dock` prefix to prevent accidental use by others.
  */
 export { Emitter as DockEmitter, Event as DockEvent } from './events';
@@ -15,11 +15,11 @@ export { MutableDisposable as DockMutableDisposable, CompositeDisposable as Dock
 export type * from './panel/types';
 
 export * from './splitview/splitview';
-export type { SplitviewComponentOptions, PanelViewInitParameters, SplitviewOptions, SplitviewFrameworkOptions } from './splitview/options';
+export type { SplitviewComponentOptions, PanelViewInitParameters, SplitviewOptions, SplitviewRendererOptions } from './splitview/options';
 export { PROPERTY_KEYS_SPLITVIEW } from './splitview/options';
 
 export * from './gridview/gridview';
-export type { GridviewComponentOptions, GridviewOptions, GridviewFrameworkOptions } from './gridview/options';
+export type { GridviewComponentOptions, GridviewOptions, GridviewRendererOptions } from './gridview/options';
 export { PROPERTY_KEYS_GRIDVIEW } from './gridview/options';
 export * from './gridview/baseComponentGridview';
 
@@ -37,15 +37,11 @@ export type {
 export type * from './dock/types';
 export * from './dock/dockGroupPanel';
 export type {
-    IGroupPanelBaseProps,
-    IDockPanelHeaderProps,
-    IDockPanelProps,
-    IDockHeaderActionsProps,
-    IGroupHeaderProps,
-    DockReadyEvent,
+    TabLocation,
+    HeaderActionsInitParameters,
     ITabGroupChipRenderer,
     IGroupDragGhostRenderer,
-} from './dock/framework';
+} from './dock/renderers';
 
 export * from './dock/options';
 export * from './dock/theme';

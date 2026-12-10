@@ -604,10 +604,9 @@ describe('overlayRenderContainer', () => {
     });
 
     test('disposes cleanly when the renderer element getter throws (#1220)', () => {
-        // Reproduces the disposal-order failure from #1220: framework
-        // adapters such as dock-angular may tear down their renderer
-        // before OverlayRenderContainer's destroy disposable runs, after
-        // which their `element` getter throws. The container should hold
+        // Reproduces the disposal-order failure from #1220: a host may
+        // tear down its renderer before OverlayRenderContainer's destroy
+        // disposable runs, after which its `element` getter throws. The container should hold
         // a direct reference captured at attach time and not re-query.
         const cut = new OverlayRenderContainer(
             parentContainer,
@@ -624,7 +623,7 @@ describe('overlayRenderContainer', () => {
         const content = {
             get element(): HTMLElement {
                 if (rendererDisposed) {
-                    throw new Error('Angular renderer not initialized');
+                    throw new Error('renderer not initialized');
                 }
                 return panelContentEl;
             },
@@ -652,7 +651,7 @@ describe('overlayRenderContainer', () => {
             parentContainer
         );
 
-        // Simulate the framework adapter tearing down its renderer first.
+        // Simulate the host tearing down its renderer first.
         rendererDisposed = true;
 
         expect(() => cut.detatch(panel)).not.toThrow();
@@ -678,7 +677,7 @@ describe('overlayRenderContainer', () => {
         const content = {
             get element(): HTMLElement {
                 if (rendererDisposed) {
-                    throw new Error('Angular renderer not initialized');
+                    throw new Error('renderer not initialized');
                 }
                 return panelContentEl;
             },

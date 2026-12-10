@@ -24,7 +24,7 @@ import { createOffsetDragOverEvent } from '../__test_utils__/utils';
 import { OverlayRenderContainer } from '../../overlay/overlayRenderContainer';
 import { Emitter } from '../../events';
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { TabLocation } from '../../dock/framework';
+import type { TabLocation } from '../../dock/renderers';
 
 enum GroupChangeKind2 {
     ADD_PANEL,

@@ -7,7 +7,7 @@ import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../../dnd/dataTransfer';
-import type { IGroupDragGhostRenderer } from '../../../../dock/framework';
+import type { IGroupDragGhostRenderer } from '../../../../dock/renderers';
 import { fireEvent } from '@testing-library/dom';
 import { PointerDragController } from '../../../../dnd/pointer/pointerDragController';
 

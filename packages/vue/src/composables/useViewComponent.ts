@@ -23,13 +23,13 @@ export interface ViewComponentConfig<
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so the type-argument list stays stable
     TEvents,
     TView,
-    TFrameworkOptions,
+    TRendererOptions,
 > {
     componentName: string;
     propertyKeys: readonly (keyof TOptions)[];
     createApi: (
         element: HTMLElement,
-        options: TOptions & TFrameworkOptions
+        options: TOptions & TRendererOptions
     ) => TApi;
     createView: (
         id: string,
@@ -51,7 +51,7 @@ export function useViewComponent<
     TProps,
     TEvents,
     TView,
-    TFrameworkOptions,
+    TRendererOptions,
 >(
     config: ViewComponentConfig<
         TApi,
@@ -59,7 +59,7 @@ export function useViewComponent<
         TProps,
         TEvents,
         TView,
-        TFrameworkOptions
+        TRendererOptions
     >,
     props: TProps,
     emit: (event: 'ready', payload: { api: TApi }) => void
@@ -135,7 +135,7 @@ export function useViewComponent<
             throw new Error(`${config.componentName}: element is not mounted`);
         }
 
-        const frameworkOptions = {
+        const rendererOptions = {
             createComponent(options: { id: string; name?: string }) {
                 const component = findComponent(
                     inst,
@@ -149,11 +149,11 @@ export function useViewComponent<
                     registry
                 );
             },
-        } as TFrameworkOptions;
+        } as TRendererOptions;
 
         const api = config.createApi(el.value, {
             ...config.extractCoreOptions(props),
-            ...frameworkOptions,
+            ...rendererOptions,
         });
 
         const { clientWidth, clientHeight } = el.value;

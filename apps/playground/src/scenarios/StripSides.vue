@@ -4,7 +4,7 @@ import type {
     DockApi,
     DockHeaderPosition,
     DockReadyEvent,
-} from '@karapax/core';
+} from '@karapax/vue';
 import PlaygroundDock from '../dock/PlaygroundDock.vue';
 import { useResettable } from '../composables';
 import ScenarioToolbar from '../shell/ScenarioToolbar.vue';

@@ -1,4 +1,4 @@
-import { GridviewApi, GridviewPanel, type IFrameworkPart } from '@karapax/core';
+import { GridviewApi, GridviewPanel, type IPanelPart } from '@karapax/core';
 import type { VueRendererRegistry} from '../utils';
 import { VuePart, type VueComponent } from '../utils';
 import type { IGridviewVuePanelProps } from './types';
@@ -13,7 +13,7 @@ export class VueGridviewPanelView extends GridviewPanel {
         super(id, component);
     }
 
-    getComponent(): IFrameworkPart {
+    getComponent(): IPanelPart {
         const part = new VuePart(
             this.element,
             this.vueComponent,

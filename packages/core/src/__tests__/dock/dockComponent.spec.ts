@@ -3969,7 +3969,7 @@ describe('dockComponent', () => {
         expect(viewQuery3).toHaveLength(1);
     });
 
-    // load a layout with a default tab identifier when react default is present
+    // load a layout with a default tab identifier when a default tab component is set
 
     // load a layout with invialid panel identifier
 

@@ -192,9 +192,8 @@ export class OverlayRenderContainer extends CompositeDisposable {
 
         // Capture the content element now so the destroy disposable below
         // does not re-query the renderer's `element` getter during teardown.
-        // Some framework adapters (e.g. dock-angular) tear down their
-        // backing renderer before this disposable fires; reading through the
-        // getter at that point can throw.
+        // A host may tear down its renderer before this disposable fires;
+        // reading through the getter at that point can throw.
         const contentElement = panel.view.content.element;
 
         if (contentElement.parentElement !== focusContainer) {

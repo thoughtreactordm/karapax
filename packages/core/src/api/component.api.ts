@@ -236,7 +236,8 @@ export class SplitviewApi implements CommonApi<SerializedSplitview> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dock.
+     * Release resources and tear down the component. If a wrapper component
+     * created this instance, let the wrapper dispose it instead.
      */
     dispose(): void {
         this.component.dispose();
@@ -414,7 +415,8 @@ export class GridviewApi implements CommonApi<SerializedGridviewComponent> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dock.
+     * Release resources and tear down the component. If a wrapper component
+     * created this instance, let the wrapper dispose it instead.
      */
     dispose(): void {
         this.component.dispose();
@@ -1122,7 +1124,8 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dock.
+     * Release resources and tear down the component. If a wrapper component
+     * created this instance, let the wrapper dispose it instead.
      */
     dispose(): void {
         this.component.dispose();

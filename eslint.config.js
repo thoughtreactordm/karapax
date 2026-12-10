@@ -39,6 +39,25 @@ export default tseslint.config(
         },
     },
     {
+        // The core is a plain DOM engine. Framework code belongs in an
+        // adapter package such as @karapax/vue, never here.
+        files: ['packages/core/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            regex: '^(vue|@vue/.*|react|react-dom|react/.*|preact|preact/.*|@angular/.*|svelte|svelte/.*|solid-js|solid-js/.*|lit|@lit/.*|@karapax/(?!core$).*)$',
+                            message:
+                                '@karapax/core must not depend on a UI framework or an adapter package.',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         // Inherited upstream code: these patterns are pervasive and are
         // tightened file by file as code is rewritten, not in one sweep.
         files: ['packages/{core,vue}/src/**/*.{ts,vue}'],

@@ -9,7 +9,7 @@ export function resetWidgetCounters(): void {
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import type { IDockPanelProps } from '@karapax/core';
+import type { IDockPanelProps } from '@karapax/vue';
 
 /**
  * A widget panel whose only state is in the component: a draft and a click

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import type { IDockPanelHeaderProps } from '@karapax/core';
+import type { IDockPanelHeaderProps } from '@karapax/vue';
 
 /*
  * The tab renderer for every scenario. Padding is here, not on .kx-tab, so a

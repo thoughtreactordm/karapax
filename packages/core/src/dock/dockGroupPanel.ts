@@ -1,4 +1,4 @@
-import type { IFrameworkPart } from '../panel/types';
+import type { IPanelPart } from '../panel/types';
 import type { DockComponent } from '../dock/dockComponent';
 import type {
     GroupOptions,
@@ -222,7 +222,7 @@ export class DockGroupPanel
         this.model.layout(width, height);
     }
 
-    getComponent(): IFrameworkPart {
+    getComponent(): IPanelPart {
         return this._model;
     }
 

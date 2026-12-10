@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUpdated } from 'vue';
-import type { IDockPanelProps } from '@karapax/core';
+import type { IDockPanelProps } from '@karapax/vue';
 import { countRender, tick } from './ticker';
 
 /**

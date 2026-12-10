@@ -24,7 +24,7 @@ import type { Tab } from '../tab/tab';
 import type { ITabGroup } from '../../tabGroup';
 import { applyTabGroupAccent } from '../../tabGroupAccent';
 import { TabGroupChip } from './tabGroupChip';
-import type { ITabGroupChipRenderer } from '../../framework';
+import type { ITabGroupChipRenderer } from '../../renderers';
 import type { DroptargetEvent } from '../../../dnd/droptarget';
 import { Droptarget } from '../../../dnd/droptarget';
 import type {

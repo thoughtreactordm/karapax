@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import type { DockReadyEvent } from '@karapax/core';
+import type { DockReadyEvent } from '@karapax/vue';
 import { useResettable } from '../../composables';
 import PlaygroundDock from '../../dock/PlaygroundDock.vue';
 import { holdTicker, renders, tick } from '../../dock/ticker';
