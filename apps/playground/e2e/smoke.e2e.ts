@@ -388,4 +388,282 @@ describe('playground scenarios', () => {
         expect(errors).toEqual([]);
         await page.close();
     });
+
+    // ---- Kleron scenarios (W1-24) ------------------------------------------
+
+    test('four rails: a rail goes with its last panel and comes back; sashes drag up to the rail strips', async () => {
+        const { page, errors } = await open('four-rails');
+        const rail = (edge: string) => page.locator(`.kx-edge-group[data-edge="${edge}"]`);
+        for (const edge of ['left', 'right', 'top', 'bottom']) {
+            expect(await rail(edge).count(), edge).toBe(1);
+            expect(await rail(edge).getAttribute('data-collapsed'), edge).not.toBeNull();
+        }
+
+        // removeWhenEmpty: closing the left rail's panels removes the rail.
+        const left = page.getByTestId('rail-left');
+        await left.getByTestId('rail-close-all').click();
+        await expect.poll(() => rail('left').count()).toBe(0);
+        expect(await left.getByTestId('rail-state').textContent()).toContain('removed');
+        await left.getByTestId('rail-add').click();
+        await expect.poll(() => rail('left').count()).toBe(1);
+        await page.locator('.kx-tab', { hasText: 'Extra' }).waitFor();
+
+        // Drag the Editor | Preview sash to just short of the right rail's
+        // strip, and the Preview | Output sash down to the bottom rail's.
+        // Synthetic pointer events: see the occlusion test.
+        const groupBox = async (title: string) =>
+            (await page.locator('.kx-groupview', { has: page.locator('.kx-tab', { hasText: title }) }).boundingBox())!;
+        const dragSash = (vertical: boolean, near: number, to: number) =>
+            page.evaluate(
+                ({ vertical, near, to }) => {
+                    const sashes = [...document.querySelectorAll<HTMLElement>('.kx-grid-view .kx-sash')].filter((el) => {
+                        const r = el.getBoundingClientRect();
+                        return r.width > 0 && r.height > 0 && (vertical ? r.height > r.width : r.width > r.height);
+                    });
+                    const mid = (el: HTMLElement) => {
+                        const r = el.getBoundingClientRect();
+                        return vertical ? r.left + r.width / 2 : r.top + r.height / 2;
+                    };
+                    sashes.sort((a, b) => Math.abs(mid(a) - near) - Math.abs(mid(b) - near));
+                    const r = sashes[0].getBoundingClientRect();
+                    const x = r.left + r.width / 2;
+                    const y = r.top + r.height / 2;
+                    const init = { bubbles: true, pointerId: 1, isPrimary: true, clientX: x, clientY: y };
+                    const end = vertical ? { clientX: to, clientY: y } : { clientX: x, clientY: to };
+                    sashes[0].dispatchEvent(new PointerEvent('pointerdown', init));
+                    document.dispatchEvent(new PointerEvent('pointermove', { ...init, ...end }));
+                    document.dispatchEvent(new PointerEvent('pointerup', { ...init, ...end }));
+                },
+                { vertical, near, to }
+            );
+
+        const preview = await groupBox('Preview');
+        const rightStrip = (await rail('right').boundingBox())!;
+        await dragSash(true, preview.x, rightStrip.x - 60);
+        await expect.poll(async () => (await groupBox('Preview')).x).toBeGreaterThan(preview.x + 150);
+
+        const output = await groupBox('Output');
+        const bottomStrip = (await rail('bottom').boundingBox())!;
+        await dragSash(false, output.y, bottomStrip.y - 60);
+        await expect.poll(async () => (await groupBox('Output')).y).toBeGreaterThan(output.y + 100);
+
+        // The rails stayed hidden throughout.
+        for (const edge of ['right', 'bottom']) {
+            expect(await rail(edge).getAttribute('data-collapsed'), edge).not.toBeNull();
+        }
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+
+    test('persistent iframes: tab switches, a move, a round trip and undo never reload or remount', async () => {
+        const { page, errors } = await open('persistent-iframes');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const groupOf = (title: string) => page.locator('.kx-groupview', { has: tab(title) });
+
+        await tab('Widget').click();
+        await page.getByTestId('widget-draft').fill('kept');
+        await page.getByTestId('widget-clicks').click();
+
+        await page.getByTestId('switch-tabs').click();
+        await page.getByTestId('move-web').click();
+        await expect.poll(() => groupOf('Widget').locator('.kx-tab', { hasText: 'Web' }).count()).toBe(1);
+        await page.getByTestId('round-trip').click();
+
+        // The move was a host-labelled batch: one undo step puts Web back.
+        await page.getByTestId('undo').click();
+        await expect.poll(() => groupOf('Notes').locator('.kx-tab', { hasText: 'Web' }).count()).toBe(1);
+        await expect
+            .poll(() => page.getByTestId('event').filter({ hasText: 'onDidMovePanel' }).filter({ hasText: 'undo' }).count())
+            .toBeGreaterThan(0);
+        await page.waitForTimeout(300);
+
+        for (const id of ['web', 'docs']) {
+            const panel = page.getByTestId(`panel-${id}`);
+            expect(await panel.getByTestId('mounts').textContent(), `${id} mounts`).toBe('1');
+            expect(await panel.getByTestId('loads').textContent(), `${id} iframe loads`).toBe('1');
+        }
+        const widget = page.getByTestId('panel-widget');
+        expect(await widget.getByTestId('mounts').textContent()).toBe('1');
+        expect(await widget.getByTestId('widget-draft').inputValue()).toBe('kept');
+        expect(await widget.getByTestId('widget-clicks').textContent()).toContain('1×');
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+
+    test('spaces: suspended docks stay warm but do no work until brought to the front', async () => {
+        const { page, errors } = await open('multi-space');
+        const renders = (space: string) =>
+            page.getByTestId(`renders-${space}`).getAttribute('data-renders').then(Number);
+
+        // Every space mounted and rendered once; then the two behind froze.
+        await expect.poll(() => renders('research')).toBeGreaterThan(0);
+        await expect.poll(() => page.getByTestId('renders-notes').textContent()).toContain('❄');
+        const research = await renders('research');
+        const notes = await renders('notes');
+        const code = await renders('code');
+        await page.waitForTimeout(1000);
+        expect(await renders('research')).toBe(research);
+        expect(await renders('notes')).toBe(notes);
+        expect(await renders('code')).toBeGreaterThan(code + 2);
+
+        // Bring Research forward: it thaws, Code freezes.
+        await page.getByTestId('space-research').click();
+        await expect.poll(() => renders('research')).toBeGreaterThan(research + 2);
+        await page
+            .getByTestId('event')
+            .filter({ hasText: 'onDidSuspendedChange' })
+            .filter({ hasText: 'false' })
+            .first()
+            .waitFor();
+        const codeFrozen = await renders('code');
+        await page.waitForTimeout(800);
+        expect(await renders('code')).toBe(codeFrozen);
+        // The thawed space is laid out at full size.
+        const layer = (await page.getByTestId('space-layer-research').boundingBox())!;
+        const ticker = (await page.getByTestId('space-layer-research').locator('.kx-groupview').first().boundingBox())!;
+        expect(ticker.width).toBeGreaterThan(layer.width / 3);
+        await page.getByTestId('space-layer-research').locator('.kx-tab', { hasText: 'Ticker' }).click();
+
+        // A space mounted suspended and filled while suspended renders
+        // nothing until shown, then splits at its real size.
+        await page.getByTestId('add-background').click();
+        // (Its tab titles are Vue renders too, so count the tab elements.)
+        await expect.poll(() => page.getByTestId('space-layer-background').locator('.kx-tab').count()).toBe(3);
+        await page.waitForTimeout(500);
+        expect(await renders('background')).toBe(0);
+        await page.getByTestId('space-background').click();
+        await expect.poll(() => renders('background')).toBeGreaterThan(0);
+        const background = page.getByTestId('space-layer-background');
+        const backgroundBox = (await background.boundingBox())!;
+        const widths = await background
+            .locator('.kx-groupview')
+            .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+        expect(widths).toHaveLength(3);
+        for (const width of widths) {
+            expect(width).toBeCloseTo(backgroundBox.width / 2, -1);
+        }
+
+        // With suspension off, a space behind keeps rendering.
+        await page.getByTestId('freeze-inactive').click();
+        const notesLive = await renders('notes');
+        await expect.poll(() => renders('notes')).toBeGreaterThan(notesLive + 2);
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+
+    test('mode flips: one transactional fromJSON per flip, tagged with the mode, nothing mid-build', async () => {
+        const { page, errors } = await open('mode-flips');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const stats = page.getByTestId('flip-stats');
+
+        for (const [mode, present, absent] of [
+            ['focus', 'Chat', 'Editor'],
+            ['review', 'Diff', 'Terminal'],
+            ['full', 'Terminal', undefined],
+        ] as const) {
+            await page.getByTestId(`mode-${mode}`).click();
+            await expect.poll(() => stats.textContent()).toContain(`→ ${mode}`);
+            const text = (await stats.textContent())!;
+            expect(text, mode).toContain(`reasons [mode:${mode}]`);
+            expect(text, mode).toContain('fromJSON 1,');
+            expect(text, mode).toContain('re-entrant 0');
+            expect(text, mode).toContain('stale 0');
+            await tab(present).first().waitFor();
+            if (absent) {
+                expect(await tab(absent).count(), `${mode}: ${absent}`).toBe(0);
+            }
+            expect(
+                await page.getByTestId('event').filter({ hasText: 'onDidLayoutFromJSON' }).filter({ hasText: `mode:${mode}` }).count(),
+                mode
+            ).toBe(1);
+        }
+
+        // Chat is in every mode and reused: its iframe never reloads.
+        const chat = page.getByTestId('panel-chat');
+        expect(await chat.getByTestId('mounts').textContent()).toBe('1');
+        expect(await chat.getByTestId('loads').textContent()).toBe('1');
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+
+    test('custom MIME drag: items drop in where they land; tabs drag out to the shelf and back', async () => {
+        const { page, errors } = await open('mime-dnd');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const groupOf = (title: string) => page.locator('.kx-groupview', { has: tab(title) });
+        const contentOf = (id: string) =>
+            page.getByTestId(`panel-${id}`).locator('xpath=ancestor::*[contains(@class,"kx-content-container")]');
+        // A real HTML5 drag needs several moves (Playwright's dragTo fires no
+        // dragover). Grab near the left edge: a tab can overflow its strip.
+        const drag = async (from: ReturnType<Page['locator']>, to: { x: number; y: number }) => {
+            const box = (await from.boundingBox())!;
+            await page.mouse.move(box.x + Math.min(16, box.width / 2), box.y + box.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(to.x, to.y, { steps: 12 });
+            await page.mouse.move(to.x + 3, to.y + 3, { steps: 3 });
+            await page.mouse.up();
+        };
+
+        // Into the centre of Log's group: stacks.
+        const log = (await contentOf('log').boundingBox())!;
+        await drag(page.getByTestId('item-readme'), { x: log.x + log.width / 2, y: log.y + log.height / 2 });
+        await tab('README.md').waitFor();
+        expect(await groupOf('Log').locator('.kx-tab', { hasText: 'README.md' }).count()).toBe(1);
+
+        // Onto Editor's left edge: splits.
+        const editor = (await contentOf('editor').boundingBox())!;
+        await drag(page.getByTestId('item-issue-42'), { x: editor.x + 12, y: editor.y + editor.height / 2 });
+        await tab('Issue #42').waitFor();
+        expect(await page.getByTestId('result').textContent()).toContain('left of');
+        const issue = (await groupOf('Issue #42').boundingBox())!;
+        expect(issue.x + issue.width).toBeLessThanOrEqual((await groupOf('Editor').boundingBox())!.x + 1);
+        expect(
+            await page.getByTestId('event').filter({ hasText: 'onDidAddPanel' }).filter({ hasText: 'host:drop-' }).count()
+        ).toBe(2);
+
+        // Out: README's tab onto the shelf.
+        const shelf = (await page.getByTestId('shelf').boundingBox())!;
+        await drag(tab('README.md'), { x: shelf.x + shelf.width / 2, y: shelf.y + 120 });
+        await page.getByTestId('shelf-readme').waitFor();
+        await expect.poll(() => tab('README.md').count()).toBe(0);
+
+        // And back in from the shelf, onto Editor's centre.
+        const editorNow = (await contentOf('editor').boundingBox())!;
+        await drag(page.getByTestId('shelf-readme'), { x: editorNow.x + editorNow.width / 2, y: editorNow.y + editorNow.height / 2 });
+        await tab('README.md').waitFor();
+        expect(await groupOf('Editor').locator('.kx-tab', { hasText: 'README.md' }).count()).toBe(1);
+        expect(await page.getByTestId('shelf-readme').count()).toBe(0);
+        expect(errors).toEqual([]);
+        await page.close();
+    });
+
+    test('sample keymap: chords run spatial commands and undo/redo by id', async () => {
+        const { page, errors } = await open('keymap');
+        const tab = (title: string) => page.locator('.kx-tab', { hasText: title });
+        const groupOf = (title: string) => page.locator('.kx-groupview', { has: tab(title) });
+        const activeTab = () =>
+            page.locator('.kx-groupview[data-active] .kx-tab[data-active]').first().textContent();
+        const result = page.getByTestId('result');
+
+        await page.getByTestId('panel-editor').click();
+        await page.keyboard.press('Alt+ArrowRight');
+        await expect.poll(activeTab).toContain('Preview');
+        expect(await page.getByTestId('binding-dock.focusRight').getAttribute('data-lit')).not.toBeNull();
+
+        // Move Preview down into Terminal's group, undo, redo.
+        await page.keyboard.press('Alt+Shift+ArrowDown');
+        await expect.poll(() => groupOf('Terminal').locator('.kx-tab', { hasText: 'Preview' }).count()).toBe(1);
+        await page.keyboard.press('Control+z');
+        await expect.poll(() => groupOf('Terminal').locator('.kx-tab', { hasText: 'Preview' }).count()).toBe(0);
+        expect(await result.textContent()).toContain('Ctrl+Z → done');
+        await page.keyboard.press('Control+Shift+z');
+        await expect.poll(() => groupOf('Terminal').locator('.kx-tab', { hasText: 'Preview' }).count()).toBe(1);
+        expect(await result.textContent()).toContain('Ctrl+Shift+Z → done');
+
+        // Ctrl+B reveals the auto-hide Files rail.
+        await page.keyboard.press('Control+b');
+        const rail = page.locator('[data-testid="kx-edge-group-rail-left"]');
+        await expect.poll(async () => (await rail.boundingBox())!.width).toBeGreaterThan(150);
+        expect(errors).toEqual([]);
+        await page.close();
+    });
 });
