@@ -81,6 +81,14 @@ export const scenarios: readonly Scenario[] = [
             'Spatial focus, move, split and resize from the keyboard, rails included. The key bindings are this host\'s; the palette runs any command by id.',
         component: defineAsyncComponent(() => import('./KeyboardCommands.vue')),
     },
+    {
+        id: 'occlusion',
+        title: 'Occlusion',
+        cards: 'W1-21',
+        summary:
+            'Interaction events, panel geometry and the iframe shield. A fake native view follows its panel by geometry events alone and hides during drags, sash resizes and under an overlay rail.',
+        component: defineAsyncComponent(() => import('./OcclusionEvents.vue')),
+    },
 ];
 
 export function findScenario(id: string | undefined): Scenario {

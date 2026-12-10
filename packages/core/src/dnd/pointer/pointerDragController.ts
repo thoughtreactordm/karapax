@@ -63,12 +63,17 @@ export class PointerDragController extends CompositeDisposable {
     private readonly _onDragEnd = new Emitter<PointerDragEvent>();
     readonly onDragEnd: Event<PointerDragEvent> = this._onDragEnd.event;
 
+    private readonly _onDragCancel = new Emitter<ActiveDrag>();
+    /** A drag was abandoned through {@link cancel}; `onDragEnd` does not fire. */
+    readonly onDragCancel: Event<ActiveDrag> = this._onDragCancel.event;
+
     private constructor() {
         super();
         this.addDisposables(
             this._onDragStart,
             this._onDragMove,
-            this._onDragEnd
+            this._onDragEnd,
+            this._onDragCancel
         );
     }
 
@@ -180,13 +185,15 @@ export class PointerDragController extends CompositeDisposable {
     }
 
     cancel(): void {
-        if (!this._active) {
+        const active = this._active;
+        if (!active) {
             return;
         }
         this._currentTarget?.handleDragLeave();
         this._teardown();
         this._dataDisposable?.dispose();
         this._dataDisposable = undefined;
+        this._onDragCancel.fire(active);
     }
 
     private _findTargetUnder(

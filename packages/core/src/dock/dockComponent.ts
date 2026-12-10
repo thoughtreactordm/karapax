@@ -20,7 +20,6 @@ import { DockPanel } from './dockPanel';
 import type { IDisposable } from '../lifecycle';
 import { CompositeDisposable, Disposable } from '../lifecycle';
 import { Event, Emitter, addDisposableListener } from '../events';
-import { markDragging } from '../dnd/dragState';
 import type { GroupviewPanelState } from './types';
 import { sequentialNumberGenerator } from '../math';
 import { DefaultDockDeserialzier } from './deserializer';
@@ -87,6 +86,7 @@ import {
 import type { Parameters } from '../panel/types';
 import {
     Classnames,
+    onSashGestureEnd,
     toggleClass,
 } from '../dom';
 import type {
@@ -121,6 +121,10 @@ import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { defaultTheme } from './theme';
 import { LayoutHistory } from './history';
+import type { DockInteractionEvent, DockRect } from './interactions';
+import { DockInteractions, toDockRect } from './interactions';
+import type { DockPanelGeometryChangeEvent } from './panelGeometry';
+import { PanelGeometryTracker } from './panelGeometry';
 import { DockCommands } from './commands';
 import type { DockCommandsApi } from './commands';
 import {
@@ -317,6 +321,11 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly onDidMaximizedGroupChange: Event<DockMaximizedGroupChangeEvent>;
     readonly onDidSuspendedChange: Event<boolean>;
     readonly suspended: boolean;
+    /** A drag or sash resize started (W1-21). Always paired with an end. */
+    readonly onDidStartInteraction: Event<DockInteractionEvent>;
+    readonly onDidEndInteraction: Event<DockInteractionEvent>;
+    /** A panel's content rectangle, visibility or covers changed (W1-21). */
+    readonly onDidPanelGeometryChange: Event<DockPanelGeometryChangeEvent>;
     readonly onDidCreateTabGroup: Event<DockTabGroupChangeEvent>;
     readonly onDidDestroyTabGroup: Event<DockTabGroupChangeEvent>;
     readonly onDidAddPanelToTabGroup: Event<DockTabGroupPanelChangeEvent>;
@@ -658,6 +667,40 @@ export class DockComponent
 
     private readonly _onDidOptionsChange = new Emitter<void>();
     readonly onDidOptionsChange: Event<void> = this._onDidOptionsChange.event;
+
+    /** Drags and sash resizes, reported as start/end pairs (W1-21). */
+    private readonly _interactions: DockInteractions;
+    get onDidStartInteraction(): Event<DockInteractionEvent> {
+        return this._interactions.onDidStart;
+    }
+    get onDidEndInteraction(): Event<DockInteractionEvent> {
+        return this._interactions.onDidEnd;
+    }
+
+    /** Panel content rectangles, reported once per frame when they change (W1-21). */
+    private readonly _geometry = new PanelGeometryTracker({
+        isSuspended: () => this._suspended,
+        panels: () => this.panels,
+        measure: (panel) => {
+            const rect = this.panelContentRect(panel);
+            return {
+                rect,
+                visible:
+                    panel.api.isVisible && rect.width > 0 && rect.height > 0,
+            };
+        },
+        covers: () =>
+            this.overlayEdgeGroups.map(({ position, group, rect }) => ({
+                cover: {
+                    kind: 'edge-rail' as const,
+                    position,
+                    rect: toDockRect(rect),
+                },
+                contains: (panel: IDockPanel) => panel.group === group,
+            })),
+    });
+    readonly onDidPanelGeometryChange: Event<DockPanelGeometryChangeEvent> =
+        this._geometry.onDidChange;
 
     private readonly _onDidActiveGroupChange = new Emitter<
         DockGroupPanel | undefined
@@ -1087,9 +1130,10 @@ export class DockComponent
         this.updateTheme();
         this.setSuspended(!!options.suspended);
 
-        // lock.resize: pin locked groups and rails for the whole sash
-        // gesture. Capture phase, so it runs before the splitview reads
-        // the constraints on its own pointerdown.
+        // lock.resize pins locked groups and rails for the whole sash
+        // gesture, and one sash drag, however many resize steps it takes, is
+        // one undo step. Capture phase: this runs before the splitview reads
+        // the constraints and moves anything on its own pointerdown.
         this.addDisposables(
             addDisposableListener(
                 this.rootElement,
@@ -1099,72 +1143,37 @@ export class DockComponent
                     if (!target?.closest?.('.kx-sash')) {
                         return;
                     }
-                    if (!this.freezeResizeLocked()) {
-                        return;
-                    }
-                    const doc = this.rootElement.ownerDocument;
-                    const end = () => {
-                        this.releaseResizeLocked();
-                        doc.removeEventListener('pointerup', end);
-                        doc.removeEventListener('pointercancel', end);
-                        doc.removeEventListener('contextmenu', end);
-                    };
-                    doc.addEventListener('pointerup', end);
-                    doc.addEventListener('pointercancel', end);
-                    doc.addEventListener('contextmenu', end);
-                },
-                true
-            )
-        );
-
-        // One sash drag, however many resize steps it takes, is one undo
-        // step. Capture phase: the layout is read before the drag moves it.
-        this.addDisposables(
-            addDisposableListener(
-                this.rootElement,
-                'pointerdown',
-                (event) => {
-                    const target = event.target as Element | null;
-                    if (!target?.closest?.('.kx-sash')) {
-                        return;
-                    }
+                    const frozen = this.freezeResizeLocked();
                     this.history.beginGesture();
-                    const doc = this.rootElement.ownerDocument;
-                    const end = () => {
-                        doc.removeEventListener('pointerup', end);
-                        doc.removeEventListener('pointercancel', end);
-                        doc.removeEventListener('contextmenu', end);
+                    onSashGestureEnd(this.rootElement.ownerDocument, () => {
+                        if (frozen) {
+                            this.releaseResizeLocked();
+                        }
                         this.history.endGesture();
-                    };
-                    doc.addEventListener('pointerup', end);
-                    doc.addEventListener('pointercancel', end);
-                    doc.addEventListener('contextmenu', end);
+                    });
                 },
                 true
             )
         );
 
-        // Sashes mark themselves `data-dragging` on pointerdown (splitview);
-        // mirror that on the root for as long as the resize gesture lasts.
+        // Drags and sash resizes as start/end pairs; also sets
+        // `data-dragging` / `data-resizing` on the root and the iframe
+        // shield.
+        this._interactions = new DockInteractions({
+            id: this.id,
+            rootElement: this.rootElement,
+            iframeShield: () => !!this.options.iframeShield,
+            visiblePanels: (within) => this.visiblePanels(within),
+            hasPanel: (panel) => this.panels.includes(panel),
+            contentRect: (panel) => this.panelContentRect(panel),
+            contentHosts: () => [
+                ...this.groups.map((group) => group.model.contentElement),
+                ...this.overlayRenderContainer.elements,
+            ],
+            didMoveSash: () => this._geometry.schedule(),
+        });
         this.addDisposables(
-            addDisposableListener(this.rootElement, 'pointerdown', (event) => {
-                const target = event.target as Element | null;
-                const sash = target?.closest?.('.kx-sash[data-dragging]');
-                if (!sash) {
-                    return;
-                }
-                const dragState = markDragging(this.rootElement);
-                const doc = sash.ownerDocument;
-                const end = () => {
-                    dragState.dispose();
-                    doc.removeEventListener('pointerup', end);
-                    doc.removeEventListener('pointercancel', end);
-                    doc.removeEventListener('contextmenu', end);
-                };
-                doc.addEventListener('pointerup', end);
-                doc.addEventListener('pointercancel', end);
-                doc.addEventListener('contextmenu', end);
-            })
+            this._interactions.onDidEnd(() => this._geometry.schedule())
         );
 
         if (options.debug) {
@@ -1287,6 +1296,28 @@ export class DockComponent
             }),
             this.history
         );
+        // Layout passes that can move a panel without resizing it. Groups
+        // report their own resizes and tab switches (see createGroup).
+        const win = this.rootElement.ownerDocument.defaultView;
+        // (The tracker itself is disposed in dispose(), with the interactions.)
+        this.addDisposables(
+            Event.any<unknown>(
+                this.onDidAdd,
+                this.onDidRemove,
+                this.onDidMaximizedChange,
+                this._onDidAddGroup.event,
+                this._onDidRemoveGroup.event,
+                this._onDidMovePanel.event
+            )(() => this._geometry.schedule()),
+            ...(win
+                ? [
+                      addDisposableListener(win, 'resize', () =>
+                          this._geometry.schedule()
+                      ),
+                  ]
+                : [])
+        );
+
         this.commands = new DockCommands(this);
         this.addDisposables(this.commands);
 
@@ -1595,6 +1626,8 @@ export class DockComponent
         }
         this._bufferOnDidLayoutChange.resume();
         this._onDidSuspendedChange.fire(false);
+        // One catch-up report for whatever moved while suspended.
+        this._geometry.schedule();
     }
 
     override layout(
@@ -1612,7 +1645,8 @@ export class DockComponent
         } else {
             super.layout(width, height, forceResize);
         }
-
+        // Undefined while the base constructor lays out the empty grid.
+        this._geometry?.schedule();
     }
 
     private _layoutFromShell(width: number, height: number): void {
@@ -2441,6 +2475,35 @@ export class DockComponent
         this._bufferOnDidLayoutChange.fire();
     }
 
+    /** A panel's content rectangle in viewport CSS pixels. */
+    panelContentRect(panel: IDockPanel): DockRect {
+        return toDockRect(
+            panel.group.model.contentElement.getBoundingClientRect()
+        );
+    }
+
+    /**
+     * The panels on screen right now (each shown group's active panel),
+     * optionally only those inside `within`.
+     */
+    visiblePanels(within?: Element): IDockPanel[] {
+        const result: IDockPanel[] = [];
+        for (const group of this.groups) {
+            const panel = group.activePanel;
+            if (!panel?.api.isVisible) {
+                continue;
+            }
+            if (within && !within.contains(group.element)) {
+                continue;
+            }
+            const { width, height } = this.panelContentRect(panel);
+            if (width > 0 && height > 0) {
+                result.push(panel);
+            }
+        }
+        return result;
+    }
+
     /**
      * Internal: rails currently revealed as overlays above the grid, with
      * their viewport rectangles.
@@ -2471,6 +2534,7 @@ export class DockComponent
         if (key !== this._overlayEdgeKey) {
             this._overlayEdgeKey = key;
             this._onDidEdgeOverlayChange.fire();
+            this._geometry.schedule();
         }
     }
 
@@ -4571,6 +4635,13 @@ export class DockComponent
         return id;
     }
 
+    override dispose(): void {
+        // An interaction open now ends here, while every panel still exists.
+        this._interactions.dispose();
+        this._geometry.dispose();
+        super.dispose();
+    }
+
     createGroup(options?: GroupOptions): DockGroupPanel {
         options ??= {};
 
@@ -4680,6 +4751,16 @@ export class DockComponent
                     view.model.onDidPanelParametersChange
                 )(() => {
                     this._bufferOnDidLayoutChange.fire();
+                }),
+                // Anything that can move or show a panel's content.
+                Event.any<unknown>(
+                    view.api.onDidDimensionsChange,
+                    view.api.onDidVisibilityChange,
+                    view.model.onDidActivePanelChange,
+                    view.model.onDidAddPanel,
+                    view.model.onDidRemovePanel
+                )(() => {
+                    this._geometry.schedule();
                 })
             );
 

@@ -86,6 +86,8 @@ function subscribe(api: DockApi): Subscription[] {
         on(api.onWillDrop, 'onWillDrop', (e) => `${e.kind} ${e.position} on ${e.group?.id ?? 'root'}`),
         on(api.onDidDrop, 'onDidDrop', (e) => `${e.position} on ${e.group?.id ?? 'root'}`),
         on(api.onDidSuspendedChange, 'onDidSuspendedChange', (e) => String(e)),
+        on(api.onDidStartInteraction, 'onDidStartInteraction', (e) => `${e.kind}, ${e.affected.length} affected`),
+        on(api.onDidEndInteraction, 'onDidEndInteraction', (e) => `${e.kind}, ${e.affected.length} affected`),
     ];
 }
 

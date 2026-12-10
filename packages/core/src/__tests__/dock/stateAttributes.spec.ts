@@ -282,7 +282,7 @@ describe('state attributes', () => {
             expect(root.hasAttribute('data-dragging')).toBe(false);
         });
 
-        test('marks the sash and the root while a sash is dragged', () => {
+        test('marks the sash data-dragging and the root data-resizing while a sash is dragged', () => {
             ({ dock, container } = createDock());
             dock.addPanel({ id: 'one', component: 'default' });
             dock.addPanel({
@@ -297,12 +297,14 @@ describe('state attributes', () => {
             fireEvent.pointerDown(sash, { clientX: 500, clientY: 100 });
 
             expect(sash.getAttribute('data-dragging')).toBe('');
-            expect(root.getAttribute('data-dragging')).toBe('');
+            // A resize is not a drag: the root says which one is going on.
+            expect(root.getAttribute('data-resizing')).toBe('');
+            expect(root.hasAttribute('data-dragging')).toBe(false);
 
             fireEvent.pointerUp(document);
 
             expect(sash.hasAttribute('data-dragging')).toBe(false);
-            expect(root.hasAttribute('data-dragging')).toBe(false);
+            expect(root.hasAttribute('data-resizing')).toBe(false);
         });
 
         test('pointer drags mark their elements until the drag ends or is cancelled', () => {

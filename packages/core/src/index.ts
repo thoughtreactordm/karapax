@@ -85,6 +85,17 @@ export type {
     SerializedEdgeGroup,
     SerializedEdgeGroups,
 } from './dock/dockShell';
+export type {
+    DockInteractionEvent,
+    DockInteractionKind,
+    DockInteractionPanel,
+    DockRect,
+} from './dock/interactions';
+export { IFRAME_SHIELD_CLASS, RESIZING_ATTRIBUTE } from './dock/interactions';
+export type {
+    DockPanelCover,
+    DockPanelGeometryChangeEvent,
+} from './dock/panelGeometry';
 export * from './gridview/gridviewComponent';
 export * from './splitview/splitviewComponent';
 

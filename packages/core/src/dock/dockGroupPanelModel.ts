@@ -383,6 +383,11 @@ export class DockGroupPanelModel
     }
 
     /** DOM id of the content container (the group's tabpanel), referenced by each tab's `aria-controls`. */
+    /** The element the active panel's content is laid out in. */
+    get contentElement(): HTMLElement {
+        return this.contentContainer.element;
+    }
+
     get contentContainerId(): string {
         return this.contentContainer.element.id;
     }
