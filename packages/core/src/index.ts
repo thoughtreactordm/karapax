@@ -108,6 +108,10 @@ export type { Box, AnchorPosition, AnchoredBox } from './types';
 export type { DockPanelRenderer } from './overlay/overlayRenderContainer';
 
 export type { Position, MeasuredValue, DroptargetOverlayModel } from './dnd/droptarget';
+export type { CompassKind } from './dnd/compass';
+export type { DockCommandsApi, DockCommandInfo, DockCommandArg, CommandDirection } from './dock/commands';
+export type { DockMoveModeState } from './dock/moveMode';
+export { MOVE_MODE_ATTRIBUTE } from './dock/moveMode';
 export { positionToDirection, directionToPosition } from './dnd/droptarget';
 
 export type {

@@ -50,6 +50,24 @@ describe('DockVue Component', () => {
         wrapper?.unmount();
     });
 
+    test('leaves options that default to on unset when the prop is absent', async () => {
+        wrapper = mountDock();
+        await flushPromises();
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
+        // Not cast to false by Vue's boolean prop handling.
+        expect((api as any).component.options.dndEdges).toBeUndefined();
+        expect((api as any).component.options.announcements).toBeUndefined();
+    });
+
+    test('passes dropOverlay through and updates it live', async () => {
+        wrapper = mountDock({ dropOverlay: 'compass' });
+        await flushPromises();
+        const api = (wrapper.emitted('ready')![0][0] as any).api as DockApi;
+        expect((api as any).component.options.dropOverlay).toBe('compass');
+        await wrapper.setProps({ dropOverlay: 'regions' });
+        expect((api as any).component.options.dropOverlay).toBe('regions');
+    });
+
     test('should mount and emit ready event with api', async () => {
         wrapper = mountDock();
         await flushPromises();

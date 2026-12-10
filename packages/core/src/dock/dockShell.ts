@@ -807,7 +807,17 @@ export class ShellManager implements IDisposable {
             this._currentWidth = width;
             this._currentHeight = height;
             this.layout(width, height);
+            // Suspended while still unsized: that first size was all it
+            // was waiting for.
+            if (this._suspended) {
+                this._shellResize.dispose();
+            }
         });
+    }
+
+    /** Whether the shell has measured itself at a real (non-zero) size. */
+    get hasMeasuredSize(): boolean {
+        return this._currentWidth > 0 && this._currentHeight > 0;
     }
 
     /**
@@ -816,9 +826,12 @@ export class ShellManager implements IDisposable {
      * disconnected. Resuming reconnects them and applies the current size in
      * one layout pass.
      *
+     * @param unsized the dock has never had a size. The shell then keeps
+     * watching itself until its first real measurement, so a dock that
+     * starts suspended still splits at its real size.
      * @returns whether a resume could measure the shell.
      */
-    setSuspended(suspended: boolean): boolean {
+    setSuspended(suspended: boolean, unsized = false): boolean {
         if (this._suspended === suspended) {
             return false;
         }
@@ -829,7 +842,9 @@ export class ShellManager implements IDisposable {
         }
 
         if (suspended) {
-            this._shellResize.dispose();
+            if (!unsized) {
+                this._shellResize.dispose();
+            }
             return false;
         }
 

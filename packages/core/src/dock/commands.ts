@@ -19,6 +19,8 @@ import type { IDockPanel } from './dockPanel';
 import type { EdgeGroupPosition } from './dockShell';
 import type { AddPanelOptions } from './options';
 import { devWarn } from './zones';
+import { MoveMode } from './moveMode';
+import type { DockMoveModeState } from './moveMode';
 
 export type { CommandDirection } from './commandGeometry';
 
@@ -110,6 +112,21 @@ export interface DockCommandsApi {
     undo(): boolean;
     /** Redo the latest undone layout change. */
     redo(): boolean;
+    /**
+     * Pick up the active panel to move it by keyboard. While the mode is on,
+     * arrow keys pick a target (previewed like a drag, with the compass when
+     * `dropOverlay` is `'compass'`), Enter commits and Escape cancels. The
+     * keys run the `dock.moveMode*` commands.
+     */
+    startMoveMode(): boolean;
+    /** Move mode: pick the next target in `direction`. */
+    moveModeTarget(direction: CommandDirection): boolean;
+    /** Move mode: move the panel to the picked target and end the mode. */
+    commitMoveMode(): boolean;
+    /** Move mode: end it without moving. */
+    cancelMoveMode(): boolean;
+    /** The move mode target while the mode is on, else `undefined`. */
+    readonly moveMode: DockMoveModeState | undefined;
     /** Every registered command. */
     list(): DockCommandInfo[];
     /**
@@ -188,6 +205,7 @@ export class DockCommands implements DockCommandsApi, IDisposable {
     private _lastGridGroup: DockGroupPanel | undefined;
     private readonly _registry: Map<string, Entry>;
     private readonly _subscription: IDisposable;
+    private readonly _moveMode: MoveMode;
 
     constructor(private readonly dock: DockComponent) {
         this._subscription = dock.onDidActiveGroupChange((group) => {
@@ -196,9 +214,17 @@ export class DockCommands implements DockCommandsApi, IDisposable {
             }
         });
         this._registry = this.buildRegistry();
+        this._moveMode = new MoveMode({
+            dock,
+            neighbour: (group, direction) => this.neighbour(group, direction),
+            zoneAllows: (source, target, panels) =>
+                this.zoneAllows(source, target, panels),
+            execute: (id) => this.execute(id),
+        });
     }
 
     dispose(): void {
+        this._moveMode.dispose();
         this._subscription.dispose();
         this._lastGridGroup = undefined;
     }
@@ -532,6 +558,26 @@ export class DockCommands implements DockCommandsApi, IDisposable {
         return this.dock.history.redo();
     }
 
+    startMoveMode(): boolean {
+        return this._moveMode.start();
+    }
+
+    moveModeTarget(direction: CommandDirection): boolean {
+        return this._moveMode.pick(direction);
+    }
+
+    commitMoveMode(): boolean {
+        return this._moveMode.commit();
+    }
+
+    cancelMoveMode(): boolean {
+        return this._moveMode.cancel();
+    }
+
+    get moveMode(): DockMoveModeState | undefined {
+        return this._moveMode.state;
+    }
+
     // #endregion
 
     // #region registry
@@ -612,6 +658,16 @@ export class DockCommands implements DockCommandsApi, IDisposable {
         }
         add('dock.undo', 'Undo Layout Change', () => this.undo());
         add('dock.redo', 'Redo Layout Change', () => this.redo());
+        add('dock.startMoveMode', 'Move Panel…', () => this.startMoveMode());
+        for (const direction of DIRECTIONS) {
+            add(
+                `dock.moveMode${capitalize(direction)}`,
+                `Move Mode: Pick Target ${capitalize(direction)}`,
+                () => this.moveModeTarget(direction)
+            );
+        }
+        add('dock.moveModeCommit', 'Move Mode: Commit', () => this.commitMoveMode());
+        add('dock.moveModeCancel', 'Move Mode: Cancel', () => this.cancelMoveMode());
 
         return new Map(entries.map((entry) => [entry.info.id, entry]));
     }

@@ -1,94 +1,115 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import SiteHeader from './components/SiteHeader.vue';
-import LayoutMock from './components/LayoutMock.vue';
 import KarapaxMark from './components/KarapaxMark.vue';
 import GithubIcon from './components/GithubIcon.vue';
+import EditorDemo from './demos/EditorDemo.vue';
+import AgentsDemo from './demos/AgentsDemo.vue';
+import StudioDemo from './demos/StudioDemo.vue';
 import { DOCKVIEW_URL, GITHUB_URL } from './site';
 
-// Lucide-style stroke paths (24x24).
-const icons = {
-    code: 'm18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16',
-    keyboard: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10',
-    box: 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7l8.7 5 8.7-5M12 22V12',
-    vue: 'M2 3.5h4.5L12 13l5.5-9.5H22L12 20.5ZM7.5 3.5 12 11l4.5-7.5',
-    panels: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 3v18M9 15h12',
-    scale: 'M12 3v18M7 21h10M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2M2 16l3-8 3 8c-.9.6-1.9 1-3 1s-2.1-.4-3-1ZM16 16l3-8 3 8c-.9.6-1.9 1-3 1s-2.1-.4-3-1Z',
-    arrowDown: 'M12 5v14M19 12l-7 7-7-7',
-};
-
-type Status = 'Available' | 'Wave 2' | 'Wave 3';
-
-const features: { icon: keyof typeof icons; title: string; body: string; status: Status }[] = [
+const examples = [
     {
-        icon: 'code',
-        title: 'Headless by design',
-        body: 'A small sheet of structural geometry CSS and nothing else. No !important battles, so it styles cleanly with Tailwind, Nuxt UI or Shadcn.',
-        status: 'Wave 2',
+        id: 'agents',
+        label: 'Agent workspace',
+        component: AgentsDemo,
+        lead: 'Spaced cards on a light ground, with rules about what goes where.',
+        points: [
+            { api: 'spacing: \'spaced\'', text: 'Groups become separate cards with a gap you can grab to resize.' },
+            { api: 'zones', text: 'The chat group only accepts chats, can\'t be split, and survives clear().' },
+            { api: 'placementResolver', text: 'Panels added without a position are routed to the right zone.' },
+            { api: 'renderer: \'always\'', text: 'Runs stay mounted behind other tabs, so their clocks keep time.' },
+        ],
     },
     {
-        icon: 'keyboard',
-        title: 'Keyboard-first',
-        body: 'Spatial focus, move, split and resize commands, plus layout undo and redo. Your hands never have to leave the keys.',
-        status: 'Wave 3',
-    },
-    {
-        icon: 'box',
-        title: 'Zero-dependency core',
-        body: '@karapax/core is a framework-agnostic TypeScript engine for docks, splitviews and gridviews.',
-        status: 'Available',
-    },
-    {
-        icon: 'vue',
-        title: 'Native to Vue 3',
-        body: 'Panels render through <Teleport> inside your own component tree, so provide and inject just work.',
-        status: 'Wave 2',
-    },
-    {
-        icon: 'panels',
-        title: 'Real app-shell primitives',
-        body: 'Edge rails that auto-hide or vanish when empty, suspended workspaces, pinned tabs, a drop compass and Electron occlusion hooks.',
-        status: 'Wave 3',
-    },
-    {
-        icon: 'scale',
-        title: 'MIT forever',
-        body: 'No enterprise tier, no paywalled features. Everything in the box is open source and stays that way.',
-        status: 'Available',
-    },
-];
-
-const primitives = [
-    { name: 'Dock', detail: 'Tabbed groups you can drag, drop and float' },
-    { name: 'Splitview', detail: 'Resizable panes along one axis' },
-    { name: 'Gridview', detail: 'Nested splits in both directions' },
-];
-
-const roadmap = [
-    {
-        wave: 'Wave 1',
-        title: 'Fork, strip, modernize',
-        body: 'Import the MIT base, remove React, Angular and paneview, and port the Vue adapter onto @karapax/core.',
-        state: 'done',
-    },
-    {
-        wave: 'Wave 2',
-        title: 'Headless CSS and Teleport adapter',
-        body: 'Replace themes with minimal structural CSS and render Vue panels in the host tree.',
-        state: 'next',
-    },
-    {
-        wave: 'Wave 3',
-        title: 'App-shell primitives',
-        body: 'Edge rails, suspended workspaces, keyboard commands, layout history, pinned tabs and the drop compass.',
-        state: 'planned',
-    },
-    {
-        wave: 'Wave 4',
-        title: 'Playground and Kleron harness',
-        body: 'A live playground of real scenarios and a compatibility harness against Kleron, the first app built on Karapax.',
-        state: 'planned',
+        id: 'studio',
+        label: 'Studio',
+        component: StudioDemo,
+        lead: 'A flush, warm skin with an auto-hide rail and tab strips on the side.',
+        points: [
+            { api: 'addEdgeGroup', text: 'The sample rail sits on the shell\'s edge, outside the grid.' },
+            { api: 'autoHide', text: 'It rests as a strip and opens over the layout, or pushes it aside.' },
+            { api: 'setHeaderPosition', text: 'The mixer\'s tabs run down its left side.' },
+            { api: 'dropOverlay: \'compass\'', text: 'Dragging a tab shows a five-way target instead of regions.' },
+        ],
     },
 ] as const;
+
+const exampleId = ref<(typeof examples)[number]['id']>('agents');
+
+const features = [
+    {
+        title: 'Headless by design',
+        body: 'One sheet of structural CSS, about 230 lines, in a cascade layer with zero specificity. State arrives as data-* attributes. No theme to undo and no !important, so it styles cleanly with Tailwind, Nuxt UI or shadcn.',
+    },
+    {
+        title: 'Keyboard-first',
+        body: 'Spatial focus, move, split and resize are commands with ids. Bind them to your own keymap or run them from a palette. Tabs have a keyboard move mode too.',
+    },
+    {
+        title: 'Edge rails',
+        body: 'Groups on the four edges of the shell, outside the grid. They collapse, auto-hide with an overlay or push reveal, and are removed when their last panel closes.',
+    },
+    {
+        title: 'Zones and locks',
+        body: 'Name regions of the layout, say what each accepts, and lock groups against splitting, stacking, resizing or moving. A placement resolver decides where new panels land.',
+    },
+    {
+        title: 'Undo and redo',
+        body: 'Layout history records user gestures and the batches you label. Plain API calls stay out of it unless you ask.',
+    },
+    {
+        title: 'Transactions',
+        body: 'batch() turns many changes into one step with a reason, fires net-only events when it ends, and rolls back if it throws.',
+    },
+    {
+        title: 'Native to Vue 3',
+        body: 'Panels render through <Teleport> inside your own component tree, so provide and inject, Pinia and the router work. A suspended dock freezes its panels, which keeps background workspaces warm for free.',
+    },
+    {
+        title: 'Pinned tabs and tab groups',
+        body: 'Pinned tabs lead the strip and survive clear({ keepPinned }). Tab groups get a coloured chip and collapse out of the way.',
+    },
+    {
+        title: 'Made for native views',
+        body: 'Interaction events, a panel geometry event and an iframe shield keep webviews, iframes and Electron views in step during drags and resizes.',
+    },
+    {
+        title: 'Drop compass',
+        body: 'An opt-in five-way drop target over the hovered group, plus targets on the layout\'s outer edges. Locks and zone rules hide the targets they refuse.',
+    },
+    {
+        title: 'Zero-dependency core',
+        body: '@karapax/core is a framework-agnostic TypeScript engine for docks, splitviews and gridviews. @karapax/vue is the Vue 3 adapter on top.',
+    },
+    {
+        title: 'MIT forever',
+        body: 'No enterprise tier and no paywalled features. Everything in the box is open source and stays that way.',
+    },
+];
+
+const waves = [
+    {
+        title: 'Fork, strip, modernize',
+        state: 'Done',
+        body: 'The MIT base is imported and cut down to the layout core: no React or Angular adapters, paneview, popouts, floating groups or bundled themes. The Vue adapter runs on @karapax/core.',
+    },
+    {
+        title: 'Headless CSS and Teleport adapter',
+        state: 'Built, in review',
+        body: 'Structural CSS with data-* state, tab strips on any side, flush and spaced card geometry, Teleport-only Vue rendering and suspended workspaces.',
+    },
+    {
+        title: 'App-shell primitives',
+        state: 'Built, in review',
+        body: 'Transactions, edge rails, zones and locks, pinned tabs, undo and redo, keyboard commands, interaction events and the drop compass. Still to come: a fromJSON that reuses panels by id.',
+    },
+    {
+        title: 'Playground and Kleron harness',
+        state: 'In progress',
+        body: 'A playground with a scenario for every feature, and a contract suite for Kleron, the first app built on Karapax. Still to come: a regression suite and the migration guide.',
+    },
+];
 
 const year = new Date().getFullYear();
 </script>
@@ -111,70 +132,125 @@ const year = new Date().getFullYear();
 
         <main>
             <!-- Hero -->
-            <section class="pt-16 pb-20 sm:pt-24 sm:pb-28">
+            <section class="pt-12 pb-20 sm:pt-16 sm:pb-24">
                 <div class="mx-auto max-w-6xl px-6 sm:px-8">
-                    <div class="max-w-3xl">
-                        <p
-                            class="inline-flex items-center gap-2 rounded-full bg-violet-500/10 px-3.5 py-1.5 text-sm font-bold text-violet-200 ring-1 ring-violet-400/25"
-                        >
-                            <span class="size-1.5 rounded-full bg-violet-400" />
-                            Early development · Wave 1 complete
-                        </p>
-
-                        <h1
-                            class="mt-6 text-balance font-display text-5xl leading-[1.05] tracking-tight text-ink-50 sm:text-6xl lg:text-7xl"
-                        >
-                            The layout engine for apps with
-                            <span class="kp-gradient-text">a lot going on.</span>
+                    <div class="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end">
+                        <h1 class="text-balance text-4xl leading-[1.04] text-ink-50 sm:text-5xl lg:text-6xl">
+                            The layout engine for apps with a lot going on.
                         </h1>
-
-                        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-ink-300 sm:text-xl">
-                            Karapax is a headless, keyboard-first application layout engine for IDEs, agent
-                            workspaces, DAWs, creative tools and other dense desktop and web apps.
-                        </p>
-
-                        <div class="mt-10 flex flex-wrap items-center gap-4">
-                            <a
-                                href="#features"
-                                class="kp-btn kp-btn-primary px-7 py-3.5 text-base"
-                            >
-                                See what's inside
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                ><path :d="icons.arrowDown" /></svg>
-                            </a>
-                            <a
-                                :href="GITHUB_URL"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="kp-btn kp-btn-secondary px-7 py-3.5 text-base"
-                            >
-                                <GithubIcon />
-                                Follow on GitHub
-                            </a>
+                        <div>
+                            <p class="text-lg leading-relaxed text-ink-300">
+                                Karapax is a headless, keyboard-first layout engine for IDEs, agent
+                                workspaces, DAWs, creative tools and other dense desktop and web apps.
+                            </p>
+                            <div class="mt-6 flex flex-wrap items-center gap-3">
+                                <a
+                                    href="#quick-start"
+                                    class="kp-btn kp-btn-primary px-6 py-3 text-base"
+                                >
+                                    Read the quick start
+                                </a>
+                                <a
+                                    :href="GITHUB_URL"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="kp-btn kp-btn-secondary px-6 py-3 text-base"
+                                >
+                                    <GithubIcon />
+                                    View on GitHub
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="mt-16 sm:mt-20">
-                        <LayoutMock />
+                    <div class="mt-12 sm:mt-14">
+                        <EditorDemo />
+                        <p class="mt-4 max-w-3xl text-ink-400">
+                            That's Karapax running, not a screenshot. Drag a tab to split a group, pull a
+                            divider, or open a file from the explorer. The files are the quick start.
+                        </p>
                     </div>
+                </div>
+            </section>
+
+            <!-- Examples -->
+            <section
+                id="examples"
+                class="kp-groove kp-section-surface scroll-mt-20 py-20 sm:py-28"
+            >
+                <div class="mx-auto max-w-6xl px-6 sm:px-8">
+                    <div class="max-w-2xl">
+                        <h2 class="text-3xl text-ink-50 sm:text-5xl">
+                            One engine, any look.
+                        </h2>
+                        <p class="mt-4 text-lg leading-relaxed text-ink-300">
+                            Karapax ships geometry and nothing you can see. The editor above and the two apps
+                            below are the same components in different CSS.
+                        </p>
+                    </div>
+
+                    <div
+                        class="mt-10 inline-flex gap-1 rounded-xl bg-ink-950/70 p-1 ring-1 ring-white/5"
+                        role="tablist"
+                        aria-label="Examples"
+                    >
+                        <button
+                            v-for="example in examples"
+                            :id="`tab-${example.id}`"
+                            :key="example.id"
+                            type="button"
+                            role="tab"
+                            class="kp-switch"
+                            :aria-selected="exampleId === example.id"
+                            :aria-controls="`panel-${example.id}`"
+                            @click="exampleId = example.id"
+                        >
+                            {{ example.label }}
+                        </button>
+                    </div>
+
+                    <template
+                        v-for="example in examples"
+                        :key="example.id"
+                    >
+                        <div
+                            v-if="exampleId === example.id"
+                            :id="`panel-${example.id}`"
+                            role="tabpanel"
+                            :aria-labelledby="`tab-${example.id}`"
+                            class="mt-6"
+                        >
+                            <component :is="example.component" />
+
+                            <p class="mt-8 max-w-2xl text-lg text-ink-200">
+                                {{ example.lead }}
+                            </p>
+                            <dl class="mt-5 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+                                <div
+                                    v-for="point in example.points"
+                                    :key="point.api"
+                                >
+                                    <dt>
+                                        <code class="text-sm text-violet-200">{{ point.api }}</code>
+                                    </dt>
+                                    <dd class="mt-1.5 text-sm leading-relaxed text-ink-300">
+                                        {{ point.text }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </template>
                 </div>
             </section>
 
             <!-- Features -->
             <section
                 id="features"
-                class="kp-groove kp-section-surface scroll-mt-20 py-20 sm:py-28"
+                class="kp-groove scroll-mt-20 py-20 sm:py-28"
             >
                 <div class="mx-auto max-w-6xl px-6 sm:px-8">
                     <div class="max-w-2xl">
-                        <h2 class="text-4xl text-ink-50 sm:text-5xl">
+                        <h2 class="text-3xl text-ink-50 sm:text-5xl">
                             Built for the shell, not the widget.
                         </h2>
                         <p class="mt-4 text-lg leading-relaxed text-ink-300">
@@ -183,115 +259,115 @@ const year = new Date().getFullYear();
                         </p>
                     </div>
 
-                    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        <article
-                            v-for="f in features"
-                            :key="f.title"
-                            class="kp-card rounded-2xl p-6"
+                    <ul class="mt-12 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+                        <li
+                            v-for="feature in features"
+                            :key="feature.title"
+                            class="kp-feature"
                         >
-                            <div class="flex items-start justify-between gap-4">
-                                <span class="kp-icon-surface inline-flex size-11 items-center justify-center rounded-xl text-violet-300">
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        class="size-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="2"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        aria-hidden="true"
-                                    ><path :d="icons[f.icon]" /></svg>
-                                </span>
-                                <span
-                                    class="rounded-full px-2.5 py-1 text-xs font-bold"
-                                    :class="f.status === 'Available' ? 'bg-violet-500/15 text-violet-200' : 'bg-ink-800 text-ink-400'"
-                                >
-                                    {{ f.status }}
-                                </span>
-                            </div>
-                            <h3 class="mt-5 text-xl text-ink-50">
-                                {{ f.title }}
+                            <h3 class="text-lg text-ink-50">
+                                {{ feature.title }}
                             </h3>
                             <p class="mt-2 leading-relaxed text-ink-300">
-                                {{ f.body }}
+                                {{ feature.body }}
                             </p>
-                        </article>
-                    </div>
-
-                    <!-- Primitives + packages -->
-                    <div class="kp-callout mt-12 grid gap-8 rounded-2xl p-8 lg:grid-cols-[1fr_auto] lg:items-center">
-                        <div>
-                            <h3 class="text-2xl text-ink-50">
-                                Three primitives, two packages.
-                            </h3>
-                            <ul class="mt-5 grid gap-4 sm:grid-cols-3">
-                                <li
-                                    v-for="p in primitives"
-                                    :key="p.name"
-                                >
-                                    <span class="font-bold text-violet-200">{{ p.name }}</span>
-                                    <span class="block text-sm text-ink-400">{{ p.detail }}</span>
-                                </li>
-                            </ul>
-                        </div>
-                        <div class="space-y-2 font-mono text-sm">
-                            <div class="rounded-lg bg-ink-950/70 px-4 py-2.5 ring-1 ring-white/5">
-                                <span class="text-violet-300">@karapax/core</span>
-                                <span class="ml-3 text-ink-500">engine</span>
-                            </div>
-                            <div class="rounded-lg bg-ink-950/70 px-4 py-2.5 ring-1 ring-white/5">
-                                <span class="text-violet-300">@karapax/vue</span>
-                                <span class="ml-3 text-ink-500">Vue 3 adapter</span>
-                            </div>
-                        </div>
-                    </div>
+                        </li>
+                    </ul>
                 </div>
             </section>
 
-            <!-- Roadmap -->
+            <!-- Quick start -->
             <section
-                id="roadmap"
+                id="quick-start"
+                class="kp-groove kp-section-surface scroll-mt-20 py-20 sm:py-28"
+            >
+                <div class="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+                    <div class="min-w-0">
+                        <h2 class="text-3xl text-ink-50 sm:text-5xl">
+                            Quick start
+                        </h2>
+                        <p class="mt-4 text-lg leading-relaxed text-ink-300">
+                            Karapax isn't on npm yet. Until the first release, clone the repository and run
+                            the playground, which has a live scenario for every feature.
+                        </p>
+                        <pre class="kp-code mt-6"><code><span class="c"># Node 22.13+ and pnpm 12</span>
+git clone {{ GITHUB_URL }}
+cd karapax
+pnpm install
+pnpm --filter @karapax/playground dev</code></pre>
+                        <p class="mt-6 leading-relaxed text-ink-300">
+                            Two packages: <code class="text-violet-200">@karapax/core</code> is the engine,
+                            <code class="text-violet-200">@karapax/vue</code> is the Vue 3 adapter.
+                        </p>
+                    </div>
+
+                    <pre class="kp-code self-start"><code><span class="c">&lt;!-- App.vue --&gt;</span>
+&lt;script setup lang="ts"&gt;
+<span class="k">import</span> { DockVue, <span class="k">type</span> DockReadyEvent } <span class="k">from</span> <span class="s">'@karapax/vue'</span>;
+<span class="k">import</span> <span class="s">'@karapax/core/structure.css'</span>;
+<span class="k">import</span> Editor <span class="k">from</span> <span class="s">'./Editor.vue'</span>;
+
+<span class="k">const</span> components = { editor: Editor };
+
+<span class="k">function</span> onReady({ api }: DockReadyEvent) {
+    api.addEdgeGroup(<span class="s">'left'</span>, { id: <span class="s">'sidebar'</span>, autoHide: <span class="k">true</span> });
+    api.addPanel({ id: <span class="s">'app'</span>, title: <span class="s">'App.vue'</span>, component: <span class="s">'editor'</span> });
+    api.addPanel({
+        id: <span class="s">'notes'</span>,
+        title: <span class="s">'Notes'</span>,
+        component: <span class="s">'editor'</span>,
+        position: { referencePanel: <span class="s">'app'</span>, direction: <span class="s">'right'</span> },
+    });
+}
+&lt;/script&gt;
+
+&lt;template&gt;
+    &lt;DockVue :components="components" @ready="onReady" /&gt;
+&lt;/template&gt;
+
+<span class="c">/* Then style it. State is on data-* attributes. */</span>
+.kx-tab[data-active] { color: white; }
+.kx-sash:hover { background: violet; }</code></pre>
+                </div>
+            </section>
+
+            <!-- Status -->
+            <section
+                id="status"
                 class="kp-groove scroll-mt-20 py-20 sm:py-28"
             >
                 <div class="mx-auto max-w-6xl px-6 sm:px-8">
                     <div class="max-w-2xl">
-                        <h2 class="text-4xl text-ink-50 sm:text-5xl">
-                            Roadmap
+                        <h2 class="text-3xl text-ink-50 sm:text-5xl">
+                            Where it stands
                         </h2>
                         <p class="mt-4 text-lg leading-relaxed text-ink-300">
-                            Karapax ships in waves. It is not on npm yet. Follow along on GitHub to catch the
-                            first release.
+                            Karapax is pre-release and ships in four waves. Everything on this page is built
+                            and running. The first npm release follows the fourth wave.
                         </p>
                     </div>
 
                     <ol class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
                         <li
-                            v-for="step in roadmap"
-                            :key="step.wave"
+                            v-for="(wave, index) in waves"
+                            :key="wave.title"
                             class="flex gap-4"
                         >
                             <div
                                 class="kp-pillar-bar shrink-0"
-                                :class="step.state === 'planned' ? 'opacity-30' : step.state === 'next' ? 'opacity-70' : ''"
+                                :class="wave.state === 'In progress' ? 'opacity-40' : ''"
                                 aria-hidden="true"
                             />
                             <div>
-                                <p class="text-sm font-bold uppercase tracking-wider text-ink-400">
-                                    {{ step.wave }}
-                                    <span
-                                        v-if="step.state === 'done'"
-                                        class="ml-1.5 text-violet-300"
-                                    >· Done</span>
-                                    <span
-                                        v-else-if="step.state === 'next'"
-                                        class="ml-1.5 text-violet-300/80"
-                                    >· Next</span>
+                                <p class="text-sm font-bold text-ink-400">
+                                    Wave {{ index + 1 }}
+                                    <span class="ml-1.5 text-violet-300">{{ wave.state }}</span>
                                 </p>
-                                <h3 class="mt-1.5 text-xl text-ink-50">
-                                    {{ step.title }}
+                                <h3 class="mt-1.5 text-lg text-ink-50">
+                                    {{ wave.title }}
                                 </h3>
                                 <p class="mt-2 text-sm leading-relaxed text-ink-300">
-                                    {{ step.body }}
+                                    {{ wave.body }}
                                 </p>
                             </div>
                         </li>
@@ -305,11 +381,11 @@ const year = new Date().getFullYear();
                 <div class="flex items-center gap-3">
                     <KarapaxMark class="size-8" />
                     <div>
-                        <p class="font-display text-lg uppercase tracking-wide text-ink-50">
+                        <p class="kp-wordmark text-base text-ink-50">
                             Karapax
                         </p>
-                        <p class="text-sm text-ink-400">
-                            © {{ year }} Karapax contributors · MIT License
+                        <p class="mt-1 text-sm text-ink-400">
+                            © {{ year }} Karapax contributors. MIT License.
                         </p>
                     </div>
                 </div>

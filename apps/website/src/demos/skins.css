@@ -1,0 +1,773 @@
+/*
+ * Demo skins, on top of @karapax/core/structure.css.
+ *
+ * Karapax ships geometry only, so each demo on the site wears its own skin:
+ * a class on the element around the dock, a handful of custom properties,
+ * and rules keyed on the engine's data-* attributes. Nothing here re-declares
+ * a property structure.css sets, and nothing uses !important.
+ *
+ *   .skin-editor  flush, the site's own amethyst-on-ink
+ *   .skin-agents  spaced cards on a light ground
+ *   .skin-studio  flush, warm neutrals with an amber accent
+ */
+
+@layer components {
+    /* ---- Shared ---------------------------------------------------------- */
+
+    .kx-skin {
+        --sk-stage: var(--sk-strip);
+        --sk-radius: 0px;
+        --kx-tab-group-color-grey: var(--sk-muted);
+        --kx-tab-group-color-blue: var(--sk-accent);
+        --kx-tab-group-color-purple: var(--sk-accent);
+        background: var(--sk-stage);
+        color: var(--sk-text);
+        font-size: 0.8125rem;
+        line-height: 1.45;
+    }
+
+    .kx-skin .kx-groupview {
+        background: var(--sk-panel);
+        color: var(--sk-text);
+    }
+
+    .kx-skin .kx-tabs-and-actions-container {
+        background: var(--sk-strip);
+    }
+
+    .kx-skin .kx-tab {
+        position: relative;
+        cursor: pointer;
+        color: var(--sk-muted);
+        transition: color 120ms ease;
+    }
+
+    .kx-skin .kx-tab:hover,
+    .kx-skin .kx-tab[data-active] {
+        color: var(--sk-text);
+    }
+
+    .kx-skin .kx-tab:focus-visible {
+        outline: 2px solid var(--sk-accent);
+        outline-offset: -2px;
+    }
+
+    .kx-skin .kx-tab[data-dragging] {
+        opacity: 0.5;
+    }
+
+    .kx-skin .kx-sash:hover,
+    .kx-skin .kx-sash[data-dragging] {
+        background: var(--sk-accent);
+        transition: background 120ms ease 150ms;
+    }
+
+    /* Drop feedback: structure.css only positions these. */
+    .kx-skin .kx-drop-target-selection,
+    .kx-skin .kx-drop-target-anchor {
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--sk-accent) 18%, transparent);
+        box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--sk-accent) 75%, transparent);
+    }
+
+    .kx-skin .kx-compass-zone {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        background: color-mix(in oklab, var(--sk-strip) 92%, transparent);
+        color: var(--sk-text);
+        font-size: 0.8125rem;
+        box-shadow:
+            0 0 0 1px var(--sk-line),
+            0 8px 20px -8px rgb(0 0 0 / 0.6);
+    }
+
+    .kx-skin .kx-compass-zone[data-hover] {
+        background: var(--sk-accent);
+        color: var(--sk-accent-ink);
+    }
+
+    .kx-skin .kx-compass-zone[data-compass-zone='left']::before { content: '←'; }
+    .kx-skin .kx-compass-zone[data-compass-zone='right']::before { content: '→'; }
+    .kx-skin .kx-compass-zone[data-compass-zone='top']::before { content: '↑'; }
+    .kx-skin .kx-compass-zone[data-compass-zone='bottom']::before { content: '↓'; }
+    .kx-skin .kx-compass-zone[data-compass-zone='center']::before { content: '▣'; }
+
+    .kx-skin .kx-tabs-overflow-container {
+        padding: 0.25rem;
+        border-radius: 6px;
+        background: var(--sk-strip);
+        box-shadow:
+            0 0 0 1px var(--sk-line),
+            0 12px 28px -10px rgb(0 0 0 / 0.6);
+    }
+
+    /* The shared tab renderer (DemoTab.vue). */
+    .demo-tab {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+        white-space: nowrap;
+    }
+
+    .demo-tab-pin {
+        display: none;
+        width: 0.375rem;
+        height: 0.375rem;
+        border-radius: 9999px;
+        background: var(--sk-accent);
+    }
+
+    .demo-tab-close {
+        display: grid;
+        place-items: center;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 3px;
+        color: var(--sk-muted);
+        opacity: 0;
+    }
+
+    .demo-tab-close svg {
+        width: 0.625rem;
+        height: 0.625rem;
+    }
+
+    .kx-tab:hover .demo-tab-close,
+    .kx-tab[data-active] .demo-tab-close,
+    .demo-tab-close:focus-visible {
+        opacity: 1;
+    }
+
+    .demo-tab-close:hover {
+        background: color-mix(in oklab, var(--sk-text) 14%, transparent);
+        color: var(--sk-text);
+    }
+
+    .kx-tab[data-pinned] .demo-tab-pin {
+        display: block;
+    }
+
+    .kx-tab[data-pinned] .demo-tab-close {
+        display: none;
+    }
+
+    .kx-tab[data-pinned] .demo-tab {
+        padding-right: 0.75rem;
+    }
+
+    /* Vertical strips: turn the label, keep the box logic. */
+    .kx-tabs-container-vertical .demo-tab {
+        writing-mode: vertical-rl;
+        padding: 0.75rem 0.4rem 0.5rem;
+    }
+
+    /* ---- Flush skins: hairline dividers, strip borders, edge markers ----- */
+
+    :is(.skin-editor, .skin-studio) .kx-horizontal > .kx-sash-container > .kx-sash {
+        background-image: linear-gradient(to right, transparent 1.5px, var(--sk-line) 1.5px, var(--sk-line) 2.5px, transparent 2.5px);
+    }
+
+    :is(.skin-editor, .skin-studio) .kx-vertical > .kx-sash-container > .kx-sash {
+        background-image: linear-gradient(to bottom, transparent 1.5px, var(--sk-line) 1.5px, var(--sk-line) 2.5px, transparent 2.5px);
+    }
+
+    :is(.skin-editor, .skin-studio) .kx-sash-container > .kx-sash:is(:hover, [data-dragging]) {
+        background-image: none;
+    }
+
+    :is(.skin-editor, .skin-studio) .kx-tabs-and-actions-container[data-strip-side='top'] { border-bottom: 1px solid var(--sk-line); }
+    :is(.skin-editor, .skin-studio) .kx-tabs-and-actions-container[data-strip-side='bottom'] { border-top: 1px solid var(--sk-line); }
+    :is(.skin-editor, .skin-studio) .kx-tabs-and-actions-container[data-strip-side='left'] { border-right: 1px solid var(--sk-line); }
+    :is(.skin-editor, .skin-studio) .kx-tabs-and-actions-container[data-strip-side='right'] { border-left: 1px solid var(--sk-line); }
+
+    /* ---- Editor ---------------------------------------------------------- */
+
+    .skin-editor {
+        --sk-panel: oklch(0.195 0.022 295);
+        --sk-strip: oklch(0.16 0.02 295);
+        --sk-line: oklch(0.28 0.026 295);
+        --sk-text: oklch(0.93 0.012 295);
+        --sk-muted: oklch(0.64 0.03 295);
+        --sk-accent: #a78bfa;
+        --sk-accent-ink: #1a1030;
+    }
+
+    .skin-editor .kx-tab[data-active] {
+        background: var(--sk-panel);
+    }
+
+    /* Active marker on the strip's outer edge, accent in the focused group. */
+    .skin-editor .kx-tab[data-active]::before {
+        content: '';
+        position: absolute;
+        background: color-mix(in oklab, var(--sk-muted) 55%, transparent);
+    }
+
+    .skin-editor .kx-groupview[data-active] .kx-tab[data-active]::before {
+        background: var(--sk-accent);
+    }
+
+    .skin-editor [data-strip-side='top'] .kx-tab[data-active]::before { inset: 0 0 auto; height: 2px; }
+    .skin-editor [data-strip-side='bottom'] .kx-tab[data-active]::before { inset: auto 0 0; height: 2px; }
+    .skin-editor [data-strip-side='left'] .kx-tab[data-active]::before { inset: 0 auto 0 0; width: 2px; }
+    .skin-editor [data-strip-side='right'] .kx-tab[data-active]::before { inset: 0 0 0 auto; width: 2px; }
+
+    .ed-code,
+    .ed-term,
+    .ed-events {
+        height: 100%;
+        overflow: auto;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        line-height: 1.65;
+    }
+
+    .ed-code {
+        padding-block: 0.625rem;
+    }
+
+    .ed-line {
+        display: flex;
+        white-space: pre;
+    }
+
+    .ed-gutter {
+        flex: none;
+        width: 2.75rem;
+        padding-right: 0.875rem;
+        text-align: right;
+        color: color-mix(in oklab, var(--sk-muted) 55%, transparent);
+        user-select: none;
+    }
+
+    .ed-text {
+        padding-right: 1.5rem;
+    }
+
+    .tk-comment { color: var(--sk-muted); }
+    .tk-string { color: #f0b6d9; }
+    .tk-keyword { color: #c4b5fd; }
+    .tk-tag { color: #c084fc; }
+    .tk-call { color: #93d4f5; }
+    .tk-number,
+    .tk-prop { color: #ecd08f; }
+
+    .ed-list {
+        height: 100%;
+        overflow: auto;
+        padding-block: 0.5rem;
+    }
+
+    .ed-file {
+        display: block;
+        width: 100%;
+        padding: 0.2rem 0.75rem;
+        text-align: left;
+        color: var(--sk-text);
+    }
+
+    button.ed-file {
+        cursor: pointer;
+    }
+
+    button.ed-file:hover,
+    button.ed-file:focus-visible {
+        background: color-mix(in oklab, var(--sk-accent) 16%, transparent);
+        outline: none;
+    }
+
+    .ed-file-quiet {
+        color: var(--sk-muted);
+    }
+
+    .ed-term {
+        padding: 0.625rem 0.875rem;
+    }
+
+    .ed-dim {
+        color: var(--sk-muted);
+    }
+
+    .ed-caret {
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.95em;
+        vertical-align: text-bottom;
+        background: var(--sk-accent);
+    }
+
+    .ed-events {
+        padding: 0.625rem 0.875rem;
+    }
+
+    .ed-empty {
+        max-width: 26rem;
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        color: var(--sk-muted);
+    }
+
+    .ed-events table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .ed-events th {
+        padding-bottom: 0.25rem;
+        text-align: left;
+        font-weight: 400;
+        color: var(--sk-muted);
+    }
+
+    .ed-events td:first-child,
+    .ed-events th:first-child {
+        width: 2.25rem;
+        color: var(--sk-muted);
+    }
+
+    /* ---- Agents: spaced cards -------------------------------------------- */
+
+    .skin-agents {
+        --sk-stage: #e4e7f1;
+        --sk-panel: #ffffff;
+        --sk-strip: #ffffff;
+        --sk-line: #d5d9e6;
+        --sk-text: #1c2236;
+        --sk-muted: #666d86;
+        --sk-accent: #2f5bea;
+        --sk-accent-ink: #ffffff;
+        padding: 0.5rem;
+    }
+
+    /* A border, not a ring: the strip's background would cover an inset shadow. */
+    .skin-agents .kx-groupview {
+        border: 1px solid var(--sk-line);
+        border-radius: 12px;
+    }
+
+    .skin-agents .kx-groupview[data-active] {
+        border-color: color-mix(in oklab, var(--sk-accent) 55%, var(--sk-line));
+    }
+
+    .skin-agents .kx-tabs-and-actions-container {
+        padding: 0.3rem;
+        border-bottom: 1px solid color-mix(in oklab, var(--sk-line) 60%, transparent);
+    }
+
+    .skin-agents .kx-tabs-container {
+        gap: 0.2rem;
+    }
+
+    .skin-agents .kx-tab {
+        border-radius: 7px;
+        font-weight: 600;
+    }
+
+    .skin-agents .kx-tab:hover {
+        background: #f0f2f8;
+    }
+
+    .skin-agents .kx-tab[data-active] {
+        background: #e9edf9;
+    }
+
+    .skin-agents .kx-groupview[data-active] .kx-tab[data-active] {
+        background: color-mix(in oklab, var(--sk-accent) 13%, white);
+        color: #1b3bb0;
+    }
+
+    .skin-agents .kx-sash {
+        border-radius: 9999px;
+    }
+
+    .skin-agents .demo-tab {
+        padding-block: 0.3rem;
+    }
+
+    .ag-chat {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .ag-messages {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.625rem;
+        overflow: auto;
+        padding: 0.875rem;
+    }
+
+    .ag-msg {
+        max-width: 92%;
+        padding: 0.5rem 0.75rem;
+        border-radius: 10px 10px 10px 3px;
+        background: #f0f2f8;
+    }
+
+    .ag-msg-me {
+        align-self: flex-end;
+        border-radius: 10px 10px 3px 10px;
+        background: var(--sk-accent);
+        color: white;
+    }
+
+    .ag-composer {
+        margin: 0 0.75rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--sk-line);
+        border-radius: 9px;
+        color: var(--sk-muted);
+    }
+
+    .ag-run,
+    .ag-plan,
+    .ag-diff {
+        height: 100%;
+        overflow: auto;
+        padding: 1rem 1.125rem;
+    }
+
+    .ag-run h4,
+    .ag-plan h4 {
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        font-weight: 800;
+        color: var(--sk-text);
+    }
+
+    .ag-run header p {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.15rem;
+        color: var(--sk-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ag-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        background: var(--sk-accent);
+    }
+
+    .ag-dot-done {
+        background: #1f9d6b;
+    }
+
+    .ag-run ol {
+        margin-top: 0.875rem;
+        border-left: 2px solid var(--sk-line);
+    }
+
+    .ag-run li {
+        margin-left: -2px;
+        padding: 0.25rem 0 0.25rem 0.75rem;
+        border-left: 2px solid transparent;
+        color: var(--sk-muted);
+    }
+
+    .ag-run li.is-done {
+        border-left-color: #1f9d6b;
+        color: var(--sk-text);
+    }
+
+    .ag-run li.is-now {
+        border-left-color: var(--sk-accent);
+        color: var(--sk-text);
+        font-weight: 700;
+    }
+
+    .ag-note {
+        max-width: 30rem;
+        margin-top: 1rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--sk-line);
+        color: var(--sk-muted);
+    }
+
+    .ag-note code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        color: var(--sk-text);
+    }
+
+    .ag-plan h4:not(:first-child) {
+        margin-top: 1rem;
+    }
+
+    .ag-plan ul {
+        margin-top: 0.35rem;
+        color: var(--sk-muted);
+    }
+
+    .ag-plan li {
+        padding-block: 0.15rem;
+    }
+
+    .ag-diff-file {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--sk-muted);
+    }
+
+    .ag-diff pre {
+        margin-top: 0.5rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        line-height: 1.7;
+    }
+
+    .ag-diff pre span {
+        display: block;
+        padding-inline: 0.5rem;
+    }
+
+    .ag-diff .del { background: #fde8e8; color: #9b1c1c; }
+    .ag-diff .add { background: #e2f6ea; color: #17633f; }
+    .ag-diff .ctx { color: var(--sk-muted); }
+
+    /* ---- Studio ---------------------------------------------------------- */
+
+    .skin-studio {
+        --sk-panel: #1d1e20;
+        --sk-strip: #131415;
+        --sk-line: #303235;
+        --sk-text: #e8e5df;
+        --sk-muted: #8d8a83;
+        --sk-accent: #f2a93b;
+        --sk-accent-ink: #1d1405;
+    }
+
+    .skin-studio .kx-tab {
+        font-weight: 700;
+        letter-spacing: 0.01em;
+    }
+
+    .skin-studio .kx-tab[data-active] {
+        color: var(--sk-accent);
+    }
+
+    .skin-studio .kx-groupview:not([data-active]) .kx-tab[data-active] {
+        color: var(--sk-text);
+    }
+
+    .st-arrange {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .st-ruler {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin-left: 5.5rem;
+        border-bottom: 1px solid var(--sk-line);
+        color: var(--sk-muted);
+        font-size: 0.6875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .st-ruler span {
+        padding: 0.15rem 0.35rem;
+        border-left: 1px solid var(--sk-line);
+    }
+
+    .st-track {
+        display: flex;
+        height: 2.5rem;
+        border-bottom: 1px solid color-mix(in oklab, var(--sk-line) 60%, transparent);
+    }
+
+    .st-track p {
+        flex: none;
+        width: 5.5rem;
+        padding: 0.65rem 0.625rem 0;
+        overflow: hidden;
+        background: var(--sk-strip);
+        color: var(--sk-text);
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .st-lane {
+        position: relative;
+        flex: 1;
+        background-image: linear-gradient(to right, var(--sk-line) 1px, transparent 1px);
+        background-size: 25% 100%;
+    }
+
+    .st-clip {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--clip) 34%, var(--sk-panel));
+        box-shadow: inset 0 3px 0 var(--clip);
+    }
+
+    .st-clip[data-hue='a'] { --clip: #f2a93b; }
+    .st-clip[data-hue='b'] { --clip: #4fb8a8; }
+    .st-clip[data-hue='c'] { --clip: #e0708a; }
+    .st-clip[data-hue='d'] { --clip: #7aa2f0; }
+
+    .st-playhead {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(5.5rem + (100% - 5.5rem) * 0.41);
+        width: 1px;
+        background: var(--sk-text);
+    }
+
+    .st-mixer {
+        display: flex;
+        gap: 0.375rem;
+        height: 100%;
+        padding: 0.625rem;
+        overflow: auto;
+    }
+
+    .st-channel {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        min-width: 2.75rem;
+        max-width: 4.5rem;
+    }
+
+    .st-channel p {
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--sk-muted);
+        font-size: 0.6875rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .st-channel:last-child p {
+        color: var(--sk-accent);
+    }
+
+    .st-fader {
+        position: relative;
+        flex: 1;
+        width: 0.625rem;
+        min-height: 2rem;
+        border-radius: 2px;
+        background: var(--sk-strip);
+        box-shadow: inset 0 0 0 1px var(--sk-line);
+    }
+
+    .st-meter {
+        position: absolute;
+        inset: auto 2px 2px;
+        border-radius: 1px;
+        background: linear-gradient(to top, #4fb8a8 0 70%, #f2a93b 70% 92%, #e0708a 92%);
+        background-size: 100% 7rem;
+        background-position: bottom;
+    }
+
+    .st-cap {
+        position: absolute;
+        left: -0.4rem;
+        right: -0.4rem;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--sk-text);
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+    }
+
+    .st-browser,
+    .st-inspector {
+        height: 100%;
+        overflow: auto;
+        padding-block: 0.375rem;
+    }
+
+    .st-browser li {
+        padding: 0.3rem 0.75rem;
+        color: var(--sk-text);
+    }
+
+    .st-browser li:nth-child(2) {
+        background: color-mix(in oklab, var(--sk-accent) 18%, transparent);
+    }
+
+    .st-inspector div {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.3rem 0.75rem;
+        border-bottom: 1px solid color-mix(in oklab, var(--sk-line) 55%, transparent);
+    }
+
+    .st-inspector dt {
+        color: var(--sk-muted);
+    }
+
+    .st-inspector dd {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+    .st-roll {
+        position: relative;
+        height: 100%;
+        background-image:
+            linear-gradient(to right, var(--sk-line) 1px, transparent 1px),
+            linear-gradient(to bottom, color-mix(in oklab, var(--sk-line) 45%, transparent) 1px, transparent 1px);
+        background-size:
+            25% 100%,
+            100% 11%;
+    }
+
+    .st-note {
+        position: absolute;
+        height: 9%;
+        border-radius: 2px;
+        background: var(--sk-accent);
+    }
+}
+
+@layer components {
+    /* Rail tabs stay put: closing the last one would remove the rail. */
+    .kx-skin [data-edge] .demo-tab-close {
+        display: none;
+    }
+
+    .kx-skin [data-edge] .demo-tab {
+        padding-right: 0.75rem;
+    }
+
+    .kx-skin [data-edge] .kx-tabs-container-vertical .demo-tab {
+        padding: 0.75rem 0.4rem;
+    }
+}
+
+@layer components {
+    /* Chrome is for grabbing, not selecting. */
+    .kx-skin .kx-tabs-and-actions-container {
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /* A rail opened over the layout needs an edge to read as on top. */
+    .kx-skin .kx-edge-group[data-reveal='overlay'] {
+        box-shadow:
+            0 0 0 1px var(--sk-line),
+            0 0 32px rgb(0 0 0 / 0.5);
+    }
+
+    .kx-skin .kx-tabs-container-vertical .demo-tab {
+        padding-block: 0.6rem;
+    }
+}

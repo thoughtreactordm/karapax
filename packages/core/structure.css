@@ -196,4 +196,32 @@
         box-sizing: border-box;
         pointer-events: none;
     }
+
+    /* Drop compass (dropOverlay: 'compass'). Zones are hit-tested by their
+       rendered box, so restyling their size changes what hits. Sizes come
+       from --kx-compass-zone-size (32px), --kx-compass-gap (4px) and
+       --kx-compass-inset (8px, root edge targets). Zones get pointer events
+       so a root edge target is the topmost element over a group. `translate`
+       places them, leaving `transform` to the host. */
+    :where(.kx-compass-host) { position: relative; }
+    :where(.kx-compass) { position: absolute; inset: 0; z-index: 1001; pointer-events: none; }
+    :where(.kx-compass[data-compass='root']) { z-index: 1002; }
+    :where(.kx-compass-zone) {
+        position: absolute;
+        box-sizing: border-box;
+        pointer-events: auto;
+        width: var(--kx-compass-zone-size, 32px);
+        height: var(--kx-compass-zone-size, 32px);
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+    }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='left']) { translate: calc(-150% - var(--kx-compass-gap, 4px)) -50%; }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='right']) { translate: calc(50% + var(--kx-compass-gap, 4px)) -50%; }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='top']) { translate: -50% calc(-150% - var(--kx-compass-gap, 4px)); }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='bottom']) { translate: -50% calc(50% + var(--kx-compass-gap, 4px)); }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='left']) { left: var(--kx-compass-inset, 8px); translate: 0 -50%; }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='right']) { left: auto; right: var(--kx-compass-inset, 8px); translate: 0 -50%; }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='top']) { top: var(--kx-compass-inset, 8px); translate: -50% 0; }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='bottom']) { top: auto; bottom: var(--kx-compass-inset, 8px); translate: -50% 0; }
 }

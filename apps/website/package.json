@@ -10,8 +10,10 @@
     "typecheck": "vue-tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/nunito": "^5.2.5",
-    "@fontsource/changa-one": "^5.2.5",
+    "@karapax/core": "workspace:*",
+    "@karapax/vue": "workspace:*",
     "vue": "^3.5.0"
   },
   "devDependencies": {

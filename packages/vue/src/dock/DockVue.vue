@@ -54,7 +54,12 @@ defineOptions({ inheritAttrs: false });
 
 const emit = defineEmits<VueEvents>();
 
-const props = defineProps<IDockVueProps>();
+// Vue casts an absent prop whose type includes `boolean` to `false`. For
+// options where unset means on, that would switch them off: keep them unset.
+const props = withDefaults(defineProps<IDockVueProps>(), {
+    dndEdges: undefined,
+    announcements: undefined,
+});
 
 const el = ref<HTMLElement | null>(null);
 const instance = ref<DockApi | null>(null);

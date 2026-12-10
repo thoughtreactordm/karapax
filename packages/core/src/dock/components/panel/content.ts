@@ -111,6 +111,20 @@ export class ContentContainer
             return this.group.canDisplayOverlay(event, position, 'content');
         };
 
+        // Drop compass (W1-22): refused zones (locks, zone rules) aren't
+        // rendered, so they are vetted here without the host's say on
+        // external drags, which comes per hovered zone.
+        const compass = {
+            kind: 'group' as const,
+            enabled: () => this.accessor.options.dropOverlay === 'compass',
+            allows: (position: Position) =>
+                this.accessor.canDropOnGroup?.(
+                    this.group.owner,
+                    position,
+                    'content'
+                ) !== false,
+        };
+
         // `dropTarget` stays the concrete `Droptarget` (not via the backend
         // factory) because overlayRenderContainer forwards HTML5 drag events
         // through `dropTarget.dnd` — that field is not part of `IDropTarget`.
@@ -125,6 +139,7 @@ export class ContentContainer
             canDisplayOverlay,
             getOverrideTarget,
             overlayModel: this.accessor.resolveDropOverlayModel?.('content'),
+            compass,
         });
 
         this.pointerDropTarget = pointerBackend.createDropTarget(this.element, {
@@ -138,6 +153,7 @@ export class ContentContainer
             className: 'kx-drop-target-content',
             getOverrideTarget,
             overlayModel: this.accessor.resolveDropOverlayModel?.('content'),
+            compass,
         });
 
         this.addDisposables(

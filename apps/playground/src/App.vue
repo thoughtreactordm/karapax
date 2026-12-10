@@ -5,7 +5,7 @@ import { BENCH, createBench } from './bench/bench';
 import BenchTools from './bench/BenchTools.vue';
 import { SPACING } from './shell/context';
 import { useRoute } from './shell/route';
-import { findScenario, scenarios } from './scenarios';
+import { findScenario, scenarios, sections } from './scenarios';
 
 const route = useRoute();
 
@@ -63,26 +63,31 @@ function open(id: string): void {
             class="overflow-y-auto border-r border-zinc-800 p-2"
             aria-label="Scenarios"
         >
-            <p class="px-2 pt-1 pb-2 text-xs tracking-wide text-zinc-500 uppercase">
-                Scenarios
-            </p>
-            <ul class="flex flex-col gap-0.5">
-                <li
-                    v-for="item in scenarios"
-                    :key="item.id"
-                >
-                    <button
-                        type="button"
-                        class="w-full rounded-md px-2 py-1.5 text-left"
-                        :class="item.id === scenario.id ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'"
-                        :aria-current="item.id === scenario.id ? 'page' : undefined"
-                        @click="open(item.id)"
+            <template
+                v-for="section in sections"
+                :key="section"
+            >
+                <p class="px-2 pt-3 pb-2 text-xs tracking-wide text-zinc-500 uppercase first:pt-1">
+                    {{ section }}
+                </p>
+                <ul class="flex flex-col gap-0.5">
+                    <li
+                        v-for="item in scenarios.filter((s) => s.section === section)"
+                        :key="item.id"
                     >
-                        {{ item.title }}
-                        <span class="block text-[0.7rem] text-zinc-600">{{ item.cards }}</span>
-                    </button>
-                </li>
-            </ul>
+                        <button
+                            type="button"
+                            class="w-full rounded-md px-2 py-1.5 text-left"
+                            :class="item.id === scenario.id ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'"
+                            :aria-current="item.id === scenario.id ? 'page' : undefined"
+                            @click="open(item.id)"
+                        >
+                            {{ item.title }}
+                            <span class="block text-[0.7rem] text-zinc-600">{{ item.cards }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </template>
         </nav>
 
         <main class="grid min-h-0 min-w-0 grid-cols-[1fr_24rem]">

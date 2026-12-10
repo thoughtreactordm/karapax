@@ -33,6 +33,8 @@ export interface DockMessages {
         current: number,
         total: number
     ): string;
+    /** Keyboard move mode started on a panel. */
+    moveStarted(source: string): string;
     /** Edge phase: which drop position is selected, and how to proceed. */
     movePickEdge(position: Position, target: string): string;
     /** A move committed. */
@@ -70,6 +72,8 @@ export const DEFAULT_MESSAGES: DockMessages = {
 
     movePickTarget: (source, target, current, total) =>
         `Moving ${source}. Target ${target}, ${current} of ${total}. Enter to choose where, Escape to cancel.`,
+    moveStarted: (source) =>
+        `Moving ${source}. Arrows to pick where, Enter to confirm, Escape to cancel.`,
     movePickEdge: (position, target) =>
         `${edgeWhere(position, target)}. Arrows to change, Enter to confirm, Escape to go back.`,
     moveCommitted: (source, target, position) =>

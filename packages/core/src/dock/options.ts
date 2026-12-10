@@ -8,6 +8,8 @@ export type { DockMessages } from './accessibilityMessages';
 import type { PanelTransfer } from '../dnd/dataTransfer';
 import type { IDisposable } from '../lifecycle';
 import type { DroptargetOverlayModel, Position } from '../dnd/droptarget';
+import type { DropOverlayStyle } from '../dnd/compass';
+export type { DropOverlayStyle } from '../dnd/compass';
 import type { GroupOptions } from './dockGroupPanelModel';
 import type { DockGroupDropLocation } from './events';
 import type { IDockPanel } from './dockPanel';
@@ -217,6 +219,12 @@ export interface DockOptions {
      * `renderer: 'always'` content keep their state. Clearing the flag
      * reconnects the observers, runs one layout pass at the current size and
      * fires one `onDidLayoutChange` if anything changed meanwhile.
+     *
+     * One exception: a dock that has never had a size still takes its first
+     * one, from a `layout()` call at a non-zero size or from its resize
+     * observer, which stays connected until then. So a dock that starts
+     * suspended and is filled in the background splits at its real size,
+     * not at the empty grid's 100x100 minimum.
      */
     suspended?: boolean;
     /**
@@ -249,6 +257,22 @@ export interface DockOptions {
      * - `'html5'`: HTML5 drag-and-drop only — disables touch / pen drag.
      */
     dndStrategy?: DockDndStrategy;
+    /**
+     * How a drop position is picked over a group's content and the layout's
+     * outer edge.
+     *
+     * - `'regions'` (default): the inherited overlay; the position follows
+     *   how close the pointer is to an edge.
+     * - `'compass'`: a five-way indicator (center, left, right, top, bottom)
+     *   over the hovered group, plus a target on each outer edge of the
+     *   layout. The drop lands on the target under the pointer, and nowhere
+     *   when the pointer is on none. Targets refused by zone rules or locks
+     *   are not rendered. The elements are headless (`data-compass`,
+     *   `data-compass-zone`, `data-hover`); the host styles them.
+     *
+     * Tab-strip drops are the same in both. Live through `updateOptions`.
+     */
+    dropOverlay?: DropOverlayStyle;
     // #end dnd
     locked?: boolean;
     className?: string;
@@ -424,6 +448,7 @@ export const PROPERTY_KEYS_DOCK: (keyof DockOptions)[] = (() => {
         locked: undefined,
         disableDnd: undefined,
         dndStrategy: undefined,
+        dropOverlay: undefined,
         className: undefined,
         noPanelsOverlay: undefined,
         dndEdges: undefined,
