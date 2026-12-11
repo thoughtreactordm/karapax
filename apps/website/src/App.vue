@@ -391,7 +391,7 @@ api.addPanel({
                 <div class="flex items-center gap-3">
                     <KarapaxMark class="size-8" />
                     <div>
-                        <p class="kp-wordmark text-base text-ink-50">
+                        <p class="kp-wordmark text-lg text-ink-50">
                             Karapax
                         </p>
                         <p class="mt-1 text-sm text-ink-400">

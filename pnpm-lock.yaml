@@ -245,11 +245,11 @@ importers:
 
   apps/website:
     dependencies:
-      '@fontsource-variable/anybody':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@fontsource-variable/nunito':
         specifier: ^5.2.5
+        version: 5.3.1
+      '@fontsource/hammersmith-one':
+        specifier: ^5.3.1
         version: 5.3.1
       '@karapax/core':
         specifier: workspace:*
@@ -474,11 +474,11 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/anybody@5.3.1':
-    resolution: {integrity: sha512-xS8yhGWXhaO8YURvQYuAni0oiss0MwoPn2ipppUNvQt+di0MoByCKxP2nBvFwPc78iQcYnNL8TT0XmJHaCdc5w==}
-
   '@fontsource-variable/nunito@5.3.1':
     resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
+
+  '@fontsource/hammersmith-one@5.3.1':
+    resolution: {integrity: sha512-FZ9vmgZCekPtREsftW8qAspL/mJaaA48cnhSxw1HtMr+BZXMaMZE7967ylLAFmeaf6fypMF22nLfJoV5+9Aucw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2157,9 +2157,9 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/anybody@5.3.1': {}
-
   '@fontsource-variable/nunito@5.3.1': {}
+
+  '@fontsource/hammersmith-one@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

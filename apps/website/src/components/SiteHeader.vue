@@ -51,8 +51,7 @@ onUnmounted(() => {
                 />
                 <span
                     class="kp-wordmark text-ink-50"
-                    :class="isScrolled ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'"
-                    :data-compact="isScrolled ? '' : undefined"
+                    :class="isScrolled ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'"
                 >
                     Karapax
                 </span>

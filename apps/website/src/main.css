@@ -1,4 +1,4 @@
-@import '@fontsource-variable/anybody/wdth.css';
+@import '@fontsource/hammersmith-one';
 @import '@fontsource-variable/nunito';
 @import 'tailwindcss';
 @import './demos/skins.css';
@@ -7,12 +7,12 @@
  * engraved seams and soft gradient surfaces, with violet-tinted "ink"
  * neutrals and an amethyst gradient instead of ember.
  *
- * Display type is Anybody, a variable face with a width axis: the wordmark
- * is set wide and black, headings at normal width. Width is the one thing a
- * layout engine is about, so the type gets to resize too.
+ * Display type is Hammersmith One for the wordmark and headings. It ships a
+ * single weight (400), so display rules pin weight 400 to avoid faux bold.
+ * The wordmark is set in lowercase.
  */
 @theme {
-    --font-display: 'Anybody Variable', system-ui, sans-serif;
+    --font-display: 'Hammersmith One', system-ui, sans-serif;
     --font-sans: 'Nunito Variable', system-ui, sans-serif;
     --font-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
 
@@ -59,31 +59,29 @@ h2,
 h3,
 .font-display {
     font-family: var(--font-display);
-    font-weight: 800;
-    font-stretch: 100%;
-    letter-spacing: -0.012em;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+}
+
+/* Even out heading lines so none ends on a lone word. */
+h1,
+h2,
+h3 {
+    text-wrap: balance;
 }
 
 h1 {
-    font-stretch: 108%;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
 }
 
-/* The wordmark: wide and black. It narrows as the header compacts. */
+/* The wordmark: lowercase. It shrinks (font-size) as the header compacts. */
 .kp-wordmark {
     font-family: var(--font-display);
-    font-weight: 900;
-    font-stretch: 150%;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
     line-height: 1;
-    transition:
-        font-stretch 200ms ease,
-        font-size 200ms ease;
-}
-
-.kp-wordmark[data-compact] {
-    font-stretch: 118%;
+    transition: font-size 200ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -363,13 +361,11 @@ kbd {
     border-radius: 0.5rem;
     color: var(--color-ink-300);
     font-family: var(--font-display);
-    font-weight: 700;
-    font-stretch: 100%;
+    font-weight: 400;
     cursor: pointer;
     transition:
         background 150ms ease,
-        color 150ms ease,
-        font-stretch 150ms ease;
+        color 150ms ease;
 }
 
 .kp-switch:hover {
@@ -380,7 +376,6 @@ kbd {
     background: color-mix(in oklab, var(--kp-mid) 30%, var(--color-ink-900));
     box-shadow: inset 0 1px 0 color-mix(in oklab, var(--kp-light) 34%, transparent);
     color: white;
-    font-stretch: 112%;
 }
 
 /* --- Code block ----------------------------------------------------------- */
