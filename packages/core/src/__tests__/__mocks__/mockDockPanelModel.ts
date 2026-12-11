@@ -6,7 +6,7 @@ import type {
     ITabRenderer,
 } from '../../dock/types';
 import type { PanelUpdateEvent } from '../../panel/types';
-import type { TabLocation } from '../../dock/framework';
+import type { TabLocation } from '../../dock/renderers';
 
 export class DockPanelModelMock implements IDockPanelModel {
     constructor(

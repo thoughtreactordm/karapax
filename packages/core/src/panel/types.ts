@@ -25,7 +25,7 @@ export interface IPanel extends IDisposable {
     focus(): void;
 }
 
-export interface IFrameworkPart extends IDisposable {
+export interface IPanelPart extends IDisposable {
     update(params: Parameters): void;
 }
 

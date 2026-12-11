@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
-import type { DockApi, DockReadyEvent, SerializedDock } from '@karapax/core';
+import type { DockApi, DockReadyEvent, SerializedDock } from '@karapax/vue';
 import { useResettable } from '../../composables';
 import { resetLiveCounters } from '../../dock/LivePanel.vue';
 import PlaygroundDock from '../../dock/PlaygroundDock.vue';

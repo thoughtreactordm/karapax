@@ -3,11 +3,9 @@ import type {
     DockGroupPanel,
     DockPanelApi,
     IContentRenderer,
+    HeaderActionsInitParameters,
     IDockGroupPanel,
-    IDockHeaderActionsProps,
-    IDockPanelHeaderProps,
     IGroupDragGhostRenderer,
-    IGroupHeaderProps,
     IHeaderActionsRenderer,
     ITabGroupChipRenderer,
     ITabGroup,
@@ -16,6 +14,7 @@ import type {
     Parameters,
     TabPartInitParameters,
 } from '@karapax/core';
+import type { IDockHeaderActionsProps, IDockPanelHeaderProps } from './dock/types';
 import {
     DockCompositeDisposable,
     DockMutableDisposable,
@@ -256,7 +255,7 @@ export class VueHeaderActionsRenderer
     implements IHeaderActionsRenderer
 {
     private readonly _mutableDisposable = new DockMutableDisposable();
-    private _baseProps: IGroupHeaderProps | undefined;
+    private _baseProps: HeaderActionsInitParameters | undefined;
 
     constructor(
         component: VueComponent,
@@ -266,7 +265,7 @@ export class VueHeaderActionsRenderer
         super(component, registry);
     }
 
-    init(props: IGroupHeaderProps): void {
+    init(props: HeaderActionsInitParameters): void {
         this._baseProps = props;
 
         this._mutableDisposable.value = new DockCompositeDisposable(

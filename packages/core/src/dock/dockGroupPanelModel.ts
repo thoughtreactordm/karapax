@@ -471,6 +471,14 @@ export class DockGroupPanelModel
         return this._panels.length === 0;
     }
 
+    /**
+     * Mirror `isEmpty` onto `data-empty`. Core renders nothing in an empty
+     * group; the attribute is the host's hook for its own placeholder.
+     */
+    private syncEmptyState(): void {
+        this.container.toggleAttribute('data-empty', this.isEmpty);
+    }
+
     get header(): IHeader {
         return this.tabsContainer;
     }
@@ -558,6 +566,7 @@ export class DockGroupPanelModel
         // Each group is a navigable region, labelled by its active panel
         // (see `updateAccessibleLabel`, driven on activation / title change).
         this.container.setAttribute('role', 'region');
+        this.syncEmptyState();
 
         this._api = new DockApi(this.accessor);
 
@@ -1732,6 +1741,7 @@ export class DockGroupPanelModel
 
         this.tabsContainer.delete(panel.id);
         this._panels.splice(index, 1);
+        this.syncEmptyState();
 
         if (this.mostRecentlyUsed.includes(panel)) {
             const index = this.mostRecentlyUsed.indexOf(panel);
@@ -1778,6 +1788,7 @@ export class DockGroupPanelModel
 
         this.updateMru(panel);
         this.panels.splice(index, 0, panel);
+        this.syncEmptyState();
 
         this._panelDisposables.set(
             panel.id,

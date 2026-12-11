@@ -4,7 +4,7 @@ import type {
 import {
     type DockOptions,
     PROPERTY_KEYS_DOCK,
-    type DockFrameworkOptions,
+    type DockRendererOptions,
     type DockIDisposable,
     createDock,
 } from '@karapax/core';
@@ -248,7 +248,7 @@ onMounted(() => {
         throw new Error('karapax: getCurrentInstance() returned null');
     }
 
-    const frameworkOptions: DockFrameworkOptions = {
+    const rendererOptions: DockRendererOptions = {
         createComponent(options) {
             const component = findComponent(
                 inst,
@@ -311,9 +311,9 @@ onMounted(() => {
     const coreOptions = extractCoreOptions(props);
 
     if (typeof props.defaultTabComponent === 'string') {
-        frameworkOptions.defaultTabComponent = props.defaultTabComponent;
+        rendererOptions.defaultTabComponent = props.defaultTabComponent;
     } else if (props.defaultTabComponent) {
-        frameworkOptions.defaultTabComponent = DEFAULT_VUE_TAB;
+        rendererOptions.defaultTabComponent = DEFAULT_VUE_TAB;
     }
 
     if (props.tabGroupChipComponent) {
@@ -334,7 +334,7 @@ onMounted(() => {
 
     const api = createDock(el.value, {
         ...coreOptions,
-        ...frameworkOptions,
+        ...rendererOptions,
     });
 
     const { clientWidth, clientHeight } = el.value;

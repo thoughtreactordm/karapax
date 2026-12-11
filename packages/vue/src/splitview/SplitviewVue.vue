@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
     type SplitviewApi,
-    type SplitviewFrameworkOptions,
+    type SplitviewRendererOptions,
     type SplitviewOptions,
     PROPERTY_KEYS_SPLITVIEW,
     createSplitview,
@@ -40,7 +40,7 @@ const { el, registry } = useViewComponent<
     ISplitviewVueProps,
     SplitviewVueEvents,
     VueSplitviewPanelView,
-    SplitviewFrameworkOptions
+    SplitviewRendererOptions
 >(
     {
         componentName: 'splitview-vue',

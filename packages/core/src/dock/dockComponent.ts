@@ -666,8 +666,8 @@ export class DockComponent
     private readonly _onDidSuspendedChange = new Emitter<boolean>();
     /**
      * Fires synchronously when the dock is suspended or resumed: before the
-     * core freezes, and after it has caught up on resume. Framework adapters
-     * use it to pause and resume their panels.
+     * core freezes, and after it has caught up on resume. Hosts use it to
+     * pause and resume the content they render into panels.
      */
     readonly onDidSuspendedChange: Event<boolean> =
         this._onDidSuspendedChange.event;

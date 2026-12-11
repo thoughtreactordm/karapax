@@ -124,7 +124,7 @@ describe('resolveDndCapabilities', () => {
 });
 
 describe('PROPERTY_KEYS_DOCK', () => {
-    test('includes nonce so framework wrappers (React, Vue) auto-forward it', () => {
+    test('includes nonce so wrapper components auto-forward it', () => {
         expect(PROPERTY_KEYS_DOCK).toContain('nonce');
     });
 });

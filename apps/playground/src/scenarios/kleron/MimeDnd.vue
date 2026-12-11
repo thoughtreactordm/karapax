@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import { positionToDirection, type AddPanelOptions, type DockApi, type DockReadyEvent } from '@karapax/core';
+import { positionToDirection, type AddPanelOptions, type DockApi, type DockReadyEvent } from '@karapax/vue';
 import { useResettable } from '../../composables';
 import PlaygroundDock from '../../dock/PlaygroundDock.vue';
 import ScenarioToolbar from '../../shell/ScenarioToolbar.vue';

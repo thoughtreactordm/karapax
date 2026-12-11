@@ -39,8 +39,12 @@ const exampleId = ref<(typeof examples)[number]['id']>('agents');
 
 const features = [
     {
-        title: 'Headless by design',
-        body: 'One sheet of structural CSS, about 230 lines, in a cascade layer with zero specificity. State arrives as data-* attributes. No theme to undo and no !important, so it styles cleanly with Tailwind, Nuxt UI or shadcn.',
+        title: 'Plain TypeScript core',
+        body: '@karapax/core has no dependencies and no framework code. It builds the layout\'s DOM itself, and a panel\'s content is any element you hand it.',
+    },
+    {
+        title: 'Unstyled by design',
+        body: 'One sheet of structural CSS, about 230 lines, in a cascade layer with zero specificity. State arrives as data-* attributes. No theme to undo and no !important, so it styles cleanly with Tailwind or your own design system.',
     },
     {
         title: 'Keyboard-first',
@@ -63,10 +67,6 @@ const features = [
         body: 'batch() turns many changes into one step with a reason, fires net-only events when it ends, and rolls back if it throws.',
     },
     {
-        title: 'Native to Vue 3',
-        body: 'Panels render through <Teleport> inside your own component tree, so provide and inject, Pinia and the router work. A suspended dock freezes its panels, which keeps background workspaces warm for free.',
-    },
-    {
         title: 'Pinned tabs and tab groups',
         body: 'Pinned tabs lead the strip and survive clear({ keepPinned }). Tab groups get a coloured chip and collapse out of the way.',
     },
@@ -79,8 +79,8 @@ const features = [
         body: 'An opt-in five-way drop target over the hovered group, plus targets on the layout\'s outer edges. Locks and zone rules hide the targets they refuse.',
     },
     {
-        title: 'Zero-dependency core',
-        body: '@karapax/core is a framework-agnostic TypeScript engine for docks, splitviews and gridviews. @karapax/vue is the Vue 3 adapter on top.',
+        title: 'Vue 3 adapter',
+        body: '@karapax/vue renders your components into panels through <Teleport>, inside your own component tree, so provide and inject, Pinia and the router work. Suspend a background workspace and its panels freeze with it.',
     },
     {
         title: 'MIT forever',
@@ -88,28 +88,12 @@ const features = [
     },
 ];
 
-const waves = [
-    {
-        title: 'Fork, strip, modernize',
-        state: 'Done',
-        body: 'The MIT base is imported and cut down to the layout core: no React or Angular adapters, paneview, popouts, floating groups or bundled themes. The Vue adapter runs on @karapax/core.',
-    },
-    {
-        title: 'Headless CSS and Teleport adapter',
-        state: 'Built, in review',
-        body: 'Structural CSS with data-* state, tab strips on any side, flush and spaced card geometry, Teleport-only Vue rendering and suspended workspaces.',
-    },
-    {
-        title: 'App-shell primitives',
-        state: 'Built, in review',
-        body: 'Transactions, edge rails, zones and locks, pinned tabs, undo and redo, keyboard commands, interaction events and the drop compass. Still to come: a fromJSON that reuses panels by id.',
-    },
-    {
-        title: 'Playground and Kleron harness',
-        state: 'In progress',
-        body: 'A playground with a scenario for every feature, and a contract suite for Kleron, the first app built on Karapax. Still to come: a regression suite and the migration guide.',
-    },
-];
+const quickStarts = [
+    { id: 'ts', label: 'TypeScript' },
+    { id: 'vue', label: 'Vue 3' },
+] as const;
+
+const quickStartId = ref<(typeof quickStarts)[number]['id']>('ts');
 
 const year = new Date().getFullYear();
 </script>
@@ -140,8 +124,9 @@ const year = new Date().getFullYear();
                         </h1>
                         <div>
                             <p class="text-lg leading-relaxed text-ink-300">
-                                Karapax is a headless, keyboard-first layout engine for IDEs, agent
-                                workspaces, DAWs, creative tools and other dense desktop and web apps.
+                                Karapax is a keyboard-first layout engine for IDEs, agent workspaces,
+                                DAWs, creative tools and other dense desktop and web apps. Plain
+                                TypeScript at the core, with a Vue 3 adapter.
                             </p>
                             <div class="mt-6 flex flex-wrap items-center gap-3">
                                 <a
@@ -296,12 +281,80 @@ cd karapax
 pnpm install
 pnpm --filter @karapax/playground dev</code></pre>
                         <p class="mt-6 leading-relaxed text-ink-300">
-                            Two packages: <code class="text-violet-200">@karapax/core</code> is the engine,
-                            <code class="text-violet-200">@karapax/vue</code> is the Vue 3 adapter.
+                            Two packages. <code class="text-violet-200">@karapax/core</code> is the whole
+                            engine and runs on its own: hand it a DOM element for each panel. Add
+                            <code class="text-violet-200">@karapax/vue</code> if your app is Vue 3, and panels
+                            take Vue components instead.
                         </p>
                     </div>
 
-                    <pre class="kp-code self-start"><code><span class="c">&lt;!-- App.vue --&gt;</span>
+                    <div class="min-w-0 self-start">
+                        <div
+                            class="inline-flex gap-1 rounded-xl bg-ink-950/70 p-1 ring-1 ring-white/5"
+                            role="tablist"
+                            aria-label="Quick start language"
+                        >
+                            <button
+                                v-for="option in quickStarts"
+                                :id="`qs-tab-${option.id}`"
+                                :key="option.id"
+                                type="button"
+                                role="tab"
+                                class="kp-switch"
+                                :aria-selected="quickStartId === option.id"
+                                :aria-controls="`qs-panel-${option.id}`"
+                                @click="quickStartId = option.id"
+                            >
+                                {{ option.label }}
+                            </button>
+                        </div>
+
+                        <pre
+                            v-if="quickStartId === 'ts'"
+                            id="qs-panel-ts"
+                            role="tabpanel"
+                            aria-labelledby="qs-tab-ts"
+                            class="kp-code mt-4"
+                        ><code><span class="c">// main.ts</span>
+<span class="k">import</span> {
+    createDock,
+    <span class="k">type</span> GroupPanelPartInitParameters,
+    <span class="k">type</span> IContentRenderer,
+} <span class="k">from</span> <span class="s">'@karapax/core'</span>;
+<span class="k">import</span> <span class="s">'@karapax/core/structure.css'</span>;
+
+<span class="k">class</span> Editor <span class="k">implements</span> IContentRenderer {
+    <span class="k">readonly</span> element = document.createElement(<span class="s">'div'</span>);
+
+    init({ title }: GroupPanelPartInitParameters) {
+        <span class="k">this</span>.element.textContent = title;
+    }
+}
+
+<span class="k">const</span> api = createDock(document.getElementById(<span class="s">'app'</span>)!, {
+    createComponent: () =&gt; <span class="k">new</span> Editor(),
+});
+
+api.addEdgeGroup(<span class="s">'left'</span>, { id: <span class="s">'sidebar'</span>, autoHide: <span class="k">true</span> });
+api.addPanel({ id: <span class="s">'main'</span>, title: <span class="s">'main.ts'</span>, component: <span class="s">'editor'</span> });
+api.addPanel({
+    id: <span class="s">'notes'</span>,
+    title: <span class="s">'Notes'</span>,
+    component: <span class="s">'editor'</span>,
+    position: { referencePanel: <span class="s">'main'</span>, direction: <span class="s">'right'</span> },
+});
+
+<span class="c">/* Then style it. State is on data-* attributes. */</span>
+.kx-tab[data-active] { color: white; }
+.kx-sash:hover { background: violet; }</code></pre>
+
+                        <pre
+                            v-else
+                            id="qs-panel-vue"
+                            role="tabpanel"
+                            aria-labelledby="qs-tab-vue"
+                            class="kp-code mt-4"
+                        ><code><span class="c">&lt;!-- App.vue --&gt;</span>
 &lt;script setup lang="ts"&gt;
 <span class="k">import</span> { DockVue, <span class="k">type</span> DockReadyEvent } <span class="k">from</span> <span class="s">'@karapax/vue'</span>;
 <span class="k">import</span> <span class="s">'@karapax/core/structure.css'</span>;
@@ -328,50 +381,7 @@ pnpm --filter @karapax/playground dev</code></pre>
 <span class="c">/* Then style it. State is on data-* attributes. */</span>
 .kx-tab[data-active] { color: white; }
 .kx-sash:hover { background: violet; }</code></pre>
-                </div>
-            </section>
-
-            <!-- Status -->
-            <section
-                id="status"
-                class="kp-groove scroll-mt-20 py-20 sm:py-28"
-            >
-                <div class="mx-auto max-w-6xl px-6 sm:px-8">
-                    <div class="max-w-2xl">
-                        <h2 class="text-3xl text-ink-50 sm:text-5xl">
-                            Where it stands
-                        </h2>
-                        <p class="mt-4 text-lg leading-relaxed text-ink-300">
-                            Karapax is pre-release and ships in four waves. Everything on this page is built
-                            and running. The first npm release follows the fourth wave.
-                        </p>
                     </div>
-
-                    <ol class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-                        <li
-                            v-for="(wave, index) in waves"
-                            :key="wave.title"
-                            class="flex gap-4"
-                        >
-                            <div
-                                class="kp-pillar-bar shrink-0"
-                                :class="wave.state === 'In progress' ? 'opacity-40' : ''"
-                                aria-hidden="true"
-                            />
-                            <div>
-                                <p class="text-sm font-bold text-ink-400">
-                                    Wave {{ index + 1 }}
-                                    <span class="ml-1.5 text-violet-300">{{ wave.state }}</span>
-                                </p>
-                                <h3 class="mt-1.5 text-lg text-ink-50">
-                                    {{ wave.title }}
-                                </h3>
-                                <p class="mt-2 text-sm leading-relaxed text-ink-300">
-                                    {{ wave.body }}
-                                </p>
-                            </div>
-                        </li>
-                    </ol>
                 </div>
             </section>
         </main>
@@ -381,7 +391,7 @@ pnpm --filter @karapax/playground dev</code></pre>
                 <div class="flex items-center gap-3">
                     <KarapaxMark class="size-8" />
                     <div>
-                        <p class="kp-wordmark text-base text-ink-50">
+                        <p class="kp-wordmark text-lg text-ink-50">
                             Karapax
                         </p>
                         <p class="mt-1 text-sm text-ink-400">

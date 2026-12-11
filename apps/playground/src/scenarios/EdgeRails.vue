@@ -6,7 +6,7 @@ import type {
     EdgeGroupAutoHide,
     EdgeGroupOptions,
     EdgeGroupPosition,
-} from '@karapax/core';
+} from '@karapax/vue';
 import { useBench } from '../bench/bench';
 import { useResettable } from '../composables';
 import PlaygroundDock from '../dock/PlaygroundDock.vue';

@@ -7,7 +7,7 @@ import type {
 import type { IDisposable } from '../lifecycle';
 import type { IDockComponent } from './dockComponent';
 import type { PanelUpdateEvent } from '../panel/types';
-import type { TabLocation } from './framework';
+import type { TabLocation } from './renderers';
 
 export interface IDockPanelModel extends IDisposable {
     readonly contentComponent: string;

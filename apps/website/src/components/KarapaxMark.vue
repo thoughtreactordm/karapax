@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// A rounded shell split into three panes: the "carapace" over a layout.
+// A layout seen from above: the sashes spell a "K" (stem, junction bar, arm
+// and leg, each a separate rounded sash) and the panels fill the spaces.
 const gradientId = `kp-mark-${Math.random().toString(36).slice(2, 8)}`;
 </script>
 
 <template>
     <svg
         viewBox="0 0 32 32"
-        fill="none"
         aria-hidden="true"
     >
         <defs>
@@ -32,29 +32,38 @@ const gradientId = `kp-mark-${Math.random().toString(36).slice(2, 8)}`;
                 />
             </linearGradient>
         </defs>
-        <rect
-            x="2"
-            y="2"
-            width="28"
-            height="28"
-            rx="8"
-            :fill="`url(#${gradientId})`"
-        />
+        <g
+            fill="#8b5cf6"
+            fill-opacity="0.3"
+        >
+            <rect
+                x="7"
+                y="4"
+                width="10"
+                height="9"
+                rx="1.5"
+            />
+            <rect
+                x="24"
+                y="4"
+                width="4"
+                height="9"
+                rx="1.5"
+            />
+            <rect
+                x="7"
+                y="20"
+                width="18"
+                height="8"
+                rx="1.5"
+            />
+        </g>
         <path
-            d="M13 2v28M13 17.5h17"
-            stroke="#1a1325"
-            stroke-opacity="0.85"
-            stroke-width="2.25"
-        />
-        <rect
-            x="2.75"
-            y="2.75"
-            width="26.5"
-            height="26.5"
-            rx="7.25"
-            stroke="#fff"
-            stroke-opacity="0.22"
-            stroke-width="1.5"
+            d="M3.5 3.5V28.5M8 16.5H28.5M20.5 3.5V12M28.5 21V28.5"
+            fill="none"
+            :stroke="`url(#${gradientId})`"
+            stroke-width="3"
+            stroke-linecap="round"
         />
     </svg>
 </template>

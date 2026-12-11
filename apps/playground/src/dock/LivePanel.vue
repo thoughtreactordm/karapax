@@ -15,7 +15,7 @@ export function resetLiveCounters(): void {
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import type { IDockPanelProps } from '@karapax/core';
+import type { IDockPanelProps } from '@karapax/vue';
 
 /**
  * A panel whose state shows whether it was kept or rebuilt: a mount count,

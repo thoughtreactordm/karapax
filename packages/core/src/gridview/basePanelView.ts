@@ -1,7 +1,7 @@
 import { trackFocus } from '../dom';
 import { CompositeDisposable } from '../lifecycle';
 import type {
-    IFrameworkPart,
+    IPanelPart,
     PanelUpdateEvent,
     PanelInitParameters,
     IPanel,
@@ -34,11 +34,11 @@ export abstract class BasePanelView<T extends PanelApiImpl>
     private _height = 0;
     private _width = 0;
     private readonly _element: HTMLElement;
-    protected part?: IFrameworkPart;
+    protected part?: IPanelPart;
     protected _params?: PanelInitParameters;
 
-    // provide an IFrameworkPart that will determine the rendered UI of this view piece.
-    protected abstract getComponent(): IFrameworkPart;
+    // provide an IPanelPart that will determine the rendered UI of this view piece.
+    protected abstract getComponent(): IPanelPart;
 
     get element(): HTMLElement {
         return this._element;

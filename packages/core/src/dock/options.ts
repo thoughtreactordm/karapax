@@ -16,9 +16,9 @@ import type { IDockPanel } from './dockPanel';
 import type { DockPanelRenderer } from '../overlay/overlayRenderContainer';
 import type {
     IGroupDragGhostRenderer,
-    IGroupHeaderProps,
+    HeaderActionsInitParameters,
     ITabGroupChipRenderer,
-} from './framework';
+} from './renderers';
 import type { Constraints } from '../gridview/gridviewPanel';
 import type { IAcceptableEvent } from '../events';
 import { AcceptableEvent } from '../events';
@@ -36,7 +36,7 @@ import type {
 
 export interface IHeaderActionsRenderer extends IDisposable {
     readonly element: HTMLElement;
-    init(params: IGroupHeaderProps): void;
+    init(params: HeaderActionsInitParameters): void;
 }
 
 export interface DropOverlayModelParams {
@@ -279,7 +279,8 @@ export interface DockOptions {
     /**
      * Set to `emptyGroup` to keep one empty group in the grid when the last
      * panel is removed. By default the grid is left empty and the host app
-     * renders its own empty state.
+     * renders its own empty state. Any group with no panels carries
+     * `data-empty`, the hook for a placeholder inside it.
      */
     noPanelsOverlay?: 'emptyGroup';
     theme?: DockTheme;
@@ -481,7 +482,7 @@ export interface CreateComponentOptions {
     name: string;
 }
 
-export interface DockFrameworkOptions {
+export interface DockRendererOptions {
     defaultTabComponent?: string;
     createRightHeaderActionComponent?: (
         group: DockGroupPanel
@@ -499,7 +500,7 @@ export interface DockFrameworkOptions {
 }
 
 export type DockComponentOptions = DockOptions &
-    DockFrameworkOptions;
+    DockRendererOptions;
 
 export interface PanelOptions<P extends object = Parameters> {
     component: string;

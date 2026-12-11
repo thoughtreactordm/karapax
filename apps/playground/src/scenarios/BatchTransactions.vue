@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import type { DockApi, DockReadyEvent, SerializedDock } from '@karapax/core';
+import type { DockApi, DockReadyEvent, SerializedDock } from '@karapax/vue';
 import { useBench } from '../bench/bench';
 import { useResettable } from '../composables';
 import PlaygroundDock from '../dock/PlaygroundDock.vue';

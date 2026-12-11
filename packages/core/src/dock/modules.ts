@@ -4,8 +4,8 @@
  * Modules are feature bundles that register services into the dock
  * component. `registerModules(...)` is the one public entry point — it lets a
  * sibling package contribute modules that `DockComponent` picks up at
- * construction. The richer opt-in surface (a per-component `modules` option,
- * framework wrappers) is still reserved for a future version; the module
+ * construction. The richer opt-in surface (a per-component `modules`
+ * option) is still reserved for a future version; the module
  * authoring API (`defineModule`, the service contracts) remains internal.
  */
 

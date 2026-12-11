@@ -17,12 +17,12 @@ export interface SplitviewOptions extends SplitViewOptions {
     className?: string;
 }
 
-export interface SplitviewFrameworkOptions {
+export interface SplitviewRendererOptions {
     createComponent: (options: CreateComponentOptions) => SplitviewPanel;
 }
 
 export type SplitviewComponentOptions = SplitviewOptions &
-    SplitviewFrameworkOptions;
+    SplitviewRendererOptions;
 
 export const PROPERTY_KEYS_SPLITVIEW: (keyof SplitviewOptions)[] = (() => {
     /**

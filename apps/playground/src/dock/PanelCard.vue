@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
-import type { DockHeaderPosition, IDockPanelProps } from '@karapax/core';
+import type { DockHeaderPosition, IDockPanelProps } from '@karapax/vue';
 
 type Subscription = { dispose(): void };
 
