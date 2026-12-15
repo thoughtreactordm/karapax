@@ -28,6 +28,8 @@ export interface PointerDragSourceOptions {
     touchOnly?: boolean;
     /** Follow-finger ghost factory; if omitted the user only sees drop overlays. */
     createGhost?: (event: PointerEvent) => PointerGhost | undefined;
+    /** Elements marked `data-dragging` for the drag. Defaults to the source. */
+    getDragStateElements?: () => (Element | null | undefined)[];
 }
 
 const DEFAULT_THRESHOLD = 5;
@@ -240,6 +242,7 @@ export class PointerDragSource extends CompositeDisposable {
         PointerDragController.getInstance().beginDrag({
             pointerEvent: triggerEvent,
             source: this.element,
+            dragStateElements: this.options.getDragStateElements?.(),
             getData: () => this.options.getData(startEvent),
             ghost,
             onDragMove: this.options.onDragMove,

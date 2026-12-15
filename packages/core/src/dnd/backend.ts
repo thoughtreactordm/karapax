@@ -7,6 +7,7 @@ import {
 } from '../lifecycle';
 import type { DroptargetOptions, IDropTarget } from './droptarget';
 import { Droptarget } from './droptarget';
+import { markDragging } from './dragState';
 import { addGhostImage } from './ghost';
 import { PointerDropTarget } from './pointer/pointerDropTarget';
 import { PointerDragSource } from './pointer/pointerDragSource';
@@ -50,7 +51,7 @@ export interface IDragGhostSpec {
      * Called when the backend is done with the ghost. HTML5 fires it after
      * the drag-image snapshot is captured (next tick); pointer fires it
      * when the follow-cursor ghost is removed at drag end. Use for custom
-     * framework renderers that need teardown.
+     * ghost renderers that need teardown.
      */
     dispose?: () => void;
 }
@@ -65,6 +66,12 @@ export interface DragSourceOptions {
     ) => IDragGhostSpec | undefined;
     onDragStart?: (event: DragEvent | PointerEvent) => void;
     onDragEnd?: (event: DragEvent | PointerEvent) => void;
+    /**
+     * Elements that carry `data-dragging` while this source is being dragged
+     * (typically the dragged item and the dock root). Defaults to the source
+     * element.
+     */
+    getDragStateElements?: () => (Element | null | undefined)[];
     /** Initial disabled state; toggle later via `setDisabled`. */
     disabled?: boolean;
     /**
@@ -101,6 +108,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
     private _disabled: boolean;
     private readonly _dataDisposable = new MutableDisposable();
     private readonly _pointerEventsDisposable = new MutableDisposable();
+    private readonly _dragState = new MutableDisposable();
 
     constructor(
         private readonly el: HTMLElement,
@@ -112,6 +120,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
         this.addDisposables(
             this._dataDisposable,
             this._pointerEventsDisposable,
+            this._dragState,
             addDisposableListener(this.el, 'dragstart', (event) => {
                 if (
                     event.defaultPrevented ||
@@ -133,6 +142,10 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
                     dispose: () => iframes.release(),
                 };
 
+                this._dragState.value = markDragging(
+                    ...(this.opts.getDragStateElements?.() ?? [this.el])
+                );
+
                 this.el.classList.add('kx-dragged');
                 setTimeout(() => this.el.classList.remove('kx-dragged'), 0);
 
@@ -146,7 +159,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
                     });
                     if (ghost.dispose) {
                         // addGhostImage removes the element from the DOM on
-                        // the next tick; dispose the framework renderer on
+                        // the next tick; dispose the ghost renderer on
                         // the same schedule.
                         const disposeGhost = ghost.dispose;
                         setTimeout(() => disposeGhost(), 0);
@@ -155,7 +168,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
 
                 if (event.dataTransfer) {
                     event.dataTransfer.effectAllowed = 'move';
-                    // Some third-party DnD libs (e.g. react-dnd) cancel the
+                    // Some third-party DnD libraries cancel the
                     // dragstart when `dataTransfer.types` is empty.
                     if (event.dataTransfer.items.length === 0) {
                         event.dataTransfer.setData('text/plain', '');
@@ -166,6 +179,7 @@ class Html5DragSource extends CompositeDisposable implements IDragSource {
             }),
             addDisposableListener(this.el, 'dragend', (event) => {
                 this._pointerEventsDisposable.dispose();
+                this._dragState.dispose();
                 // Defer disposal so drop handlers can still read the
                 // transfer payload before it clears.
                 setTimeout(() => this._dataDisposable.dispose(), 0);
@@ -247,6 +261,7 @@ class PointerDragBackend implements IDragBackend {
                 ? (event) => options.onDragEnd!(event.pointerEvent)
                 : undefined,
             createGhost: pointerCreateGhost,
+            getDragStateElements: options.getDragStateElements,
             touchOnly: options.touchOnly,
             touchInitiationDelay: options.touchInitiationDelay,
             pressTolerance: options.pressTolerance,

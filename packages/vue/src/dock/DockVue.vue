@@ -4,7 +4,7 @@ import type {
 import {
     type DockOptions,
     PROPERTY_KEYS_DOCK,
-    type DockFrameworkOptions,
+    type DockRendererOptions,
     type DockIDisposable,
     createDock,
 } from '@karapax/core';
@@ -15,6 +15,7 @@ import {
     onBeforeUnmount,
     markRaw,
     getCurrentInstance,
+    type ComponentPublicInstance,
 } from 'vue';
 import {
     VueGroupDragGhostRenderer,
@@ -26,6 +27,7 @@ import {
     resolveComponent,
 } from '../utils';
 import DockPortals from '../DockPortals.vue';
+import { pauseComponentTree } from '../suspend';
 import type { IDockVueProps, VueEvents } from './types';
 
 const DEFAULT_VUE_TAB = 'props.defaultTabComponent';
@@ -52,7 +54,12 @@ defineOptions({ inheritAttrs: false });
 
 const emit = defineEmits<VueEvents>();
 
-const props = defineProps<IDockVueProps>();
+// Vue casts an absent prop whose type includes `boolean` to `false`. For
+// options where unset means on, that would switch them off: keep them unset.
+const props = withDefaults(defineProps<IDockVueProps>(), {
+    dndEdges: undefined,
+    announcements: undefined,
+});
 
 const el = ref<HTMLElement | null>(null);
 const instance = ref<DockApi | null>(null);
@@ -78,6 +85,34 @@ const inst = getCurrentInstance()!;
  */
 const registry = new VueRendererRegistry();
 
+/**
+ * `suspended` freezes the dock. The core flag is the single source of truth:
+ * the prop reaches it through the option watchers above, and a host can also
+ * set it directly with `api.updateOptions({ suspended })`. Either way the
+ * core reports the change synchronously and every component teleported by
+ * `<DockPortals>` has its effects paused, so panels neither re-render nor
+ * run watchers until the dock resumes. Nothing is unmounted and no DOM moves.
+ *
+ * The prop only takes effect when this component re-renders. A host that
+ * changes the state its panels read in the same tick as it hides the dock
+ * should call `api.updateOptions({ suspended: true })` first, which pauses
+ * the panels before that state changes.
+ */
+const portals = ref<ComponentPublicInstance | null>(null);
+let resumePanels: (() => void) | undefined;
+
+function applySuspended(suspended: boolean): void {
+    if (suspended) {
+        if (!resumePanels && portals.value) {
+            resumePanels = pauseComponentTree(portals.value.$);
+        }
+    } else if (resumePanels) {
+        const resume = resumePanels;
+        resumePanels = undefined;
+        resume();
+    }
+}
+
 watch(
     () => props.tabGroupChipComponent,
     (newValue) => {
@@ -87,9 +122,7 @@ watch(
                     ? () => {
                           const component = resolveComponent(newValue, inst);
                           return new VueTabGroupChipRenderer(
-                              component!,
-                              inst,
-                              registry
+                              component!, registry
                           );
                       }
                     : undefined,
@@ -107,9 +140,7 @@ watch(
                     ? () => {
                           const component = resolveComponent(newValue, inst);
                           return new VueGroupDragGhostRenderer(
-                              component!,
-                              inst,
-                              registry
+                              component!, registry
                           );
                       }
                     : undefined,
@@ -145,7 +176,7 @@ watch(
                     }
 
                     if (component) {
-                        return new VueRenderer(component, inst, registry);
+                        return new VueRenderer(component, registry);
                     }
                     return undefined;
                 },
@@ -163,10 +194,7 @@ watch(
                     ? (group) => {
                           const component = resolveComponent(newValue, inst);
                           return new VueHeaderActionsRenderer(
-                              component!,
-                              inst,
-                              group,
-                              registry
+                              component!, group, registry
                           );
                       }
                     : undefined,
@@ -184,10 +212,7 @@ watch(
                     ? (group) => {
                           const component = resolveComponent(newValue, inst);
                           return new VueHeaderActionsRenderer(
-                              component!,
-                              inst,
-                              group,
-                              registry
+                              component!, group, registry
                           );
                       }
                     : undefined,
@@ -205,10 +230,7 @@ watch(
                     ? (group) => {
                           const component = resolveComponent(newValue, inst);
                           return new VueHeaderActionsRenderer(
-                              component!,
-                              inst,
-                              group,
-                              registry
+                              component!, group, registry
                           );
                       }
                     : undefined,
@@ -226,14 +248,14 @@ onMounted(() => {
         throw new Error('karapax: getCurrentInstance() returned null');
     }
 
-    const frameworkOptions: DockFrameworkOptions = {
+    const rendererOptions: DockRendererOptions = {
         createComponent(options) {
             const component = findComponent(
                 inst,
                 options.name,
                 props.components
             );
-            return new VueRenderer(component!, inst, registry);
+            return new VueRenderer(component!, registry);
         },
         createTabComponent(options) {
             let component =
@@ -247,7 +269,7 @@ onMounted(() => {
             }
 
             if (component) {
-                return new VueRenderer(component, inst, registry);
+                return new VueRenderer(component, registry);
             }
             return undefined;
         },
@@ -258,10 +280,7 @@ onMounted(() => {
                       inst
                   );
                   return new VueHeaderActionsRenderer(
-                      component!,
-                      inst,
-                      group,
-                      registry
+                      component!, group, registry
                   );
               }
             : undefined,
@@ -272,10 +291,7 @@ onMounted(() => {
                       inst
                   );
                   return new VueHeaderActionsRenderer(
-                      component!,
-                      inst,
-                      group,
-                      registry
+                      component!, group, registry
                   );
               }
             : undefined,
@@ -286,10 +302,7 @@ onMounted(() => {
                       inst
                   );
                   return new VueHeaderActionsRenderer(
-                      component!,
-                      inst,
-                      group,
-                      registry
+                      component!, group, registry
                   );
               }
             : undefined,
@@ -298,16 +311,16 @@ onMounted(() => {
     const coreOptions = extractCoreOptions(props);
 
     if (typeof props.defaultTabComponent === 'string') {
-        frameworkOptions.defaultTabComponent = props.defaultTabComponent;
+        rendererOptions.defaultTabComponent = props.defaultTabComponent;
     } else if (props.defaultTabComponent) {
-        frameworkOptions.defaultTabComponent = DEFAULT_VUE_TAB;
+        rendererOptions.defaultTabComponent = DEFAULT_VUE_TAB;
     }
 
     if (props.tabGroupChipComponent) {
         const chipValue = props.tabGroupChipComponent;
         coreOptions.createTabGroupChipComponent = () => {
             const component = resolveComponent(chipValue, inst);
-            return new VueTabGroupChipRenderer(component!, inst, registry);
+            return new VueTabGroupChipRenderer(component!, registry);
         };
     }
 
@@ -315,13 +328,13 @@ onMounted(() => {
         const ghostValue = props.groupDragGhostComponent;
         coreOptions.createGroupDragGhostComponent = () => {
             const component = resolveComponent(ghostValue, inst);
-            return new VueGroupDragGhostRenderer(component!, inst, registry);
+            return new VueGroupDragGhostRenderer(component!, registry);
         };
     }
 
     const api = createDock(el.value, {
         ...coreOptions,
-        ...frameworkOptions,
+        ...rendererOptions,
     });
 
     const { clientWidth, clientHeight } = el.value;
@@ -343,9 +356,12 @@ onMounted(() => {
     instance.value = markRaw(api);
 
     eventDisposables.push(
+        api.onDidSuspendedChange(applySuspended),
         api.onDidDrop((event) => emit('didDrop', event)),
         api.onWillDrop((event) => emit('willDrop', event))
     );
+
+    applySuspended(api.suspended);
 
     emit('ready', { api });
 });
@@ -364,5 +380,8 @@ onBeforeUnmount(() => {
         ref="el"
         v-bind="$attrs"
     />
-    <DockPortals :entries="registry.entries" />
+    <DockPortals
+        ref="portals"
+        :entries="registry.entries"
+    />
 </template>

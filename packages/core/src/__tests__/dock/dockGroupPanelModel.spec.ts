@@ -24,7 +24,7 @@ import { createOffsetDragOverEvent } from '../__test_utils__/utils';
 import { OverlayRenderContainer } from '../../overlay/overlayRenderContainer';
 import { Emitter } from '../../events';
 import { fromPartial } from '@total-typescript/shoehorn';
-import type { TabLocation } from '../../dock/framework';
+import type { TabLocation } from '../../dock/renderers';
 
 enum GroupChangeKind2 {
     ADD_PANEL,
@@ -168,6 +168,12 @@ export class TestPanel implements IDockPanel {
 
     updateFromStateModel(state: GroupviewPanelState): void {
         //
+    }
+
+    pinned = false;
+
+    setPinnedFlag(pinned: boolean): void {
+        this.pinned = pinned;
     }
 
     init(params: IGroupPanelInitParameters) {
@@ -534,7 +540,7 @@ describe('dockGroupPanelModel', () => {
         });
     });
 
-    test('toJSON() locked and hideHeader', () => {
+    test('toJSON() lock, zone and hideHeader', () => {
         const dockComponent = new DockComponent(
             document.createElement('div'),
             {
@@ -557,14 +563,16 @@ describe('dockGroupPanelModel', () => {
             null as any
         );
 
-        cut.locked = true;
+        cut.setOwnLock({ stack: true });
+        cut.zone = 'chat';
         cut.header.hidden = true;
 
         expect(cut.toJSON()).toEqual({
             views: [],
             activeView: undefined,
             id: 'id',
-            locked: true,
+            lock: { stack: true },
+            zone: 'chat',
             hideHeader: true,
         });
     });
@@ -620,39 +628,39 @@ describe('dockGroupPanelModel', () => {
         );
 
         expect(
-            container.classList.contains('kx-groupview-header-top')
+            container.dataset.stripSide === 'top'
         ).toBeTruthy();
 
         cut.headerPosition = 'left';
         expect(
-            container.classList.contains('kx-groupview-header-left')
+            container.dataset.stripSide === 'left'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-top')
+            container.dataset.stripSide === 'top'
         ).toBeFalsy();
 
         cut.headerPosition = 'bottom';
         expect(
-            container.classList.contains('kx-groupview-header-bottom')
+            container.dataset.stripSide === 'bottom'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-left')
+            container.dataset.stripSide === 'left'
         ).toBeFalsy();
 
         cut.headerPosition = 'right';
         expect(
-            container.classList.contains('kx-groupview-header-right')
+            container.dataset.stripSide === 'right'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-bottom')
+            container.dataset.stripSide === 'bottom'
         ).toBeFalsy();
 
         cut.headerPosition = 'top';
         expect(
-            container.classList.contains('kx-groupview-header-top')
+            container.dataset.stripSide === 'top'
         ).toBeTruthy();
         expect(
-            container.classList.contains('kx-groupview-header-right')
+            container.dataset.stripSide === 'right'
         ).toBeFalsy();
     });
 
@@ -757,7 +765,7 @@ describe('dockGroupPanelModel', () => {
 
         expect(cut.headerPosition).toBe('right');
         expect(
-            container.classList.contains('kx-groupview-header-right')
+            container.dataset.stripSide === 'right'
         ).toBeTruthy();
     });
 
@@ -829,7 +837,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(
             function () {
@@ -874,7 +882,12 @@ describe('dockGroupPanelModel', () => {
         ).toHaveLength(0);
     });
 
-    test('that the .locked behaviour is as', () => {
+    test('content drop overlays follow canDropOnGroup (lock and zone rules)', () => {
+        // What the dock answers for this group: which positions it refuses.
+        let refused: (position: string) => boolean = () => false;
+        const canDropOnGroup = vi.fn(
+            (_group: unknown, position: string) => !refused(position)
+        );
         const accessor = fromPartial<DockComponent>({
             id: 'testcomponentid',
             options: {},
@@ -882,6 +895,7 @@ describe('dockGroupPanelModel', () => {
             onDidAddPanel: vi.fn(),
             onDidRemovePanel: vi.fn(),
             onDidOptionsChange: vi.fn(),
+            canDropOnGroup: canDropOnGroup as any,
         });
 
         const groupviewMock = vi.fn(
@@ -892,7 +906,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(
             function () {
@@ -934,36 +948,41 @@ describe('dockGroupPanelModel', () => {
         }
 
         // base case - not locked
-        cut.locked = false;
+        refused = () => false;
         run(10);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(1);
         fireEvent.dragEnd(element);
 
-        // special case - locked with no possible target
-        cut.locked = 'no-drop-target';
+        // split + stack: every position refused
+        refused = () => true;
         run(10);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
         fireEvent.dragEnd(element);
 
-        // standard locked - only show if not center target
-        cut.locked = true;
+        // stack only: edges still shown
+        refused = (position) => position === 'center';
         run(10);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(1);
         fireEvent.dragEnd(element);
 
-        // standard locked but for center target - expect not shown
-        cut.locked = true;
+        // stack only, center target: not shown
         run(25);
         expect(
             element.getElementsByClassName('kx-drop-target-dropzone')
         ).toHaveLength(0);
         fireEvent.dragEnd(element);
+
+        expect(canDropOnGroup).toHaveBeenCalledWith(
+            expect.anything(),
+            'center',
+            'content'
+        );
     });
 
     test('that should show drop target if dropping on self', () => {
@@ -1056,7 +1075,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1134,7 +1153,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1240,7 +1259,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -1331,7 +1350,7 @@ describe('dockGroupPanelModel', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {

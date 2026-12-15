@@ -153,7 +153,9 @@ class TestContentPart implements IContentRenderer {
 describe('dropOverlayModel integration', () => {
     test('is consulted for tab, content and header_space targets (not edge)', () => {
         const container = document.createElement('div');
-        const dropOverlayModel = vi.fn(() => undefined);
+        const dropOverlayModel = vi.fn(
+            (_event: { location: string }) => undefined
+        );
 
         const dock = new DockComponent(container, {
             createComponent: () => new TestContentPart(),
@@ -163,7 +165,7 @@ describe('dropOverlayModel integration', () => {
         dock.addPanel({ id: 'p1', component: 'default' });
 
         const locations = dropOverlayModel.mock.calls.map(
-            (call) => (call[0] as { location: string }).location
+            (call) => call[0].location
         );
 
         expect(locations).toContain('tab');

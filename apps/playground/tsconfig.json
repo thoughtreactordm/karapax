@@ -2,9 +2,18 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "paths": {
-      "@karapax/core": ["../../packages/core/src/index.ts"],
-      "@karapax/vue": ["../../packages/vue/src/index.ts"]
+      "@karapax/core": [
+        "../../packages/core/src/index.ts"
+      ],
+      "@karapax/vue": [
+        "../../packages/vue/src/index.ts"
+      ]
     }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "e2e",
+    "vitest.e2e.config.ts"
+  ]
 }

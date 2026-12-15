@@ -3,7 +3,7 @@ import type { PanelTransfer } from '../dnd/dataTransfer';
 import { getPanelData } from '../dnd/dataTransfer';
 import type { Droptarget, Position } from '../dnd/droptarget';
 import type { DockComponent, DockOrigin } from './dockComponent';
-import { addClasses, isAncestor, removeClasses, toggleClass } from '../dom';
+import { isAncestor, toggleClass } from '../dom';
 import type {
     Event} from '../events';
 import {
@@ -32,7 +32,8 @@ import {
 import type {
     GroupDragEvent,
     ITabsContainer,
-    TabDragEvent} from './components/titlebar/tabsContainer';
+    TabDragEvent,
+    TabDropIndexEvent} from './components/titlebar/tabsContainer';
 import {
     TabsContainer,
 } from './components/titlebar/tabsContainer';
@@ -57,6 +58,8 @@ import {
     TabGroup
 } from './tabGroup';
 import type { EdgeGroupPosition } from './dockShell';
+import type { GroupLock } from './zones';
+import { GROUP_LOCK_KEYS, normalizeLock } from './zones';
 
 interface GroupMoveEvent {
     groupId: string;
@@ -67,7 +70,10 @@ interface GroupMoveEvent {
 }
 
 interface CoreGroupOptions {
-    locked?: DockGroupPanelLocked;
+    /** The group's own lock flags; unset flags come from its zone. */
+    lock?: Partial<GroupLock>;
+    /** Zone label (see the dock's `zones` option). */
+    zone?: string;
     hideHeader?: boolean;
     headerPosition?: 'top' | 'bottom' | 'left' | 'right';
     skipSetActive?: boolean;
@@ -83,6 +89,8 @@ export interface GroupOptions extends CoreGroupOptions {
 }
 
 export interface GroupPanelViewState extends CoreGroupOptions {
+    /** Upstream's lock, read from old layouts only (`lockFromLegacy`). */
+    locked?: boolean | 'no-drop-target';
     views: string[];
     activeView?: string;
     id: string;
@@ -177,8 +185,6 @@ export interface IHeader {
     direction: DockHeaderDirection;
 }
 
-export type DockGroupPanelLocked = boolean | 'no-drop-target';
-
 export interface IDockGroupPanelModel extends IPanel {
     readonly isActive: boolean;
     readonly size: number;
@@ -192,7 +198,9 @@ export interface IDockGroupPanelModel extends IPanel {
     readonly onDidRemovePanel: Event<DockGroupChangeEvent>;
     readonly onDidActivePanelChange: Event<DockGroupActivePanelChangeEvent>;
     readonly onMove: Event<GroupMoveEvent>;
-    locked: DockGroupPanelLocked;
+    /** The group's own lock flags (no zone defaults). */
+    readonly ownLock: Partial<GroupLock>;
+    zone: string | undefined;
     headerPosition: DockHeaderPosition;
     setActive(isActive: boolean): void;
     initialize(): void;
@@ -245,7 +253,8 @@ export class DockGroupPanelModel
     private readonly contentContainer: IContentContainer;
     private _activePanel: IDockPanel | undefined;
     private _isGroupActive = false;
-    private _locked: DockGroupPanelLocked = false;
+    private _ownLock: Partial<GroupLock> = {};
+    private _zone: string | undefined;
     private _headerPosition: DockHeaderPosition | undefined;
     private _location: DockGroupLocation = { type: 'grid' };
 
@@ -262,6 +271,11 @@ export class DockGroupPanelModel
     private _height = 0;
 
     private readonly _panels: IDockPanel[] = [];
+    /**
+     * A pinned panel being dropped into a tab group: placed where it was
+     * dropped, as if unpinned, because it is about to be unpinned.
+     */
+    private _joiningTabGroup: string | undefined;
     private readonly _panelDisposables = new Map<string, IDisposable>();
     private readonly _tabGroupDisposables = new Map<string, IDisposable>();
     private readonly _pendingMicrotaskDisposables = new Set<IDisposable>();
@@ -369,6 +383,11 @@ export class DockGroupPanelModel
     }
 
     /** DOM id of the content container (the group's tabpanel), referenced by each tab's `aria-controls`. */
+    /** The element the active panel's content is laid out in. */
+    get contentElement(): HTMLElement {
+        return this.contentContainer.element;
+    }
+
     get contentContainerId(): string {
         return this.contentContainer.element.id;
     }
@@ -378,18 +397,62 @@ export class DockGroupPanelModel
         return this.contentContainer.dropTarget;
     }
 
-    get locked(): DockGroupPanelLocked {
-        return this._locked;
+    /** The group panel this model belongs to. */
+    get owner(): DockGroupPanel {
+        return this.groupPanel;
     }
 
-    set locked(value: DockGroupPanelLocked) {
-        this._locked = value;
+    get ownLock(): Partial<GroupLock> {
+        return { ...this._ownLock };
+    }
 
-        toggleClass(
-            this.container,
-            'kx-locked-groupview',
-            value === 'no-drop-target' || value
-        );
+    /** Merge flags into the own lock; an `undefined` flag inherits again. */
+    setOwnLock(partial: Partial<GroupLock>): void {
+        const next: Partial<GroupLock> = { ...this._ownLock };
+        for (const key of GROUP_LOCK_KEYS) {
+            if (!(key in partial)) {
+                continue;
+            }
+            const value = partial[key];
+            if (typeof value === 'boolean') {
+                next[key] = value;
+            } else {
+                delete next[key];
+            }
+        }
+        this._ownLock = next;
+        this.refreshZoneState();
+    }
+
+    get zone(): string | undefined {
+        return this._zone;
+    }
+
+    set zone(value: string | undefined) {
+        this._zone = value || undefined;
+        this.refreshZoneState();
+    }
+
+    /**
+     * Mirror the zone and the effective lock onto `data-zone` and
+     * `data-lock` (space-separated flags).
+     */
+    refreshZoneState(): void {
+        if (this._zone === undefined) {
+            delete this.container.dataset.zone;
+        } else {
+            this.container.dataset.zone = this._zone;
+        }
+        const lock = (this.groupPanel &&
+            this.accessor.getGroupLock?.(this.groupPanel)) || {
+            ...this._ownLock,
+        };
+        const flags = GROUP_LOCK_KEYS.filter((key) => lock[key]);
+        if (flags.length === 0) {
+            delete this.container.dataset.lock;
+        } else {
+            this.container.dataset.lock = flags.join(' ');
+        }
     }
 
     get isActive(): boolean {
@@ -406,6 +469,14 @@ export class DockGroupPanelModel
 
     get isEmpty(): boolean {
         return this._panels.length === 0;
+    }
+
+    /**
+     * Mirror `isEmpty` onto `data-empty`. Core renders nothing in an empty
+     * group; the attribute is the host's hook for its own placeholder.
+     */
+    private syncEmptyState(): void {
+        this.container.toggleAttribute('data-empty', this.isEmpty);
     }
 
     get header(): IHeader {
@@ -428,14 +499,13 @@ export class DockGroupPanelModel
 
     set headerPosition(value: DockHeaderPosition) {
         this._headerPosition = value;
-        removeClasses(
-            this.container,
-            'kx-groupview-header-top',
-            'kx-groupview-header-bottom',
-            'kx-groupview-header-left',
-            'kx-groupview-header-right'
-        );
-        addClasses(this.container, `kx-groupview-header-${value}`);
+        // `data-strip-side` is the only strip-position hook: it sits on the
+        // group, the tab strip, the content container and (for
+        // `renderer: 'always'` panels) the render overlay.
+        this.container.dataset.stripSide = value;
+        this.tabsContainer.element.dataset.stripSide = value;
+        this.contentContainer.element.dataset.stripSide = value;
+        this.renderContainer?.updateStripSide(this.contentContainer);
 
         const direction =
             value === 'top' || value === 'bottom' ? 'horizontal' : 'vertical';
@@ -496,6 +566,7 @@ export class DockGroupPanelModel
         // Each group is a navigable region, labelled by its active panel
         // (see `updateAccessibleLabel`, driven on activation / title change).
         this.container.setAttribute('role', 'region');
+        this.syncEmptyState();
 
         this._api = new DockApi(this.accessor);
 
@@ -509,7 +580,8 @@ export class DockGroupPanelModel
         );
 
         this.header.hidden = !!options.hideHeader;
-        this.locked = options.locked ?? false;
+        this._ownLock = normalizeLock(options.lock);
+        this._zone = options.zone || undefined;
         this.headerPosition =
             options.headerPosition ?? accessor.defaultHeaderPosition;
 
@@ -533,48 +605,21 @@ export class DockGroupPanelModel
                 const dragData = getPanelData();
                 const draggedPanelId = dragData?.panelId ?? null;
 
-                this.handleDropEvent(
-                    'header',
-                    event.event,
-                    'center',
-                    event.index
-                );
+                // A pinned tab dropped into a tab group is unpinned. It
+                // lands where it was dropped (not in the pinned section), so
+                // the move and the unpin are one transaction.
+                const pinnedIntoTabGroup =
+                    !!draggedPanelId &&
+                    !!event.targetTabGroupId &&
+                    this._tabGroupMap.has(event.targetTabGroupId) &&
+                    !!this.accessor.getGroupPanel?.(draggedPanelId)?.pinned;
 
-                // Update tab group membership after the move completes
-                if (draggedPanelId && event.targetTabGroupId) {
-                    // Compute the local index within the target tab group
-                    // from the global panel index so the panel is inserted
-                    // at the correct position, not just appended.
-                    const tabGroup = this._tabGroupMap.get(
-                        event.targetTabGroupId
+                if (pinnedIntoTabGroup) {
+                    this.accessor.mutation('move', () =>
+                        this._handleTabDrop(event, draggedPanelId, true)
                     );
-                    let localIndex: number | undefined;
-                    if (tabGroup) {
-                        const globalIdx = this._panels.findIndex(
-                            (p) => p.id === draggedPanelId
-                        );
-                        if (globalIdx !== -1) {
-                            // Count how many of this group's panels
-                            // appear before the dragged panel
-                            localIndex = 0;
-                            for (const pid of tabGroup.panelIds) {
-                                const pidIdx = this._panels.findIndex(
-                                    (p) => p.id === pid
-                                );
-                                if (pidIdx < globalIdx) {
-                                    localIndex++;
-                                }
-                            }
-                        }
-                    }
-                    this.addPanelToTabGroup(
-                        event.targetTabGroupId,
-                        draggedPanelId,
-                        localIndex
-                    );
-                } else if (draggedPanelId && event.targetTabGroupId === null) {
-                    // Dropped outside any group — remove from current group
-                    this.removePanelFromTabGroup(draggedPanelId);
+                } else {
+                    this._handleTabDrop(event, draggedPanelId, false);
                 }
             }),
 
@@ -662,6 +707,68 @@ export class DockGroupPanelModel
         );
     }
 
+    /** Apply a drop on the tab strip (see the `tabsContainer.onDrop` wiring). */
+    private _handleTabDrop(
+        event: TabDropIndexEvent,
+        draggedPanelId: string | null,
+        pinnedIntoTabGroup: boolean
+    ): void {
+        this._joiningTabGroup = pinnedIntoTabGroup
+            ? (draggedPanelId ?? undefined)
+            : undefined;
+        let accepted: boolean;
+        try {
+            accepted = this.handleDropEvent(
+                'header',
+                event.event,
+                'center',
+                event.index
+            );
+        } finally {
+            this._joiningTabGroup = undefined;
+        }
+        if (!accepted) {
+            return;
+        }
+
+        // Update tab group membership after the move completes
+        if (draggedPanelId && event.targetTabGroupId) {
+            // Compute the local index within the target tab group
+            // from the global panel index so the panel is inserted
+            // at the correct position, not just appended.
+            const tabGroup = this._tabGroupMap.get(
+                event.targetTabGroupId
+            );
+            let localIndex: number | undefined;
+            if (tabGroup) {
+                const globalIdx = this._panels.findIndex(
+                    (p) => p.id === draggedPanelId
+                );
+                if (globalIdx !== -1) {
+                    // Count how many of this group's panels
+                    // appear before the dragged panel
+                    localIndex = 0;
+                    for (const pid of tabGroup.panelIds) {
+                        const pidIdx = this._panels.findIndex(
+                            (p) => p.id === pid
+                        );
+                        if (pidIdx < globalIdx) {
+                            localIndex++;
+                        }
+                    }
+                }
+            }
+            this.addPanelToTabGroup(
+                event.targetTabGroupId,
+                draggedPanelId,
+                localIndex
+            );
+        } else if (draggedPanelId && event.targetTabGroupId === null) {
+            // Dropped outside any group — remove from current group
+            this.removePanelFromTabGroup(draggedPanelId);
+        }
+    }
+
     private _scheduleTabGroupUpdate(): void {
         if (this._pendingTabGroupUpdate) {
             return;
@@ -686,6 +793,112 @@ export class DockGroupPanelModel
         return this.accessor.mutation
             ? this.accessor.mutation('tab-group', func)
             : func();
+    }
+
+    /** How many pinned tabs lead the strip. */
+    get pinnedCount(): number {
+        let count = 0;
+        while (count < this._panels.length && this._panels[count].pinned) {
+            count++;
+        }
+        return count;
+    }
+
+    private _leadsStrip(panel: IDockPanel): boolean {
+        return !!panel.pinned && panel.id !== this._joiningTabGroup;
+    }
+
+    /**
+     * Pin or unpin `panel`. Pinning takes it out of its tab group and puts it
+     * at the end of the pinned section; unpinning puts it right after the
+     * pinned section, as a loose tab.
+     */
+    setPanelPinned(panel: IDockPanel, pinned: boolean): void {
+        if (!this._panels.includes(panel) || !!panel.pinned === pinned) {
+            return;
+        }
+        const apply = () => {
+            if (pinned) {
+                this.removePanelFromTabGroup(panel.id);
+            }
+            panel.setPinnedFlag(pinned);
+            this._keepPinnedLeading();
+            this.accessor.fireLayoutChange?.();
+        };
+        if (this.accessor.mutation) {
+            this.accessor.mutation('pin', apply);
+        } else {
+            apply();
+        }
+    }
+
+    /** Unpin `panel` (about to join a tab group) without a transaction of its own. */
+    private _unpinForTabGroup(panel: IDockPanel): void {
+        if (!panel.pinned) {
+            return;
+        }
+        panel.setPinnedFlag(false);
+        this._keepPinnedLeading();
+        this.accessor.fireLayoutChange?.();
+    }
+
+    /**
+     * Restore the strip order invariant: pinned tabs first, each section in
+     * its current relative order.
+     */
+    private _keepPinnedLeading(): void {
+        const order = [
+            ...this._panels.filter((p) => p.pinned),
+            ...this._panels.filter((p) => !p.pinned),
+        ];
+        let moved = false;
+        order.forEach((panel, index) => {
+            moved = this._placePanel(panel, index) || moved;
+        });
+        if (moved) {
+            this.tabsContainer.updateTabGroups();
+        }
+    }
+
+    /** Move `panel` to `index` in both the flat list and the tab strip. */
+    private _placePanel(panel: IDockPanel, index: number): boolean {
+        const current = this._panels.indexOf(panel);
+        if (current === -1 || current === index) {
+            return false;
+        }
+        this._panels.splice(current, 1);
+        this._panels.splice(index, 0, panel);
+        this.tabsContainer.delete(panel.id);
+        this.tabsContainer.openPanel(panel, index);
+        if (this._activePanel === panel) {
+            // The strip rebuilt the tab; give it back its active state.
+            this.tabsContainer.setActivePanel(panel);
+        }
+        return true;
+    }
+
+    /**
+     * Close every other panel of this group except pinned ones, as one
+     * transaction.
+     */
+    closeOthers(panel: IDockPanel): void {
+        if (!this._panels.includes(panel)) {
+            return;
+        }
+        const others = this._panels.filter((p) => p !== panel && !p.pinned);
+        if (others.length === 0) {
+            return;
+        }
+        const close = () => {
+            for (const other of others) {
+                this.doClose(other);
+            }
+        };
+        if (this.accessor.mutation) {
+            this.accessor.mutation('remove', close);
+        } else {
+            close();
+        }
     }
 
     createTabGroup(options?: CreateTabGroupOptions): ITabGroup {
@@ -761,7 +974,8 @@ export class DockGroupPanelModel
         }
 
         // Ensure the panel actually exists in this group model
-        if (!this._panels.some((p) => p.id === panelId)) {
+        const panel = this._panels.find((p) => p.id === panelId);
+        if (!panel) {
             return;
         }
 
@@ -775,6 +989,9 @@ export class DockGroupPanelModel
             if (existingGroup) {
                 this.removePanelFromTabGroup(panelId);
             }
+
+            // Tab groups never hold pinned tabs: joining one unpins.
+            this._unpinForTabGroup(panel);
 
             tabGroup.addPanel(panelId, index);
             this._panelToTabGroup.set(panelId, tabGroup);
@@ -824,6 +1041,11 @@ export class DockGroupPanelModel
 
         if (!targetGroup) {
             return;
+        }
+
+        const panel = this._panels.find((p) => p.id === sourcePanelId);
+        if (panel) {
+            this._unpinForTabGroup(panel);
         }
 
         if (sourceGroup) {
@@ -889,9 +1111,10 @@ export class DockGroupPanelModel
         // Adjust target index to account for removed panels
         const adjustedIndex = targetIndex - groupPanelsBefore;
 
-        // Clamp target index to valid range after removal
+        // Clamp target index to valid range after removal; a tab group
+        // never goes inside the pinned section.
         const insertAt = Math.max(
-            0,
+            this.pinnedCount,
             Math.min(adjustedIndex, this._panels.length)
         );
 
@@ -1123,8 +1346,10 @@ export class DockGroupPanelModel
 
             const concreteGroup = this._tabGroupMap.get(tabGroup.id)!;
             for (const panelId of data.panelIds) {
-                // Only add panels that actually exist in this group model
-                if (this._panels.some((p) => p.id === panelId)) {
+                // Only add panels that actually exist in this group model;
+                // a pinned tab is never in a tab group.
+                const member = this._panels.find((p) => p.id === panelId);
+                if (member && !member.pinned) {
                     tabGroup.addPanel(panelId);
                     this._panelToTabGroup.set(panelId, concreteGroup);
                     this._enforceContiguity(concreteGroup, panelId);
@@ -1197,6 +1422,7 @@ export class DockGroupPanelModel
         this.updateContainer();
 
         this.updateHeaderActions();
+        this.refreshZoneState();
     }
 
     updateHeaderActions(): void {
@@ -1235,8 +1461,13 @@ export class DockGroupPanelModel
             id: this.id,
         };
 
-        if (this.locked !== false) {
-            result.locked = this.locked;
+        if (Object.keys(this._ownLock).length > 0) {
+            result.lock = { ...this._ownLock };
+        }
+
+        // A rail's zone is saved with the rail (`SerializedEdgeGroup.zone`).
+        if (this._zone !== undefined && this._location.type === 'grid') {
+            result.zone = this._zone;
         }
 
         if (this.header.hidden) {
@@ -1340,6 +1571,14 @@ export class DockGroupPanelModel
             options.index = this.panels.length;
         }
 
+        if (!this._panels.includes(panel)) {
+            // Pinned tabs lead the strip and only reorder among themselves.
+            const pinnedCount = this.pinnedCount;
+            options.index = this._leadsStrip(panel)
+                ? Math.min(options.index, pinnedCount)
+                : Math.max(options.index, pinnedCount);
+        }
+
         const skipSetActive = !!options.skipSetActive;
 
         // ensure the group is updated before we fire any events
@@ -1435,8 +1674,7 @@ export class DockGroupPanelModel
 
         this._isGroupActive = isGroupActive;
 
-        toggleClass(this.container, 'kx-active-group', isGroupActive);
-        toggleClass(this.container, 'kx-inactive-group', !isGroupActive);
+        this.container.toggleAttribute('data-active', isGroupActive);
 
         this.tabsContainer.setActive(this.isActive);
 
@@ -1503,6 +1741,7 @@ export class DockGroupPanelModel
 
         this.tabsContainer.delete(panel.id);
         this._panels.splice(index, 1);
+        this.syncEmptyState();
 
         if (this.mostRecentlyUsed.includes(panel)) {
             const index = this.mostRecentlyUsed.indexOf(panel);
@@ -1549,6 +1788,7 @@ export class DockGroupPanelModel
 
         this.updateMru(panel);
         this.panels.splice(index, 0, panel);
+        this.syncEmptyState();
 
         this._panelDisposables.set(
             panel.id,
@@ -1570,7 +1810,9 @@ export class DockGroupPanelModel
             return;
         }
 
+        this._activePanel?.view.content.element.removeAttribute('data-active');
         this._activePanel = panel;
+        panel?.view.content.element.setAttribute('data-active', '');
 
         if (panel) {
             this.tabsContainer.setActivePanel(panel);
@@ -1643,16 +1885,13 @@ export class DockGroupPanelModel
         return firedEvent.isAccepted;
     }
 
+    /** Returns `false` when zone or lock rules refused the drop. */
     private handleDropEvent(
         type: 'header' | 'content',
         event: DragEvent | PointerEvent,
         position: Position,
         index?: number
-    ): void {
-        if (this.locked === 'no-drop-target') {
-            return;
-        }
-
+    ): boolean {
         function getKind(): DockGroupDropLocation {
             switch (type) {
                 case 'header':
@@ -1660,6 +1899,16 @@ export class DockGroupPanelModel
                 case 'content':
                     return 'content';
             }
+        }
+
+        if (
+            this.accessor.canDropOnGroup?.(
+                this.groupPanel,
+                position,
+                getKind()
+            ) === false
+        ) {
+            return false;
         }
 
         const panel =
@@ -1678,7 +1927,9 @@ export class DockGroupPanelModel
         this._onWillDrop.fire(willDropEvent);
 
         if (willDropEvent.defaultPrevented) {
-            return;
+            // Not accepted: the tab-strip caller must not then change tab
+            // group membership (or pin state) for a vetoed drop.
+            return false;
         }
 
         const data = getPanelData();
@@ -1689,14 +1940,14 @@ export class DockGroupPanelModel
                     // don't allow to drop on self for center position
 
                     if (position === 'center') {
-                        return;
+                        return true;
                     }
 
                     if (data.panelId === null && !data.tabGroupId) {
                         // Full-group drops on self are a no-op.
                         // Tab-group drags are partial moves: an edge drop
                         // splits the layout and creates a new group.
-                        return;
+                        return true;
                     }
                 }
             }
@@ -1704,7 +1955,7 @@ export class DockGroupPanelModel
             if (type === 'header') {
                 if (data.groupId === this.id) {
                     if (data.panelId === null && !data.tabGroupId) {
-                        return;
+                        return true;
                     }
                 }
             }
@@ -1719,14 +1970,14 @@ export class DockGroupPanelModel
                     index,
                     tabGroupId: data.tabGroupId,
                 });
-                return;
+                return true;
             }
 
             const fromSameGroup =
                 this.tabsContainer.indexOf(data.panelId) !== -1;
 
             if (fromSameGroup && this.tabsContainer.size === 1) {
-                return;
+                return true;
             }
 
             const { groupId, panelId } = data;
@@ -1734,7 +1985,7 @@ export class DockGroupPanelModel
             if (isSameGroup && !position) {
                 const oldIndex = this.tabsContainer.indexOf(panelId);
                 if (oldIndex === index) {
-                    return;
+                    return true;
                 }
             }
 
@@ -1756,6 +2007,7 @@ export class DockGroupPanelModel
                 })
             );
         }
+        return true;
     }
 
     updateDragAndDropState(): void {

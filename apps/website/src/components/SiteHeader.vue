@@ -5,8 +5,9 @@ import GithubIcon from './GithubIcon.vue';
 import { GITHUB_URL } from '../site';
 
 const navLinks = [
+    { label: 'Examples', href: '#examples' },
     { label: 'Features', href: '#features' },
-    { label: 'Roadmap', href: '#roadmap' },
+    { label: 'Quick start', href: '#quick-start' },
 ];
 
 const isScrolled = ref(false);
@@ -49,7 +50,7 @@ onUnmounted(() => {
                     :class="isScrolled ? 'size-8 sm:size-9' : 'size-10 sm:size-11'"
                 />
                 <span
-                    class="font-display uppercase leading-none tracking-wide text-ink-50 transition-all duration-200"
+                    class="kp-wordmark text-ink-50"
                     :class="isScrolled ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'"
                 >
                     Karapax
@@ -64,7 +65,7 @@ onUnmounted(() => {
                     v-for="item in navLinks"
                     :key="item.href"
                     :href="item.href"
-                    class="hidden rounded-md px-3.5 py-2 text-base font-bold text-ink-200 transition-colors hover:text-violet-300 sm:inline-flex"
+                    class="hidden rounded-md px-3 py-2 text-base font-bold text-ink-200 transition-colors whitespace-nowrap hover:text-violet-300 lg:inline-flex"
                 >
                     {{ item.label }}
                 </a>

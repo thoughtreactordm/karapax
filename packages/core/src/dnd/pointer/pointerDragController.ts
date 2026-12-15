@@ -3,6 +3,7 @@ import type { Event } from '../../events';
 import { addDisposableListener, Emitter } from '../../events';
 import type { IDisposable } from '../../lifecycle';
 import { CompositeDisposable } from '../../lifecycle';
+import { markDragging } from '../dragState';
 import type { PointerGhost } from './pointerGhost';
 import type { IPointerDropTargetHandle, PointerDragEvent } from './types';
 
@@ -46,6 +47,7 @@ export class PointerDragController extends CompositeDisposable {
     private _upListener: IDisposable | undefined;
     private _cancelListener: IDisposable | undefined;
     private _iframeShield: { release: () => void } | undefined;
+    private _dragState: IDisposable | undefined;
     private _onDragMoveCallback?: (e: PointerDragEvent) => void;
     private _onDragEndCallback?: (
         e: PointerDragEvent,
@@ -61,12 +63,17 @@ export class PointerDragController extends CompositeDisposable {
     private readonly _onDragEnd = new Emitter<PointerDragEvent>();
     readonly onDragEnd: Event<PointerDragEvent> = this._onDragEnd.event;
 
+    private readonly _onDragCancel = new Emitter<ActiveDrag>();
+    /** A drag was abandoned through {@link cancel}; `onDragEnd` does not fire. */
+    readonly onDragCancel: Event<ActiveDrag> = this._onDragCancel.event;
+
     private constructor() {
         super();
         this.addDisposables(
             this._onDragStart,
             this._onDragMove,
-            this._onDragEnd
+            this._onDragEnd,
+            this._onDragCancel
         );
     }
 
@@ -95,6 +102,8 @@ export class PointerDragController extends CompositeDisposable {
         source: HTMLElement;
         getData: () => IDisposable;
         ghost?: PointerGhost;
+        /** Marked `data-dragging` until the drag ends. Defaults to `source`. */
+        dragStateElements?: (Element | null | undefined)[];
         onDragMove?: (e: PointerDragEvent) => void;
         onDragEnd?: (e: PointerDragEvent, dropped: boolean) => void;
     }): void {
@@ -119,6 +128,9 @@ export class PointerDragController extends CompositeDisposable {
         this._onDragEndCallback = args.onDragEnd;
         this._dataDisposable = dataDisposable;
         this._ghost = args.ghost;
+        this._dragState = markDragging(
+            ...(args.dragStateElements ?? [source])
+        );
 
         // Iframes capture pointermove once the cursor crosses into them,
         // which would freeze the drag from the parent window's POV.
@@ -173,13 +185,15 @@ export class PointerDragController extends CompositeDisposable {
     }
 
     cancel(): void {
-        if (!this._active) {
+        const active = this._active;
+        if (!active) {
             return;
         }
         this._currentTarget?.handleDragLeave();
         this._teardown();
         this._dataDisposable?.dispose();
         this._dataDisposable = undefined;
+        this._onDragCancel.fire(active);
     }
 
     private _findTargetUnder(
@@ -263,6 +277,8 @@ export class PointerDragController extends CompositeDisposable {
         this._ghost = undefined;
         this._iframeShield?.release();
         this._iframeShield = undefined;
+        this._dragState?.dispose();
+        this._dragState = undefined;
         this._moveListener?.dispose();
         this._upListener?.dispose();
         this._cancelListener?.dispose();

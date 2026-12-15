@@ -19,7 +19,7 @@ export default defineConfig({
             'src/__tests__/__mocks__/pointerEvent.ts',
             'src/__tests__/__mocks__/setup.ts',
         ],
-        include: ['src/**/*.{spec,test}.ts'],
+        include: ['src/**/*.{spec,test}.ts', 'test/**/*.spec.ts'],
         environmentOptions: {
             // Jest's jsdom default; several inherited tests assume this origin.
             jsdom: { url: 'http://localhost/' },
@@ -46,7 +46,7 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             include: ['src/**/*.ts'],
-            exclude: ['src/**/*.spec.ts', 'src/**/__tests__/**'],
+            exclude: ['src/**/*.spec.ts', 'src/**/__tests__/**', 'test/**'],
         },
     },
 });

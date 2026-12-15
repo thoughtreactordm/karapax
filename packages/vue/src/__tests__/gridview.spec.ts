@@ -168,7 +168,7 @@ describe('VueGridviewPanelView', () => {
         expect(panelView.element).toBeInstanceOf(HTMLElement);
     });
 
-    test('should create framework part and call init when getComponent is called', () => {
+    test('should create the panel part and call init when getComponent is called', () => {
         const initSpy = vi
             .spyOn(VuePart.prototype, 'init')
             .mockImplementation(() => {});

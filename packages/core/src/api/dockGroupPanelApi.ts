@@ -6,8 +6,8 @@ import type { DockGroupPanel } from '../dock/dockGroupPanel';
 import type {
     DockGroupActivePanelChangeEvent,
     DockGroupLocation,
-    DockGroupPanelLocked,
 } from '../dock/dockGroupPanelModel';
+import type { GroupLock } from '../dock/zones';
 import type { DockHeaderPosition } from '../dock/options';
 import type { Event } from '../events';
 import { Emitter } from '../events';
@@ -17,6 +17,10 @@ import type {
 import {
     GridviewPanelApiImpl
 } from './gridviewPanelApi';
+import type {
+    EdgeGroupAutoHide,
+    EdgeGroupAutoHideOptions,
+} from '../dock/dockShell';
 
 export interface DockGroupMoveParams {
     group?: DockGroupPanel;
@@ -52,12 +56,23 @@ export interface DockGroupPanelApi extends GridviewPanelApi {
     readonly onDidCollapsedChange: Event<DockGroupPanelCollapsedChangeEvent>;
     readonly location: DockGroupLocation;
     /**
-     * Whether this group is locked against drop interactions.
-     * - `true`: panels cannot be dropped into the group (center / tabs),
-     *   but the group can still be split from its edges.
-     * - `'no-drop-target'`: all drop zones are disabled for this group.
+     * The lock in effect: the group's own flags, then its zone's `lock`,
+     * then `false`. Locks block user gestures and keyboard commands, not
+     * API calls.
      */
-    locked: DockGroupPanelLocked;
+    readonly lock: GroupLock;
+    /**
+     * Set some of the group's own lock flags; others are kept. Pass a flag
+     * as `undefined` to inherit it from the zone again. Saved in `toJSON`.
+     */
+    setLock(lock: Partial<GroupLock>): void;
+    /** The group's zone label, if any. */
+    readonly zone: string | undefined;
+    /**
+     * Move the group into a zone (or out of any with `undefined`). Saved
+     * in `toJSON`.
+     */
+    setZone(zone: string | undefined): void;
     /**
      * If you require the Window object
      */
@@ -82,6 +97,16 @@ export interface DockGroupPanelApi extends GridviewPanelApi {
      * Always returns false for non-edge groups.
      */
     isCollapsed(): boolean;
+    /**
+     * The auto-hide settings in effect (edge groups only), or `undefined`
+     * when the group does not auto-hide.
+     */
+    readonly autoHide: Required<EdgeGroupAutoHideOptions> | undefined;
+    /**
+     * Turn auto-hide on (`true` or settings) or off (`false`) for this edge
+     * group. Saved in `toJSON`. No-op for non-edge groups.
+     */
+    setAutoHide(autoHide: EdgeGroupAutoHide): void;
 }
 
 export interface DockGroupPanelLocationChangeEvent {
@@ -135,18 +160,32 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
         };
     }
 
-    get locked(): DockGroupPanelLocked {
+    get lock(): GroupLock {
         if (!this._group) {
             throw new Error(NOT_INITIALIZED_MESSAGE);
         }
-        return this._group.locked;
+        return this.accessor.getGroupLock(this._group);
     }
 
-    set locked(value: DockGroupPanelLocked) {
+    setLock(lock: Partial<GroupLock>): void {
         if (!this._group) {
             throw new Error(NOT_INITIALIZED_MESSAGE);
         }
-        this._group.locked = value;
+        this.accessor.setGroupLock(this._group, lock);
+    }
+
+    get zone(): string | undefined {
+        if (!this._group) {
+            throw new Error(NOT_INITIALIZED_MESSAGE);
+        }
+        return this._group.model.zone;
+    }
+
+    setZone(zone: string | undefined): void {
+        if (!this._group) {
+            throw new Error(NOT_INITIALIZED_MESSAGE);
+        }
+        this.accessor.setGroupZone(this._group, zone);
     }
 
     constructor(
@@ -181,7 +220,8 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
         if (!this._group) {
             return;
         }
-        return this.accessor.removeGroup(this._group);
+        const group = this._group;
+        this.accessor.withOrigin('api', () => this.accessor.removeGroup(group));
     }
 
     getWindow(): Window {
@@ -207,24 +247,32 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
             throw new Error(NOT_INITIALIZED_MESSAGE);
         }
 
-        const group =
-            options.group ??
-            this.accessor.addGroup({
-                direction: positionToDirection(options.position ?? 'right'),
-                skipSetActive: options.skipSetActive ?? false,
-            });
+        const source = this._group;
+        // One transaction, tagged `api`, even when a target group is created.
+        this.accessor.withOrigin('api', () =>
+            this.accessor.batch(() => {
+                const group =
+                    options.group ??
+                    this.accessor.addGroup({
+                        direction: positionToDirection(
+                            options.position ?? 'right'
+                        ),
+                        skipSetActive: options.skipSetActive ?? false,
+                    });
 
-        this.accessor.moveGroupOrPanel({
-            from: { groupId: this._group.id },
-            to: {
-                group,
-                position: options.group
-                    ? (options.position ?? 'center')
-                    : 'center',
-                index: options.index,
-            },
-            skipSetActive: options.skipSetActive,
-        });
+                this.accessor.moveGroupOrPanel({
+                    from: { groupId: source.id },
+                    to: {
+                        group,
+                        position: options.group
+                            ? (options.position ?? 'center')
+                            : 'center',
+                        index: options.index,
+                    },
+                    skipSetActive: options.skipSetActive,
+                });
+            })
+        );
     }
 
     maximize(): void {
@@ -277,6 +325,20 @@ export class DockGroupPanelApiImpl extends GridviewPanelApiImpl {
             return false;
         }
         return this.accessor.isEdgeGroupCollapsed(this._group);
+    }
+
+    get autoHide(): Required<EdgeGroupAutoHideOptions> | undefined {
+        if (!this._group) {
+            return undefined;
+        }
+        return this.accessor.getEdgeGroupAutoHide(this._group);
+    }
+
+    setAutoHide(autoHide: EdgeGroupAutoHide): void {
+        if (!this._group) {
+            return;
+        }
+        this.accessor.setEdgeGroupAutoHide(this._group, autoHide);
     }
 
     override initialize(group: DockGroupPanel): void {

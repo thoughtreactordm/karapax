@@ -14,7 +14,7 @@ describe('ghost', () => {
         });
 
         const element = document.createElement('div');
-        const dataTransfer = <DataTransfer>new dataTransferMock();
+        const dataTransfer = new dataTransferMock() as unknown as DataTransfer;
 
         addGhostImage(dataTransfer, element);
 

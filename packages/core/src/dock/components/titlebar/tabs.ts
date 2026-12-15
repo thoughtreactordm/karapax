@@ -26,7 +26,7 @@ import { Tab } from '../tab/tab';
 import type { TabDragEvent, TabDropIndexEvent } from './tabsContainer';
 import type { ITabGroup } from '../../tabGroup';
 import { TabGroupManager } from './tabGroups';
-import type { ITabGroupChipRenderer } from '../../framework';
+import type { ITabGroupChipRenderer } from '../../renderers';
 import type { DroptargetEvent } from '../../../dnd/droptarget';
 
 interface TabAnimationState {
@@ -573,7 +573,7 @@ export class Tabs extends CompositeDisposable {
             this._tabs[index + 1]?.value ?? this._tabs[index - 1]?.value
         )?.panel.id;
 
-        tab.panel.api.close();
+        this.accessor.withOrigin('user', () => tab.panel.api.close());
 
         if (neighbourId !== undefined) {
             const nextIndex = this._tabs.findIndex(
@@ -697,7 +697,7 @@ export class Tabs extends CompositeDisposable {
                         }
                         // Collapse source tab instantly (no transition)
                         tab.element.style.transition = 'none';
-                        toggleClass(tab.element, 'kx-tab--dragging', true);
+                        toggleClass(tab.element, 'kx-tab--drag-collapsed', true);
                         void tab.element.offsetHeight; // force reflow
 
                         this._animState.currentInsertionIndex ??= sourceIndex;
@@ -1057,7 +1057,7 @@ export class Tabs extends CompositeDisposable {
             for (const t of this._tabs) {
                 if (groupPanelIds.has(t.value.panel.id)) {
                     t.value.element.style.transition = 'none';
-                    toggleClass(t.value.element, 'kx-tab--dragging', true);
+                    toggleClass(t.value.element, 'kx-tab--drag-collapsed', true);
                 }
             }
             // Collapse the group chip instantly
@@ -1068,7 +1068,7 @@ export class Tabs extends CompositeDisposable {
                 chipEntry.chip.element.style.transition = 'none';
                 toggleClass(
                     chipEntry.chip.element,
-                    'kx-tab-group-chip--dragging',
+                    'kx-tab-group-chip--drag-collapsed',
                     true
                 );
             }
@@ -1233,6 +1233,14 @@ export class Tabs extends CompositeDisposable {
      */
     private _processDragOver(clientX: number): boolean {
         if (this.accessor.options.disableDnd) {
+            return false;
+        }
+
+        // Zone and lock rules: no gap opens where the drop is refused.
+        if (
+            this.accessor.canDropOnGroup?.(this.group, 'center', 'tab') ===
+            false
+        ) {
             return false;
         }
 
@@ -1595,6 +1603,11 @@ export class Tabs extends CompositeDisposable {
             }
         }
 
+        insertionIndex = this.constrainToPinnedSection(
+            insertionIndex,
+            targetTabGroupId
+        );
+
         if (
             insertionIndex === this._animState.currentInsertionIndex &&
             targetTabGroupId === this._animState.targetTabGroupId
@@ -1608,6 +1621,36 @@ export class Tabs extends CompositeDisposable {
         if (this.accessor.options.theme?.tabAnimation === 'smooth') {
             this.applyDragOverTransforms();
         }
+    }
+
+    /**
+     * Pinned tabs lead the strip and only reorder among themselves: a pinned
+     * tab's gap stays inside the pinned section and anything else's stays
+     * after it. A pinned tab going into a tab group is exempt; the drop
+     * unpins it.
+     */
+    private constrainToPinnedSection(
+        insertionIndex: number | null,
+        targetTabGroupId: string | null
+    ): number | null {
+        const state = this._animState;
+        if (insertionIndex === null || targetTabGroupId || !state) {
+            return insertionIndex;
+        }
+        let pinnedEnd = 0;
+        while (
+            pinnedEnd < this._tabs.length &&
+            this._tabs[pinnedEnd].value.panel.pinned
+        ) {
+            pinnedEnd++;
+        }
+        const dragged = state.sourceTabGroupId
+            ? undefined
+            : (this._tabMap.get(state.sourceTabId)?.value.panel ??
+              this.accessor.getGroupPanel?.(state.sourceTabId));
+        return dragged?.pinned
+            ? Math.min(insertionIndex, pinnedEnd)
+            : Math.max(insertionIndex, pinnedEnd);
     }
 
     /**
@@ -1635,7 +1678,7 @@ export class Tabs extends CompositeDisposable {
     }
 
     /**
-     * Remove `kx-tab--dragging` from the source tab instantly so it
+     * Remove `kx-tab--drag-collapsed` from the source tab instantly so it
      * regains its real width before FLIP snapshots.
      */
     private _uncollapsSourceTab(sourceTabId: string): void {
@@ -1643,7 +1686,7 @@ export class Tabs extends CompositeDisposable {
         if (entry) {
             this._removeClassInstantlyBatch(
                 [entry.value.element],
-                'kx-tab--dragging'
+                'kx-tab--drag-collapsed'
             );
         }
     }
@@ -1917,12 +1960,12 @@ export class Tabs extends CompositeDisposable {
         if (chipEntry) {
             this._removeClassInstantlyBatch(
                 [chipEntry.chip.element],
-                'kx-tab-group-chip--dragging'
+                'kx-tab-group-chip--drag-collapsed'
             );
         }
         this._removeClassInstantlyBatch(
             this._tabs.map((t) => t.value.element),
-            'kx-tab--dragging'
+            'kx-tab--drag-collapsed'
         );
         // Restore underline
         const underline =
@@ -1954,7 +1997,7 @@ export class Tabs extends CompositeDisposable {
             } else {
                 this._removeClassInstantlyBatch(
                     this._tabs.map((t) => t.value.element),
-                    'kx-tab--dragging'
+                    'kx-tab--drag-collapsed'
                 );
             }
             this._animState = null;

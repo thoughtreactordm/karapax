@@ -32,18 +32,17 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
                 model: groupView,
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -99,12 +98,11 @@ describe('tabsContainer', () => {
                 model: groupView,
                 panels: [],
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -168,7 +166,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -176,12 +174,11 @@ describe('tabsContainer', () => {
                 model: groupView,
                 panels: [],
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -218,9 +215,13 @@ describe('tabsContainer', () => {
         ).toHaveLength(1);
     });
 
-    test.each([true, 'no-drop-target' as const])(
-        'that dropping over the empty space does not render a drop target when group is locked=%p (regression #990)',
-        (lockedValue) => {
+    test.each([
+        ['stack', { split: false, stack: true }],
+        ['split + stack', { split: true, stack: true }],
+    ])(
+        'that dropping over the empty space does not render a drop target when the group has lock %s (regression #990)',
+        () => {
+            // The dock refuses stacking into this group (lock.stack).
             const accessor = fromPartial<DockComponent>({
                 withOrigin: (_origin: any, fn: () => any) => fn(),
                 id: 'testcomponentid',
@@ -230,6 +231,7 @@ describe('tabsContainer', () => {
                 onDidOptionsChange: vi
                     .fn()
                     .mockReturnValue({ dispose: vi.fn() }),
+                canDropOnGroup: vi.fn().mockReturnValue(false),
             });
 
             const groupView = fromPartial<DockGroupPanelModel>({
@@ -240,9 +242,7 @@ describe('tabsContainer', () => {
                 id: 'testgroupid',
                 model: groupView,
                 panels: [],
-                api: fromPartial<DockGroupPanel['api']>({
-                    locked: lockedValue,
-                }),
+                api: fromPartial<DockGroupPanel['api']>({}),
             });
 
             const cut = new TabsContainer(accessor, groupPanel);
@@ -308,7 +308,7 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
@@ -316,12 +316,11 @@ describe('tabsContainer', () => {
                 model: groupView,
                 panels: [],
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -378,19 +377,18 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
                 id: 'testgroupid',
                 model: groupView,
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
@@ -1252,7 +1250,7 @@ describe('tabsContainer', () => {
         });
     });
 
-    test('direction setter toggles CSS classes', () => {
+    test('direction setter toggles the right-actions orientation class', () => {
         const accessor = fromPartial<DockComponent>({
             withOrigin: (_origin: any, fn: () => any) => fn(),
             onDidAddPanel: vi.fn(),
@@ -1271,30 +1269,21 @@ describe('tabsContainer', () => {
             }
         );
 
-        const groupView = new groupviewMock() as DockGroupPanelModel;
+        const groupView = new groupviewMock() as unknown as DockGroupPanelModel;
 
         const groupPanelMock = vi.fn(function () {
             return {
                 model: groupView,
                 api: fromPartial<DockGroupPanel['api']>({
-                    locked: false,
                 }),
             };
         });
 
-        const groupPanel = new groupPanelMock() as DockGroupPanel;
+        const groupPanel = new groupPanelMock() as unknown as DockGroupPanel;
 
         const cut = new TabsContainer(accessor, groupPanel);
 
-        // default should not have vertical classes
-        expect(
-            cut.element.classList.contains('kx-groupview-header-vertical')
-        ).toBeFalsy();
-
         cut.direction = 'vertical';
-        expect(
-            cut.element.classList.contains('kx-groupview-header-vertical')
-        ).toBeTruthy();
 
         const rightActions = cut.element.querySelector(
             '.kx-right-actions-container'
@@ -1306,9 +1295,6 @@ describe('tabsContainer', () => {
         ).toBeTruthy();
 
         cut.direction = 'horizontal';
-        expect(
-            cut.element.classList.contains('kx-groupview-header-vertical')
-        ).toBeFalsy();
         expect(
             rightActions?.classList.contains(
                 'kx-right-actions-container-vertical'

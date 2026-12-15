@@ -24,7 +24,7 @@ import type { Tab } from '../tab/tab';
 import type { ITabGroup } from '../../tabGroup';
 import { applyTabGroupAccent } from '../../tabGroupAccent';
 import { TabGroupChip } from './tabGroupChip';
-import type { ITabGroupChipRenderer } from '../../framework';
+import type { ITabGroupChipRenderer } from '../../renderers';
 import type { DroptargetEvent } from '../../../dnd/droptarget';
 import { Droptarget } from '../../../dnd/droptarget';
 import type {
@@ -229,10 +229,11 @@ export class TabGroupManager {
         }
 
         // Wrap the clone in a minimal ancestor chain so that CSS
-        // selectors like `.kx-groupview.kx-active-group > .kx-tabs-and-actions-container .kx-tabs-container > .kx-tab`
+        // selectors like `.kx-groupview[data-active] > .kx-tabs-and-actions-container .kx-tabs-container > .kx-tab`
         // match the cloned tabs and apply correct color/background.
         const wrapper = document.createElement('div');
-        wrapper.className = 'kx-groupview kx-active-group';
+        wrapper.className = 'kx-groupview';
+        wrapper.setAttribute('data-active', '');
         wrapper.style.position = 'fixed';
         wrapper.style.top = '-10000px';
         wrapper.style.left = '0px';
@@ -429,8 +430,14 @@ export class TabGroupManager {
         // (inside the dragstart handler) rather than via the generic
         // `createGhost` factory, which only knows about ghost specs that
         // can be appended to `document.body`.
+        const getDragStateElements = () => [
+            chip.element,
+            this._ctx.accessor.rootElement,
+        ];
+
         const html5DragSource = html5Backend.createDragSource(chip.element, {
             getData,
+            getDragStateElements,
             disabled: !caps.html5,
             isCancelled: () =>
                 !resolveDndCapabilities(this._ctx.accessor.options).html5,
@@ -473,6 +480,7 @@ export class TabGroupManager {
             chip.element,
             {
                 getData,
+                getDragStateElements,
                 disabled: !caps.pointer,
                 touchOnly: !caps.pointerHandlesMouse,
                 isCancelled: () =>
@@ -560,7 +568,13 @@ export class TabGroupManager {
                 activationSize: { value: 100, type: 'percentage' },
             },
             canDisplayOverlay: (event, position) => {
-                if (this._ctx.group.locked) {
+                if (
+                    this._ctx.accessor.canDropOnGroup?.(
+                        this._ctx.group,
+                        position,
+                        'tab'
+                    ) === false
+                ) {
                     return false;
                 }
                 if (this._ctx.accessor.options.disableDnd) {

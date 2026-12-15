@@ -2,36 +2,37 @@ import type { Mock } from 'vitest';
 import type { DockComponent } from '../../dock/dockComponent';
 import { DockPanelModel } from '../../dock/dockPanelModel';
 import type { IContentRenderer, ITabRenderer } from '../../dock/types';
+import type { CreateComponentOptions } from '../../dock/options';
 import { DefaultTab } from '../../dock/components/tab/defaultTab';
 import { fromPartial } from '@total-typescript/shoehorn';
 
 describe('dockGroupPanel', () => {
-    let contentMock: Mock<IContentRenderer>;
-    let tabMock: Mock<ITabRenderer>;
+    let contentMock: Mock<(...args: unknown[]) => IContentRenderer>;
+    let tabMock: Mock<(...args: unknown[]) => ITabRenderer>;
     let accessorMock: DockComponent;
 
     beforeEach(() => {
         contentMock = vi.fn(function () {
-            const partial: Partial<IContentRenderer> = {
+            const partial: Partial<IContentRenderer & ITabRenderer> = {
                 element: document.createElement('div'),
                 dispose: vi.fn(),
                 update: vi.fn(),
             };
-            return partial as IContentRenderer;
+            return partial as IContentRenderer & ITabRenderer;
         });
 
         tabMock = vi.fn(function () {
-            const partial: Partial<IContentRenderer> = {
+            const partial: Partial<IContentRenderer & ITabRenderer> = {
                 element: document.createElement('div'),
                 dispose: vi.fn(),
                 update: vi.fn(),
             };
-            return partial as IContentRenderer;
+            return partial as IContentRenderer & ITabRenderer;
         });
 
         accessorMock = fromPartial<DockComponent>({
             options: {
-                createComponent(options) {
+                createComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'contentComponent':
                             return new contentMock(options.id, options.name);
@@ -39,7 +40,7 @@ describe('dockGroupPanel', () => {
                             throw new Error(`unsupported`);
                     }
                 },
-                createTabComponent(options) {
+                createTabComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'tabComponent':
                             return new tabMock(options.id, options.name);
@@ -84,7 +85,7 @@ describe('dockGroupPanel', () => {
     test('that the default tab is created', () => {
         accessorMock = fromPartial<DockComponent>({
             options: {
-                createComponent(options) {
+                createComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'contentComponent':
                             return new contentMock(options.id, options.name);
@@ -92,10 +93,10 @@ describe('dockGroupPanel', () => {
                             throw new Error(`unsupported`);
                     }
                 },
-                createTabComponent(options) {
+                createTabComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'tabComponent':
-                            return tabMock;
+                            return tabMock as unknown as ITabRenderer;
                         default:
                             throw new Error(`unsupported`);
                     }
@@ -117,7 +118,7 @@ describe('dockGroupPanel', () => {
         accessorMock = fromPartial<DockComponent>({
             options: {
                 defaultTabComponent: 'tabComponent',
-                createComponent(options) {
+                createComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'contentComponent':
                             return new contentMock(options.id, options.name);
@@ -125,10 +126,10 @@ describe('dockGroupPanel', () => {
                             throw new Error(`unsupported`);
                     }
                 },
-                createTabComponent(options) {
+                createTabComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'tabComponent':
-                            return tabMock;
+                            return tabMock as unknown as ITabRenderer;
                         default:
                             throw new Error(`unsupported`);
                     }
@@ -148,7 +149,7 @@ describe('dockGroupPanel', () => {
     test('that is library default tab instance is created when no alternative exists', () => {
         accessorMock = fromPartial<DockComponent>({
             options: {
-                createComponent(options) {
+                createComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'contentComponent':
                             return new contentMock(options.id, options.name);
@@ -171,18 +172,18 @@ describe('dockGroupPanel', () => {
     test('that the default content is created', () => {
         accessorMock = fromPartial<DockComponent>({
             options: {
-                createComponent(options) {
+                createComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'contentComponent':
-                            return contentMock;
+                            return contentMock as unknown as IContentRenderer;
                         default:
                             throw new Error(`unsupported`);
                     }
                 },
-                createTabComponent(options) {
+                createTabComponent(options: CreateComponentOptions) {
                     switch (options.name) {
                         case 'tabComponent':
-                            return tabMock;
+                            return tabMock as unknown as ITabRenderer;
                         default:
                             throw new Error(`unsupported`);
                     }

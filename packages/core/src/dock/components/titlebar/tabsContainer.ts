@@ -139,14 +139,12 @@ export class TabsContainer
     set direction(value: DockHeaderDirection) {
         this._direction = value;
         if (value === 'vertical') {
-            addClasses(this._element, 'kx-groupview-header-vertical');
             addClasses(
                 this.rightActionsContainer,
                 'kx-right-actions-container-vertical'
             );
             this.tabs.direction = value;
         } else {
-            removeClasses(this._element, 'kx-groupview-header-vertical');
             removeClasses(
                 this.rightActionsContainer,
                 'kx-right-actions-container-vertical'
@@ -504,15 +502,9 @@ export class TabsContainer
 
                     const wrapper = document.createElement('div');
                     toggleClass(wrapper, 'kx-tab', true);
-                    toggleClass(
-                        wrapper,
-                        'kx-active-tab',
+                    wrapper.toggleAttribute(
+                        'data-active',
                         panelObject.api.isActive
-                    );
-                    toggleClass(
-                        wrapper,
-                        'kx-inactive-tab',
-                        !panelObject.api.isActive
                     );
                     if (tg) {
                         toggleClass(wrapper, 'kx-tab--grouped', true);

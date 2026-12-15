@@ -368,6 +368,37 @@ export function disableIframePointEvents(rootNode: ParentNode = document) {
     };
 }
 
+/**
+ * Calls `onEnd` once when a sash gesture that started in `doc` ends: the
+ * pointer is released or cancelled, a context menu opens, or the window loses
+ * focus (a release outside a blurred window may never be reported). Every
+ * sash listener uses this, so they all agree on when the gesture is over.
+ * Disposing removes the listeners without calling `onEnd`.
+ */
+export function onSashGestureEnd(doc: Document, onEnd: () => void): IDisposable {
+    const win = doc.defaultView;
+    let done = false;
+    const end = () => {
+        if (done) {
+            return;
+        }
+        remove();
+        onEnd();
+    };
+    const remove = () => {
+        done = true;
+        doc.removeEventListener('pointerup', end);
+        doc.removeEventListener('pointercancel', end);
+        doc.removeEventListener('contextmenu', end);
+        win?.removeEventListener('blur', end);
+    };
+    doc.addEventListener('pointerup', end);
+    doc.addEventListener('pointercancel', end);
+    doc.addEventListener('contextmenu', end);
+    win?.addEventListener('blur', end);
+    return { dispose: remove };
+}
+
 export class Classnames {
     private _classNames: string[] = [];
 

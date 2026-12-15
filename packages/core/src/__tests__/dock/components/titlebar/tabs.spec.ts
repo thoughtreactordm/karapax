@@ -32,10 +32,10 @@ function createTabsForDropTest() {
         id: 'test-accessor-id',
         options: {}, // theme?.tabAnimation: undefined = default (no smooth animation)
         onDidOptionsChange: vi.fn().mockReturnValue({ dispose: vi.fn() }),
+        withOrigin: vi.fn((_origin: string, fn: () => unknown) => fn()),
     });
     const group = fromPartial<DockGroupPanel>({
         id: 'test-group-id',
-        locked: false,
         model: fromPartial({
             canDisplayOverlay: vi.fn().mockReturnValue(true),
             dropTargetContainer: undefined,
@@ -147,7 +147,6 @@ describe('tabs', () => {
                     canDisplayOverlay: vi.fn(),
                     dropTargetContainer: undefined,
                 },
-                locked: false,
             });
         }
 
@@ -301,7 +300,6 @@ describe('tabs', () => {
             });
             const group = fromPartial<DockGroupPanel>({
                 id: 'test-group-id',
-                locked: false,
                 model: fromPartial({
                     canDisplayOverlay: vi.fn().mockReturnValue(true),
                     dropTargetContainer: undefined,
@@ -670,7 +668,7 @@ describe('tabs', () => {
         test.each(['Delete', 'Backspace'])(
             'pressing %s on a focused tab closes its panel',
             (key) => {
-                const { tabs } = createTabsForDropTest();
+                const { tabs, accessor } = createTabsForDropTest();
                 const panels = ['p1', 'p2', 'p3'].map((id) =>
                     createClosablePanel(id)
                 );
@@ -679,6 +677,11 @@ describe('tabs', () => {
                 fireEvent.keyDown(getTabElements(tabs)[1], { key });
 
                 expect(panels[1].close).toHaveBeenCalledTimes(1);
+                // A key press is a user gesture.
+                expect(accessor.withOrigin).toHaveBeenCalledWith(
+                    'user',
+                    expect.any(Function)
+                );
                 expect(panels[0].close).not.toHaveBeenCalled();
                 expect(panels[2].close).not.toHaveBeenCalled();
             }

@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import './themes.css';
+
+@theme {
+    --color-kx-accent: var(--color-sky-500);
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-zinc-950 text-sm text-zinc-300 antialiased;
+    }
+}

@@ -1,4 +1,4 @@
-class ResizeObserver {
+class ResizeObserverMock {
     observe() {
         // do nothing
     }
@@ -10,4 +10,4 @@ class ResizeObserver {
     }
 }
 
-window.ResizeObserver = ResizeObserver;
+window.ResizeObserver = ResizeObserverMock;

@@ -10,12 +10,12 @@ export interface GridviewOptions {
     hideBorders?: boolean;
 }
 
-export interface GridviewFrameworkOptions {
+export interface GridviewRendererOptions {
     createComponent: (options: CreateComponentOptions) => GridviewPanel;
 }
 
 export type GridviewComponentOptions = GridviewOptions &
-    GridviewFrameworkOptions;
+    GridviewRendererOptions;
 
 export const PROPERTY_KEYS_GRIDVIEW: (keyof GridviewOptions)[] = (() => {
     /**

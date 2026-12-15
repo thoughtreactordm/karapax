@@ -87,9 +87,13 @@ export class ContentContainer
             event: DragEvent | PointerEvent,
             position: Position
         ): boolean => {
+            // Zone and lock rules (no overlay where the drop is refused).
             if (
-                this.group.locked === 'no-drop-target' ||
-                (this.group.locked && position === 'center')
+                this.accessor.canDropOnGroup?.(
+                    this.group.owner,
+                    position,
+                    'content'
+                ) === false
             ) {
                 return false;
             }
@@ -107,6 +111,20 @@ export class ContentContainer
             return this.group.canDisplayOverlay(event, position, 'content');
         };
 
+        // Drop compass (W1-22): refused zones (locks, zone rules) aren't
+        // rendered, so they are vetted here without the host's say on
+        // external drags, which comes per hovered zone.
+        const compass = {
+            kind: 'group' as const,
+            enabled: () => this.accessor.options.dropOverlay === 'compass',
+            allows: (position: Position) =>
+                this.accessor.canDropOnGroup?.(
+                    this.group.owner,
+                    position,
+                    'content'
+                ) !== false,
+        };
+
         // `dropTarget` stays the concrete `Droptarget` (not via the backend
         // factory) because overlayRenderContainer forwards HTML5 drag events
         // through `dropTarget.dnd` — that field is not part of `IDropTarget`.
@@ -121,6 +139,7 @@ export class ContentContainer
             canDisplayOverlay,
             getOverrideTarget,
             overlayModel: this.accessor.resolveDropOverlayModel?.('content'),
+            compass,
         });
 
         this.pointerDropTarget = pointerBackend.createDropTarget(this.element, {
@@ -134,6 +153,7 @@ export class ContentContainer
             className: 'kx-drop-target-content',
             getOverrideTarget,
             overlayModel: this.accessor.resolveDropOverlayModel?.('content'),
+            compass,
         });
 
         this.addDisposables(
@@ -170,6 +190,17 @@ export class ContentContainer
         panel: IDockPanel,
         options: { asActive: boolean } = { asActive: true }
     ): void {
+        if (!options.asActive && panel !== this.panel) {
+            // A panel that is not the one on show is only being (re)mounted
+            // in the background: an inactive `renderer: 'always'` panel
+            // joining its overlay, or a renderer change on an inactive panel.
+            // The panel on show, and `this.panel`, must be left alone;
+            // swapping them here detached the group's visible panel when a
+            // layout with an inactive always-rendered panel was restored.
+            this.renderInBackground(panel);
+            return;
+        }
+
         const doRender =
             options.asActive ||
             (this.panel && this.group.isPanelActive(this.panel));
@@ -231,6 +262,24 @@ export class ContentContainer
             );
 
             this.disposable.value = disposable;
+        }
+    }
+
+    private renderInBackground(panel: IDockPanel): void {
+        switch (panel.api.renderer) {
+            case 'onlyWhenVisible':
+                this.group.renderContainer.detatch(panel);
+                break;
+            case 'always':
+                this.group.renderContainer.attach({
+                    panel,
+                    referenceContainer: this,
+                });
+                break;
+            default:
+                throw new Error(
+                    `karapax: invalid renderer type '${panel.api.renderer}'`
+                );
         }
     }
 

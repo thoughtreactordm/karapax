@@ -3,7 +3,7 @@ import type { PanelInitParameters, IPanel } from '../panel/types';
 import type { DockApi } from '../api/component.api';
 import type { Optional } from '../types';
 import type { DockPanelRenderer } from '../overlay/overlayRenderContainer';
-import type { TabLocation } from './framework';
+import type { TabLocation } from './renderers';
 
 export interface HeaderPartInitParameters {
     title: string;
@@ -62,4 +62,6 @@ export interface GroupviewPanelState {
     minimumHeight?: number;
     maximumWidth?: number;
     maximumHeight?: number;
+    /** Present (and `true`) only for a pinned tab. */
+    pinned?: boolean;
 }

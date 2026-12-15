@@ -49,6 +49,11 @@
     :where(.kx-sash.kx-disabled) { cursor: default; }
     :where(.kx-splitview-disabled > .kx-sash-container > .kx-sash) { pointer-events: none; }
 
+    /* Spaced cards: the hit area fills the gap (--kx-gap is set on the root). */
+    :where([data-spacing='spaced'] .kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }
+    :where([data-spacing='spaced'] .kx-horizontal > .kx-sash-container > .kx-sash)::before { inset-inline: min(0px, (4px - var(--kx-gap, 0px)) / 2); }
+    :where([data-spacing='spaced'] .kx-vertical > .kx-sash-container > .kx-sash)::before { inset-block: min(0px, (4px - var(--kx-gap, 0px)) / 2); }
+
     /* Wider hit area for fingers; the 4px sash itself stays the same. */
     @media (pointer: coarse) {
         :where(.kx-sash:not(.kx-disabled))::before { content: ''; position: absolute; inset: 0; }
@@ -71,16 +76,25 @@
         height: 100%;
         overflow: hidden;
     }
-    :where(.kx-groupview-header-bottom) { flex-direction: column-reverse; }
-    :where(.kx-groupview-header-left) { flex-direction: row; }
-    :where(.kx-groupview-header-right) { flex-direction: row-reverse; }
+    :where(.kx-groupview[data-strip-side='bottom']) { flex-direction: column-reverse; }
+    :where(.kx-groupview[data-strip-side='left']) { flex-direction: row; }
+    :where(.kx-groupview[data-strip-side='right']) { flex-direction: row-reverse; }
     :where(.kx-groupview > .kx-content-container) { flex-grow: 1; min-width: 0; min-height: 0; }
-    :where(.kx-edge-collapsed > .kx-content-container) { display: none; }
+    :where(.kx-groupview[data-collapsed] > .kx-content-container) { display: none; }
+
+    /* An auto-hide rail revealed as an overlay keeps its collapsed slot and
+       floats over the grid; JS sets its open size inline. */
+    :where(.kx-view:has(> .kx-edge-group[data-reveal='overlay'])) { overflow: visible; z-index: 100; }
+    :where(.kx-edge-group[data-reveal='overlay']) { position: absolute; top: 0; left: 0; }
+    :where(.kx-edge-group[data-reveal='overlay']:is([data-edge='top'], [data-edge='bottom'])) { width: 100%; }
+    :where(.kx-edge-group[data-reveal='overlay'][data-edge='right']) { left: auto; right: 0; }
+    :where(.kx-edge-group[data-reveal='overlay'][data-edge='bottom']) { top: auto; bottom: 0; }
+    :where(.kx-render-overlay[data-reveal='overlay']) { z-index: 101; }
 
     /* ---- Header: tabs and actions -------------------------------------- */
 
     :where(.kx-tabs-and-actions-container) { display: flex; flex-shrink: 0; box-sizing: border-box; }
-    :where(.kx-tabs-and-actions-container.kx-groupview-header-vertical) { flex-direction: column; }
+    :where(.kx-tabs-and-actions-container:is([data-strip-side='left'], [data-strip-side='right'])) { flex-direction: column; }
 
     :where(.kx-tabs-container) {
         display: flex;
@@ -129,7 +143,7 @@
     :where(.kx-tab-group-chip) { display: inline-flex; align-items: center; align-self: center; white-space: nowrap; }
 
     /* Out of flow while dragged, or while its tab group is collapsed. */
-    :where(.kx-tab--dragging, .kx-tab--group-collapsed, .kx-tab-group-chip--dragging) {
+    :where(.kx-tab--drag-collapsed, .kx-tab--group-collapsed, .kx-tab-group-chip--drag-collapsed) {
         width: 0;
         min-width: 0;
         padding: 0;
@@ -140,7 +154,7 @@
         pointer-events: none;
     }
     /* Vertical strips: the main axis is height, so collapse that instead. */
-    :where(.kx-tabs-container-vertical) :where(.kx-tab--dragging, .kx-tab--group-collapsed) {
+    :where(.kx-tabs-container-vertical) :where(.kx-tab--drag-collapsed, .kx-tab--group-collapsed) {
         width: auto;
         min-width: auto;
         height: 0;
@@ -149,7 +163,7 @@
 
     /* tabGroupIndicator.ts sizes the underline; CSS anchors it to an edge. */
     :where(.kx-tab-group-underline) { position: absolute; bottom: 0; z-index: 10; pointer-events: none; }
-    :where(.kx-groupview-header-bottom .kx-tab-group-underline) { top: 0; bottom: auto; }
+    :where(.kx-tabs-and-actions-container[data-strip-side='bottom'] .kx-tab-group-underline) { top: 0; bottom: auto; }
     :where(.kx-tabs-container-vertical .kx-tab-group-underline) { left: 0; bottom: auto; }
 
     :where(.kx-default-tab) { display: flex; align-items: center; width: 100%; height: 100%; white-space: nowrap; }
@@ -168,6 +182,10 @@
     /* Puts the HTML5 drag source on its own layer for the drag image. */
     :where(.kx-dragged) { transform: translate3d(0, 0, 0); }
     :where(.kx-drop-target) { position: relative; }
+    /* iframeShield: a transparent cover over panel content during a drag or
+       sash resize. It sits below the drop overlays. */
+    :where(.kx-content-container:has(> .kx-iframe-shield)) { position: relative; }
+    :where(.kx-iframe-shield) { position: absolute; inset: 0; z-index: 999; background: transparent; pointer-events: auto; }
     :where(.kx-drop-target-dropzone, .kx-drop-target-container) { position: absolute; inset: 0; pointer-events: none; }
     :where(.kx-drop-target-dropzone) { z-index: 1000; }
     :where(.kx-drop-target-container) { z-index: 9999; overflow: hidden; }
@@ -178,4 +196,32 @@
         box-sizing: border-box;
         pointer-events: none;
     }
+
+    /* Drop compass (dropOverlay: 'compass'). Zones are hit-tested by their
+       rendered box, so restyling their size changes what hits. Sizes come
+       from --kx-compass-zone-size (32px), --kx-compass-gap (4px) and
+       --kx-compass-inset (8px, root edge targets). Zones get pointer events
+       so a root edge target is the topmost element over a group. `translate`
+       places them, leaving `transform` to the host. */
+    :where(.kx-compass-host) { position: relative; }
+    :where(.kx-compass) { position: absolute; inset: 0; z-index: 1001; pointer-events: none; }
+    :where(.kx-compass[data-compass='root']) { z-index: 1002; }
+    :where(.kx-compass-zone) {
+        position: absolute;
+        box-sizing: border-box;
+        pointer-events: auto;
+        width: var(--kx-compass-zone-size, 32px);
+        height: var(--kx-compass-zone-size, 32px);
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+    }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='left']) { translate: calc(-150% - var(--kx-compass-gap, 4px)) -50%; }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='right']) { translate: calc(50% + var(--kx-compass-gap, 4px)) -50%; }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='top']) { translate: -50% calc(-150% - var(--kx-compass-gap, 4px)); }
+    :where(.kx-compass[data-compass='group'] > [data-compass-zone='bottom']) { translate: -50% calc(50% + var(--kx-compass-gap, 4px)); }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='left']) { left: var(--kx-compass-inset, 8px); translate: 0 -50%; }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='right']) { left: auto; right: var(--kx-compass-inset, 8px); translate: 0 -50%; }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='top']) { top: var(--kx-compass-inset, 8px); translate: -50% 0; }
+    :where(.kx-compass[data-compass='root'] > [data-compass-zone='bottom']) { top: auto; bottom: var(--kx-compass-inset, 8px); translate: -50% 0; }
 }

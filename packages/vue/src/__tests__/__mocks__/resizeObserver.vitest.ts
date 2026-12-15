@@ -6,4 +6,4 @@ const ResizeObserverMock = vi.fn(function (this: any) {
     this.disconnect = vi.fn();
 });
 
-global.ResizeObserver = ResizeObserverMock as any;
+globalThis.ResizeObserver = ResizeObserverMock as any;

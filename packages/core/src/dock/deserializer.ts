@@ -62,6 +62,7 @@ export class DefaultDockDeserialzier implements IPanelDeserializer {
                 minimumHeight: panelData.minimumHeight,
                 maximumWidth: panelData.maximumWidth,
                 maximumHeight: panelData.maximumHeight,
+                pinned: panelData.pinned === true,
             }
         );
 

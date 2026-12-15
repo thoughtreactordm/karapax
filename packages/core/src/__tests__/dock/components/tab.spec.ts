@@ -12,7 +12,7 @@ import { PointerDragController } from '../../../dnd/pointer/pointerDragControlle
 import { fromPartial } from '@total-typescript/shoehorn';
 
 describe('tab', () => {
-    test('that empty tab has inactive-tab class', () => {
+    test('that a new tab has no data-active attribute', () => {
         const accessor = fromPartial<DockComponent>({
             onDidOptionsChange: vi
                 .fn()
@@ -27,10 +27,11 @@ describe('tab', () => {
             new groupMock()
         );
 
-        expect(cut.element.className).toBe('kx-tab kx-inactive-tab');
+        expect(cut.element.className).toBe('kx-tab');
+        expect(cut.element.hasAttribute('data-active')).toBe(false);
     });
 
-    test('that active tab has active-tab class', () => {
+    test('that data-active follows setActive', () => {
         const accessor = fromPartial<DockComponent>({
             onDidOptionsChange: vi
                 .fn()
@@ -46,10 +47,12 @@ describe('tab', () => {
         );
 
         cut.setActive(true);
-        expect(cut.element.className).toBe('kx-tab kx-active-tab');
+        expect(cut.element.className).toBe('kx-tab');
+        expect(cut.element.getAttribute('data-active')).toBe('');
 
         cut.setActive(false);
-        expect(cut.element.className).toBe('kx-tab kx-inactive-tab');
+        expect(cut.element.className).toBe('kx-tab');
+        expect(cut.element.hasAttribute('data-active')).toBe(false);
     });
 
     test('that an external event does not render a drop target and calls through to the group model', () => {

@@ -3969,7 +3969,7 @@ describe('dockComponent', () => {
         expect(viewQuery3).toHaveLength(1);
     });
 
-    // load a layout with a default tab identifier when react default is present
+    // load a layout with a default tab identifier when a default tab component is set
 
     // load a layout with invialid panel identifier
 
@@ -4904,7 +4904,7 @@ describe('dockComponent', () => {
         expect(el).toBeTruthy();
         expect(el!.childNodes).toHaveLength(0);
 
-        dock.addPanel({
+        const panelBefore = dock.addPanel({
             id: 'panel_1',
             component: 'panelA',
         });
@@ -4963,12 +4963,15 @@ describe('dockComponent', () => {
             });
         }).toThrow("unsupported panel 'somethingBad'");
 
-        expect(dock.groups).toHaveLength(0);
-        expect(dock.panels).toHaveLength(0);
+        // fromJSON is a transaction: a failed restore rolls back to the
+        // layout that was there before, with the same panel instance.
+        expect(dock.groups).toHaveLength(1);
+        expect(dock.panels).toHaveLength(1);
+        expect(dock.getGroupPanel('panel_1')).toBe(panelBefore);
 
         el = dock.element.querySelector('.kx-view-container');
         expect(el).toBeTruthy();
-        expect(el!.childNodes).toHaveLength(0);
+        expect(el!.childNodes).toHaveLength(1);
     });
 
     test('that disableResizing is always true because the shell manages resizing', () => {
@@ -7328,9 +7331,11 @@ describe('dockComponent', () => {
             dock.dispose();
         });
 
-        test('moveGroup from edge to grid leaves edge group empty and collapsed (#1235)', () => {
+        test('moveGroup from edge to grid leaves an opted-out edge group empty and collapsed (#1235)', () => {
             const c = document.createElement('div');
-            const dock = createFixedDock(c, ['left']);
+            const dock = createFixedDock(c, ['left'], {
+                left: { id: 'left-group', removeWhenEmpty: false },
+            });
             dock.layout(1000, 800);
 
             const edgeGroup = dock.groups.find(
@@ -7382,9 +7387,11 @@ describe('dockComponent', () => {
             dock.dispose();
         });
 
-        test('moveGroup from edge to grid does not destroy the edge group', () => {
+        test('moveGroup from edge to grid does not destroy an opted-out edge group', () => {
             const c = document.createElement('div');
-            const dock = createFixedDock(c, ['right']);
+            const dock = createFixedDock(c, ['right'], {
+                right: { id: 'right-group', removeWhenEmpty: false },
+            });
             dock.layout(1000, 800);
 
             const edgeGroup = dock.groups.find(
@@ -7442,13 +7449,25 @@ describe('dockComponent', () => {
                     width: 1000,
                     orientation: Orientation.HORIZONTAL,
                 },
-                panels: {},
+                panels: {
+                    'left-panel': {
+                        id: 'left-panel',
+                        contentComponent: 'default',
+                    },
+                },
                 edgeGroups: {
-                    left: { size: 220, visible: true },
+                    left: {
+                        size: 220,
+                        visible: true,
+                        group: { id: 'left-group', views: ['left-panel'] },
+                    },
                 },
             });
 
             expect(dock.getEdgeGroup('left')).toBeDefined();
+            expect(dock.getGroupPanel('left-panel')?.group.id).toBe(
+                'left-group'
+            );
             dock.dispose();
         });
     });

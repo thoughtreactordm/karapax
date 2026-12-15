@@ -1,10 +1,8 @@
 import type {
-    DockActivePanelChangeEvent,
+    DockClearOptions,
     DockLayoutMutationEvent,
-    DockMaximizedGroupChangeEvent,
     GroupNavigationDirection,
     IDockComponent,
-    MovePanelEvent,
     SerializedDock,
 } from '../dock/dockComponent';
 import type {
@@ -12,9 +10,25 @@ import type {
     AddPanelOptions,
     DockComponentOptions,
     DockDndOverlayEvent,
+    DockHistoryApi,
     MovementOptions,
 } from '../dock/options';
+import type {
+    BatchOptions,
+    DockActiveGroupChangeEvent,
+    DockDidActivePanelChangeEvent,
+    DockDidMaximizedGroupChangeEvent,
+    DockDidMovePanelEvent,
+    DockGroupEvent,
+    DockPanelEvent,
+    LayoutChangeEvent,
+    WithReason,
+} from '../dock/transaction';
 import type { Parameters } from '../panel/types';
+import type { ZonePolicy } from '../dock/zones';
+import type { DockCommandsApi } from '../dock/commands';
+import type { DockInteractionEvent } from '../dock/interactions';
+import type { DockPanelGeometryChangeEvent } from '../dock/panelGeometry';
 import type { Direction } from '../gridview/baseComponentGridview';
 import type {
     AddGridviewComponentOptions,
@@ -60,8 +74,8 @@ import type { DockGroupPanelApi } from './dockGroupPanelApi';
 export interface CommonApi<T = any> {
     readonly height: number;
     readonly width: number;
-    readonly onDidLayoutChange: Event<void>;
-    readonly onDidLayoutFromJSON: Event<void>;
+    readonly onDidLayoutChange: Event<void | LayoutChangeEvent>;
+    readonly onDidLayoutFromJSON: Event<void | LayoutChangeEvent>;
     focus(): void;
     layout(width: number, height: number): void;
     fromJSON(data: T): void;
@@ -222,7 +236,8 @@ export class SplitviewApi implements CommonApi<SerializedSplitview> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dock.
+     * Release resources and tear down the component. If a wrapper component
+     * created this instance, let the wrapper dispose it instead.
      */
     dispose(): void {
         this.component.dispose();
@@ -400,7 +415,8 @@ export class GridviewApi implements CommonApi<SerializedGridviewComponent> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dock.
+     * Release resources and tear down the component. If a wrapper component
+     * created this instance, let the wrapper dispose it instead.
      */
     dispose(): void {
         this.component.dispose();
@@ -479,6 +495,21 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     /**
+     * Whether the dock is frozen (see the `suspended` option). Change it with
+     * `updateOptions({ suspended })`.
+     */
+    get suspended(): boolean {
+        return this.component.suspended;
+    }
+
+    /**
+     * Invoked synchronously when the dock is suspended or resumed.
+     */
+    get onDidSuspendedChange(): Event<boolean> {
+        return this.component.onDidSuspendedChange;
+    }
+
+    /**
      * Total number of panels.
      */
     get totalPanels(): number {
@@ -488,22 +519,21 @@ export class DockApi implements CommonApi<SerializedDock> {
     /**
      * Invoked when the active group changes. May be undefined if no group is active.
      */
-    get onDidActiveGroupChange(): Event<DockGroupPanel | undefined> {
-        return this.component.onDidActiveGroupChange;
+    get onDidActiveGroupChange(): Event<DockActiveGroupChangeEvent> {
+        return this.component.committed.onDidActiveGroupChange;
     }
 
     /**
-     * Invoked when a group is added. May be called multiple times when moving groups.
+     * Invoked when a group is added. Net of its transaction: a group added
+     * and removed again inside one `batch()` is never reported.
      */
-    get onDidAddGroup(): Event<DockGroupPanel> {
-        return this.component.onDidAddGroup;
+    get onDidAddGroup(): Event<DockGroupEvent> {
+        return this.component.committed.onDidAddGroup;
     }
 
-    /**
-     * Invoked when a group is removed. May be called multiple times when moving groups.
-     */
-    get onDidRemoveGroup(): Event<DockGroupPanel> {
-        return this.component.onDidRemoveGroup;
+    /** Invoked when a group is removed (net of its transaction). */
+    get onDidRemoveGroup(): Event<DockGroupEvent> {
+        return this.component.committed.onDidRemoveGroup;
     }
 
     /**
@@ -511,40 +541,45 @@ export class DockApi implements CommonApi<SerializedDock> {
      * `panel` (may be undefined if no panel is active) and the
      * {@link DockOrigin} (`'user'` vs `'api'`) of the change.
      */
-    get onDidActivePanelChange(): Event<DockActivePanelChangeEvent> {
-        return this.component.onDidActivePanelChange;
+    get onDidActivePanelChange(): Event<DockDidActivePanelChangeEvent> {
+        return this.component.committed.onDidActivePanelChange;
     }
 
     /**
-     * Invoked when a panel is added. May be called multiple times when moving panels.
+     * Invoked when a panel is added. Net of its transaction, and delivered
+     * once the layout is final, so `getPanel(event.panel.id)` works here. A
+     * panel that only changes group is reported by `onDidMovePanel` instead.
      */
-    get onDidAddPanel(): Event<IDockPanel> {
-        return this.component.onDidAddPanel;
+    get onDidAddPanel(): Event<DockPanelEvent> {
+        return this.component.committed.onDidAddPanel;
     }
 
     /**
-     * Invoked when a panel is removed. May be called multiple times when moving panels.
+     * Invoked when a panel is removed (net of its transaction). Never runs
+     * while `clear()`, `fromJSON()` or a `batch()` is still in progress. The
+     * panel is disposed after this event has been delivered.
      */
-    get onDidRemovePanel(): Event<IDockPanel> {
-        return this.component.onDidRemovePanel;
+    get onDidRemovePanel(): Event<DockPanelEvent> {
+        return this.component.committed.onDidRemovePanel;
     }
 
-    get onDidMovePanel(): Event<MovePanelEvent> {
-        return this.component.onDidMovePanel;
+    /** Invoked when a panel that already existed ends up in another group or position. */
+    get onDidMovePanel(): Event<DockDidMovePanelEvent> {
+        return this.component.committed.onDidMovePanel;
     }
 
     /**
      * Invoked after a layout is deserialzied using the `fromJSON` method.
      */
-    get onDidLayoutFromJSON(): Event<void> {
-        return this.component.onDidLayoutFromJSON;
+    get onDidLayoutFromJSON(): Event<LayoutChangeEvent> {
+        return this.component.committed.onDidLayoutFromJSON;
     }
 
     /**
      * Invoked when any layout change occures, an aggregation of many events.
      */
-    get onDidLayoutChange(): Event<void> {
-        return this.component.onDidLayoutChange;
+    get onDidLayoutChange(): Event<LayoutChangeEvent> {
+        return this.component.committed.onDidLayoutChange;
     }
 
     /**
@@ -566,7 +601,7 @@ export class DockApi implements CommonApi<SerializedDock> {
 
     /**
      * Fires before each top-level structural layout mutation (add / remove /
-     * move / maximize / load / clear). Compound operations
+     * move / maximize / tab-group / pin / load / clear). Compound operations
      * (e.g. a drag) fire once. Pair with `onDidMutateLayout` to bracket a
      * change — useful for undo/redo, autosave and dirty-tracking.
      */
@@ -576,7 +611,7 @@ export class DockApi implements CommonApi<SerializedDock> {
 
     /** Fires after each top-level structural layout mutation. See `onWillMutateLayout`. */
     get onDidMutateLayout(): Event<DockLayoutMutationEvent> {
-        return this.component.onDidMutateLayout;
+        return this.component.committed.onDidMutateLayout;
     }
 
     /**
@@ -608,50 +643,86 @@ export class DockApi implements CommonApi<SerializedDock> {
         return this.component.onWillDragPanel;
     }
 
+    /**
+     * A drag over the dock that no built-in target handles: a foreign drag
+     * (custom MIME type, file) or a drag onto an edge. Call `event.accept()`
+     * to show the drop overlays; the drop then arrives in `onDidDrop`.
+     */
     get onUnhandledDragOver(): Event<DockDndOverlayEvent> {
         return this.component.onUnhandledDragOver;
     }
 
     /**
+     * A drag (panel, group, or one from outside the dock) or a sash resize
+     * started. `affected` lists the visible panels it can cover or move,
+     * with their content rectangles. Hide what must not be covered (native
+     * views, say) here and bring it back in {@link onDidEndInteraction}.
+     */
+    get onDidStartInteraction(): Event<DockInteractionEvent> {
+        return this.component.onDidStartInteraction;
+    }
+
+    /**
+     * The interaction ended. Fires exactly once per
+     * {@link onDidStartInteraction}, however it ended: drop, Escape, a drop
+     * outside the window, `pointercancel`, the window losing focus, a
+     * `dragend` without a drop, or the dock being disposed.
+     */
+    get onDidEndInteraction(): Event<DockInteractionEvent> {
+        return this.component.onDidEndInteraction;
+    }
+
+    /**
+     * A panel's content rectangle (viewport CSS px), visibility or covering
+     * layers changed. Fires after the layout pass, at most once per frame per
+     * panel and only for panels that changed; not while suspended (one
+     * catch-up event per changed panel on resume). The first subscriber gets
+     * the current geometry of every panel.
+     */
+    get onDidPanelGeometryChange(): Event<DockPanelGeometryChangeEvent> {
+        return this.component.onDidPanelGeometryChange;
+    }
+
+    /**
      * Invoked when a tab group is created in any group.
      */
-    get onDidCreateTabGroup(): Event<DockTabGroupChangeEvent> {
-        return this.component.onDidCreateTabGroup;
+    get onDidCreateTabGroup(): Event<WithReason<DockTabGroupChangeEvent>> {
+        return this.component.committed.onDidCreateTabGroup;
     }
 
     /**
      * Invoked when a tab group is destroyed in any group.
      */
-    get onDidDestroyTabGroup(): Event<DockTabGroupChangeEvent> {
-        return this.component.onDidDestroyTabGroup;
+    get onDidDestroyTabGroup(): Event<WithReason<DockTabGroupChangeEvent>> {
+        return this.component.committed.onDidDestroyTabGroup;
     }
 
     /**
      * Invoked when a panel is added to a tab group.
      */
-    get onDidAddPanelToTabGroup(): Event<DockTabGroupPanelChangeEvent> {
-        return this.component.onDidAddPanelToTabGroup;
+    get onDidAddPanelToTabGroup(): Event<WithReason<DockTabGroupPanelChangeEvent>> {
+        return this.component.committed.onDidAddPanelToTabGroup;
     }
 
     /**
      * Invoked when a panel is removed from a tab group.
      */
-    get onDidRemovePanelFromTabGroup(): Event<DockTabGroupPanelChangeEvent> {
-        return this.component.onDidRemovePanelFromTabGroup;
+    get onDidRemovePanelFromTabGroup(): Event<WithReason<DockTabGroupPanelChangeEvent>> {
+        return this.component.committed.onDidRemovePanelFromTabGroup;
     }
 
     /**
      * Invoked when a tab group's properties (label, color) change.
      */
-    get onDidTabGroupChange(): Event<DockTabGroupChangeEvent> {
-        return this.component.onDidTabGroupChange;
+    get onDidTabGroupChange(): Event<WithReason<DockTabGroupChangeEvent>> {
+        return this.component.committed.onDidTabGroupChange;
     }
 
     /**
      * Invoked when a tab group is collapsed or expanded.
      */
-    get onDidTabGroupCollapsedChange(): Event<DockTabGroupCollapsedChangeEvent> {
-        return this.component.onDidTabGroupCollapsedChange;
+    get onDidTabGroupCollapsedChange(): Event<WithReason<DockTabGroupCollapsedChangeEvent>> {
+        return this.component.committed.onDidTabGroupCollapsedChange;
     }
 
     /**
@@ -794,28 +865,98 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     /**
-     * Reset the component back to an empty and default state.
+     * Reset the component back to an empty and default state. Pinned tabs
+     * are removed too, unless `options.keepPinned` is set: then they stay,
+     * with the groups holding them.
      */
-    clear(): void {
-        this.component.withOrigin('api', () => this.component.clear());
+    clear(options?: DockClearOptions): void {
+        this.component.withOrigin('api', () => this.component.clear(options));
+    }
+
+    /**
+     * Run `fn` as one transaction. Changes inside `fn` apply straight away
+     * (reads inside it see the in-progress layout), but no event fires until
+     * `fn` returns. Then only the net changes are reported, in a fixed order
+     * (panel removals, group removals, group additions, panel additions,
+     * moves, active group, active panel, maximized group, one
+     * `onDidLayoutChange`), each tagged with `options.reason` (`'api'` when
+     * omitted).
+     *
+     * `fn` must be synchronous: do async work (loading a layout from disk,
+     * say) before calling `batch`. A batch inside another joins the outer one
+     * and takes its reason. If `fn` throws, the layout is put back as it was,
+     * nothing is emitted and the error is rethrown. `onWill*` (veto) events
+     * are skipped unless the reason is `'user'`.
+     */
+    batch<T>(fn: () => T, options?: BatchOptions): T {
+        return this.component.withOrigin('api', () =>
+            this.component.batch(fn, options)
+        );
+    }
+
+    /**
+     * Layout undo/redo. One step per committed change whose reason is
+     * recorded (`user` and host-labelled batches by default; configure with
+     * the `history` option). Undo and redo reuse live panels, so iframes and
+     * `renderer: 'always'` content are not reloaded, and they leave changes
+     * that were not recorded in place.
+     */
+    /**
+     * Keyboard-first layout commands: spatial focus, move, split and
+     * resize, group and tab cycling, maximize, rails, undo/redo, and a
+     * registry for command palettes. Karapax binds no keys; the host does.
+     * Each command runs as one transaction with reason `user`, so locks,
+     * zone rules and undo apply, and returns whether it changed anything.
+     */
+    get commands(): DockCommandsApi {
+        return this.component.commands;
+    }
+
+    get history(): DockHistoryApi {
+        const history = this.component.history;
+        const component = this.component;
+        return {
+            get canUndo() {
+                return history.canUndo;
+            },
+            get canRedo() {
+                return history.canRedo;
+            },
+            get depth() {
+                return history.depth;
+            },
+            set depth(value: number) {
+                history.depth = value;
+            },
+            onDidChange: history.onDidChange,
+            undo: () => component.withOrigin('api', () => history.undo()),
+            redo: () => component.withOrigin('api', () => history.redo()),
+            clear: () => history.clear(),
+        };
     }
 
     /**
      * Move the focus progmatically to the next panel or group.
      */
     moveToNext(options?: MovementOptions): void {
-        this.component.moveToNext(options);
+        this.component.withOrigin('api', () =>
+            this.component.moveToNext(options)
+        );
     }
 
     /**
      * Move the focus progmatically to the previous panel or group.
      */
     moveToPrevious(options?: MovementOptions): void {
-        this.component.moveToPrevious(options);
+        this.component.withOrigin('api', () =>
+            this.component.moveToPrevious(options)
+        );
     }
 
     maximizeGroup(panel: IDockPanel): void {
-        this.component.maximizeGroup(panel.group);
+        this.component.withOrigin('api', () =>
+            this.component.maximizeGroup(panel.group)
+        );
     }
 
     hasMaximizedGroup(): boolean {
@@ -823,11 +964,13 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     exitMaximizedGroup(): void {
-        this.component.exitMaximizedGroup();
+        this.component.withOrigin('api', () =>
+            this.component.exitMaximizedGroup()
+        );
     }
 
-    get onDidMaximizedGroupChange(): Event<DockMaximizedGroupChangeEvent> {
-        return this.component.onDidMaximizedGroupChange;
+    get onDidMaximizedGroupChange(): Event<DockDidMaximizedGroupChangeEvent> {
+        return this.component.committed.onDidMaximizedGroupChange;
     }
 
     /**
@@ -838,7 +981,9 @@ export class DockApi implements CommonApi<SerializedDock> {
         position: EdgeGroupPosition,
         options: EdgeGroupOptions
     ): DockGroupPanelApi {
-        return this.component.addEdgeGroup(position, options);
+        return this.component.withOrigin('api', () =>
+            this.component.addEdgeGroup(position, options)
+        );
     }
 
     /**
@@ -870,11 +1015,31 @@ export class DockApi implements CommonApi<SerializedDock> {
      * All panels inside the group are disposed. Throws if no group exists at position.
      */
     removeEdgeGroup(position: EdgeGroupPosition): void {
-        this.component.removeEdgeGroup(position);
+        this.component.withOrigin('api', () =>
+            this.component.removeEdgeGroup(position)
+        );
     }
 
     updateOptions(options: Partial<DockComponentOptions>) {
         this.component.updateOptions(options);
+    }
+
+    // === Zones (W1-17) ===
+
+    /**
+     * Add, replace or (with `undefined`) drop the policy for a zone.
+     * Policies are code and are not saved in `toJSON`.
+     */
+    setZonePolicy(id: string, policy: ZonePolicy | undefined): void {
+        this.component.setZonePolicy(id, policy);
+    }
+
+    /**
+     * Remove every group and rail in the zone, with their panels. This is
+     * the only way a protected zone goes away. The policy is kept.
+     */
+    removeZone(id: string): void {
+        this.component.withOrigin('api', () => this.component.removeZone(id));
     }
 
     // === Tab Group API ===
@@ -959,7 +1124,8 @@ export class DockApi implements CommonApi<SerializedDock> {
     }
 
     /**
-     * Release resources and teardown component. Do not call when using framework versions of dock.
+     * Release resources and tear down the component. If a wrapper component
+     * created this instance, let the wrapper dispose it instead.
      */
     dispose(): void {
         this.component.dispose();

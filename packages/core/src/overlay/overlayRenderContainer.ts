@@ -64,6 +64,27 @@ function createFocusableElement(): HTMLDivElement {
     return element;
 }
 
+function syncStripSide(overlay: HTMLElement, reference: HTMLElement): void {
+    const side = reference.dataset.stripSide;
+    if (side) {
+        overlay.dataset.stripSide = side;
+    } else {
+        delete overlay.dataset.stripSide;
+    }
+}
+
+/**
+ * A panel inside a rail that is revealed as an overlay has to stack above
+ * that rail, which itself floats above the grid.
+ */
+function syncReveal(overlay: HTMLElement, reference: HTMLElement): void {
+    if (reference.closest("[data-reveal='overlay']")) {
+        overlay.dataset.reveal = 'overlay';
+    } else {
+        delete overlay.dataset.reveal;
+    }
+}
+
 export class OverlayRenderContainer extends CompositeDisposable {
     private readonly map: Record<
         string,
@@ -72,6 +93,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
             disposable: IDisposable;
             destroy: IDisposable;
             element: HTMLElement;
+            referenceContainer?: IRenderable;
             resize?: () => void;
         }
     > = {};
@@ -97,6 +119,11 @@ export class OverlayRenderContainer extends CompositeDisposable {
         );
     }
 
+    /** The elements `renderer: 'always'` panels are drawn in. */
+    get elements(): HTMLElement[] {
+        return Object.values(this.map).map((entry) => entry.element);
+    }
+
     updateAllPositions(): void {
         if (this._disposed) {
             return;
@@ -109,6 +136,19 @@ export class OverlayRenderContainer extends CompositeDisposable {
         for (const entry of Object.values(this.map)) {
             if (entry.panel.api.isVisible && entry.resize) {
                 entry.resize();
+            }
+        }
+    }
+
+    /**
+     * Mirror the reference container's `data-strip-side` onto every overlay
+     * that tracks it, so hosts can style always-rendered content by strip
+     * side exactly like inline content.
+     */
+    updateStripSide(referenceContainer: IRenderable): void {
+        for (const entry of Object.values(this.map)) {
+            if (entry.referenceContainer === referenceContainer) {
+                syncStripSide(entry.element, referenceContainer.element);
             }
         }
     }
@@ -147,12 +187,13 @@ export class OverlayRenderContainer extends CompositeDisposable {
         }
 
         const focusContainer = this.map[panel.api.id].element;
+        this.map[panel.api.id].referenceContainer = referenceContainer;
+        syncStripSide(focusContainer, referenceContainer.element);
 
         // Capture the content element now so the destroy disposable below
         // does not re-query the renderer's `element` getter during teardown.
-        // Some framework adapters (e.g. dock-angular) tear down their
-        // backing renderer before this disposable fires; reading through the
-        // getter at that point can throw.
+        // A host may tear down its renderer before this disposable fires;
+        // reading through the getter at that point can throw.
         const contentElement = panel.view.content.element;
 
         if (contentElement.parentElement !== focusContainer) {
@@ -194,6 +235,7 @@ export class OverlayRenderContainer extends CompositeDisposable {
                 focusContainer.style.top = `${top}px`;
                 focusContainer.style.width = `${width}px`;
                 focusContainer.style.height = `${height}px`;
+                syncReveal(focusContainer, referenceContainer.element);
                 // Sync visibility/pointer-events with the panel's current
                 // visibility at paint time. visibilityChanged() may have
                 // flipped to hidden between scheduling this rAF and now;

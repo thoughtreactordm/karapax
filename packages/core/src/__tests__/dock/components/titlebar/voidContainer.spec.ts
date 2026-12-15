@@ -7,7 +7,7 @@ import {
     LocalSelectionTransfer,
     PanelTransfer,
 } from '../../../../dnd/dataTransfer';
-import type { IGroupDragGhostRenderer } from '../../../../dock/framework';
+import type { IGroupDragGhostRenderer } from '../../../../dock/renderers';
 import { fireEvent } from '@testing-library/dom';
 import { PointerDragController } from '../../../../dnd/pointer/pointerDragController';
 
@@ -359,12 +359,14 @@ describe('voidContainer', () => {
         });
     });
 
-    describe('locked group (regression #990)', () => {
-        function setup(lockedValue: boolean | 'no-drop-target') {
+    describe('stack-locked group (regression #990)', () => {
+        function setup(stackLocked: boolean) {
+            // The dock's answer for this group: lock.stack refuses header drops.
             const accessor = fromPartial<DockComponent>({
                 id: 'testcomponentid',
                 options: {},
                 doSetGroupActive: vi.fn(),
+                canDropOnGroup: vi.fn().mockReturnValue(!stackLocked),
             });
 
             const groupView = fromPartial<DockGroupPanelModel>({
@@ -375,9 +377,7 @@ describe('voidContainer', () => {
             const group = fromPartial<DockGroupPanel>({
                 id: 'testgroupid',
                 model: groupView,
-                api: fromPartial<DockGroupPanel['api']>({
-                    locked: lockedValue,
-                }),
+                api: fromPartial<DockGroupPanel['api']>({}),
             });
 
             const cut = new VoidContainer(accessor, group);
@@ -398,10 +398,10 @@ describe('voidContainer', () => {
             );
         });
 
-        test.each([true, 'no-drop-target' as const])(
-            'does not display a drop overlay when locked=%p, even for same-accessor drags',
-            (lockedValue) => {
-                const { cut, groupView } = setup(lockedValue);
+        test(
+            'does not display a drop overlay when stack-locked, even for same-accessor drags',
+            () => {
+                const { cut, groupView } = setup(true);
 
                 LocalSelectionTransfer.getInstance().setData(
                     [
@@ -474,7 +474,7 @@ describe('voidContainer', () => {
                 init,
                 dispose,
             };
-            const factory = vi.fn(() => renderer);
+            const factory = vi.fn((_group: unknown) => renderer);
 
             const fakeApi = { id: 'api-id' };
             const accessor = fromPartial<DockComponent>({
@@ -488,8 +488,8 @@ describe('voidContainer', () => {
                 // VoidContainer — to verify VoidContainer drives the lifecycle.
                 buildGroupDragGhost: (g: any) => {
                     const r = factory(g);
-                    r.init({ group: g, api: fakeApi });
-                    return { element: r.element, dispose: () => r.dispose() };
+                    r.init?.({ group: g, api: fakeApi as any });
+                    return { element: r.element, dispose: () => r.dispose?.() };
                 },
             });
             const group = fromPartial<DockGroupPanel>({

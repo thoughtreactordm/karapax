@@ -9,6 +9,12 @@ import {
     renderAnchoredOverlay,
     renderInPlaceOverlay,
 } from './dropOverlay';
+import type { DropTargetCompassOptions } from './compass';
+import {
+    CompassOverlay,
+    compassDragOver,
+    offeredCompassZones,
+} from './compass';
 
 export interface DroptargetEvent {
     readonly position: Position;
@@ -123,6 +129,8 @@ export interface DroptargetOptions {
     getOverrideTarget?: () => DropTargetTargetModel | undefined;
     className?: string;
     getOverlayOutline?: () => HTMLElement | null;
+    /** Drop compass (W1-22); while `enabled()`, it replaces edge hit-testing. */
+    compass?: DropTargetCompassOptions;
 }
 
 /**
@@ -144,6 +152,9 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
     private overlayElement: HTMLElement | undefined;
     private _state: Position | undefined;
     private _acceptedTargetZonesSet: Set<Position>;
+    private _compass: CompassOverlay | undefined;
+    /** Whether this target is showing a preview (in place or anchored). */
+    private _previewShown = false;
 
     private readonly _onDrop = new Emitter<DroptargetEvent>();
     readonly onDrop: Event<DroptargetEvent> = this._onDrop.event;
@@ -187,10 +198,20 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
 
         this.dnd = new DragAndDropObserver(this.element, {
             onDragEnter: () => {
+                if (this.compassEnabled()) {
+                    return;
+                }
                 this.options.getOverrideTarget?.()?.getElements();
             },
             onDragOver: (e) => {
                 Droptarget.ACTUAL_TARGET = this;
+
+                if (this.compassEnabled()) {
+                    this.compassDragOver(e);
+                    return;
+                }
+                // Switched back to regions mid-drag.
+                this.removeCompass();
 
                 const overrideTarget = this.options.getOverrideTarget?.();
 
@@ -280,6 +301,12 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
                 this._state = quadrant;
             },
             onDragLeave: () => {
+                if (this.compassEnabled() || this._compass?.mounted) {
+                    this.removeCompass();
+                    this.clearCompassPreview();
+                    return;
+                }
+
                 const target = this.options.getOverrideTarget?.();
 
                 if (target) {
@@ -289,6 +316,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
                 this.removeDropTarget();
             },
             onDragEnd: (e) => {
+                this.removeCompass();
                 const target = this.options.getOverrideTarget?.();
 
                 if (target && Droptarget.ACTUAL_TARGET === this) {
@@ -312,7 +340,9 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
 
                 const state = this._state;
 
+                this.removeCompass();
                 this.removeDropTarget();
+                this._previewShown = false;
 
                 this.options.getOverrideTarget?.()?.clear();
 
@@ -328,6 +358,83 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
         this.addDisposables(this._onDrop, this._onWillShowOverlay, this.dnd);
     }
 
+    private compassEnabled(): boolean {
+        return this.options.compass?.enabled() === true;
+    }
+
+    private compassOverlay(): CompassOverlay {
+        this._compass ??= new CompassOverlay(this.options.compass!.kind);
+        return this._compass;
+    }
+
+    private removeCompass(): void {
+        this._compass?.remove();
+    }
+
+    private compassDragOver(e: DragEvent): void {
+        const compass = this.options.compass!;
+        const position = compassDragOver({
+            overlay: this.compassOverlay(),
+            host: this.element,
+            zones: this._disabled
+                ? []
+                : offeredCompassZones(this._acceptedTargetZonesSet, compass),
+            clientX: e.clientX ?? 0,
+            clientY: e.clientY ?? 0,
+            claimed: this.isAlreadyUsed(e),
+            canDisplay: (position) =>
+                this.options.canDisplayOverlay(e, position),
+            willShow: (position) => {
+                const event = new WillShowOverlayEvent({
+                    nativeEvent: e,
+                    position,
+                });
+                this._onWillShowOverlay.fire(event);
+                return event;
+            },
+        });
+
+        if (position === null) {
+            this.clearCompassPreview();
+            return;
+        }
+
+        // Claim the event: the root compass sees it first (capture phase),
+        // so a hovered outer-edge target wins over the group beneath it.
+        this.markAsUsed(e);
+        if (this._state !== position || !this._previewShown) {
+            this.showOverlay(position);
+        }
+    }
+
+    /** Clear the preview this target showed (only its own, not a shared anchor someone else is using). */
+    private clearCompassPreview(): void {
+        if (this._previewShown) {
+            this._previewShown = false;
+            this.removeDropTarget();
+            this.options.getOverrideTarget?.()?.clear();
+        }
+        this._state = undefined;
+    }
+
+    /**
+     * Render the compass without a live drag (keyboard move mode): `zones`
+     * offered, `hover` highlighted. Pair with {@link clearOverlay}.
+     */
+    showCompass(zones: readonly Position[], hover: Position | null): void {
+        if (!this.options.compass) {
+            return;
+        }
+        const overlay = this.compassOverlay();
+        overlay.show(this.element, zones);
+        overlay.setHover(hover);
+    }
+
+    /** The compass elements while shown, for tests and hosts that measure them. */
+    get compass(): CompassOverlay | undefined {
+        return this._compass?.mounted ? this._compass : undefined;
+    }
+
     setTargetZones(acceptedTargetZones: Position[]): void {
         this._acceptedTargetZonesSet = new Set(acceptedTargetZones);
     }
@@ -337,6 +444,7 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
     }
 
     override dispose(): void {
+        this.removeCompass();
         this.removeDropTarget();
         super.dispose();
     }
@@ -427,6 +535,8 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
 
     private removeDropTarget(): void {
         if (this.targetElement) {
+            // (An anchored preview lives on until its anchor is cleared.)
+            this._previewShown = false;
             this._state = undefined;
             this.targetElement.parentElement?.classList.remove(
                 'kx-drop-target'
@@ -458,10 +568,16 @@ export class Droptarget extends CompositeDisposable implements IDropTarget {
 
         this.toggleClasses(position, width, height);
         this._state = position;
+        this._previewShown = true;
     }
 
-    /** Clear an overlay shown via {@link showOverlay} (in-place or anchored). */
+    /**
+     * Clear an overlay shown via {@link showOverlay} (in-place or anchored),
+     * and a compass shown via {@link showCompass}.
+     */
     clearOverlay(): void {
+        this.removeCompass();
+        this._previewShown = false;
         this.removeDropTarget();
         this.options.getOverrideTarget?.()?.clear();
         this._state = undefined;

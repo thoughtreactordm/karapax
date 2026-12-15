@@ -19,6 +19,12 @@ import {
     calculateQuadrantAsPixels,
     WillShowOverlayEvent,
 } from '../droptarget';
+import type { DropTargetCompassOptions } from '../compass';
+import {
+    CompassOverlay,
+    compassDragOver,
+    offeredCompassZones,
+} from '../compass';
 import { PointerDragController } from './pointerDragController';
 import type { IPointerDropTargetHandle, PointerDragEvent } from './types';
 
@@ -36,6 +42,8 @@ export interface PointerDropTargetOptions {
     /** Outline element for positioning; falls back to the drop element. */
     getOverlayOutline?: () => HTMLElement | null;
     className?: string;
+    /** Drop compass (W1-22); while `enabled()`, it replaces edge hit-testing. */
+    compass?: DropTargetCompassOptions;
 }
 
 /** Pointer-driven counterpart to `Droptarget` with identical visual output. */
@@ -47,6 +55,11 @@ export class PointerDropTarget
     private _overlayElement: HTMLElement | undefined;
     private _state: Position | undefined;
     private _acceptedTargetZonesSet: Set<Position>;
+    private _compass: CompassOverlay | undefined;
+    /** Whether this target is showing a preview (in place or anchored). */
+    private _previewShown = false;
+    /** Set by a drag over in the current pointer move (root compass only). */
+    private _overThisMove = false;
 
     private readonly _onDrop = new Emitter<DroptargetEvent>();
     readonly onDrop: Event<DroptargetEvent> = this._onDrop.event;
@@ -64,6 +77,7 @@ export class PointerDropTarget
     set disabled(value: boolean) {
         this._disabled = value;
         if (value) {
+            this._compass?.remove();
             this._removeOverlay();
         }
     }
@@ -87,11 +101,164 @@ export class PointerDropTarget
             handleDrop: (e) => this._onDropEvent(e),
         };
 
+        const controller = PointerDragController.getInstance();
         this.addDisposables(
             this._onDrop,
             this._onWillShowOverlay,
-            PointerDragController.getInstance().registerTarget(handle)
+            controller.registerTarget(handle)
         );
+
+        if (options.compass?.kind === 'root') {
+            // The controller only drags over the topmost target, so the
+            // root never hears about moves over a group. Its outer-edge
+            // targets stay on screen for the whole drag over the layout.
+            this.addDisposables(
+                controller.onDragMove((e) => this._onAnyDragMove(e)),
+                controller.onDragEnd(() => this._endCompass()),
+                controller.onDragCancel(() => this._endCompass())
+            );
+        }
+    }
+
+    private _compassEnabled(): boolean {
+        return this.options.compass?.enabled() === true;
+    }
+
+    private _compassOverlay(): CompassOverlay {
+        this._compass ??= new CompassOverlay(this.options.compass!.kind);
+        return this._compass;
+    }
+
+    private _endCompass(): void {
+        this._compass?.remove();
+        this._clearCompassPreview();
+    }
+
+    private _onAnyDragMove(event: PointerDragEvent): void {
+        if (this._overThisMove) {
+            this._overThisMove = false;
+            return;
+        }
+        if (!this._compassEnabled() || this._disabled) {
+            this._compass?.remove();
+            return;
+        }
+        const rect = this.element.getBoundingClientRect();
+        const inside =
+            event.clientX >= rect.left &&
+            event.clientX <= rect.right &&
+            event.clientY >= rect.top &&
+            event.clientY <= rect.bottom;
+        if (!inside) {
+            this._endCompass();
+            return;
+        }
+        // Over a group: show the outer-edge targets, none hovered.
+        compassDragOver({
+            overlay: this._compassOverlay(),
+            host: this.element,
+            zones: offeredCompassZones(
+                this._acceptedTargetZonesSet,
+                this.options.compass!
+            ),
+            clientX: event.clientX,
+            clientY: event.clientY,
+            claimed: true,
+            canDisplay: () => false,
+            willShow: (position) =>
+                new WillShowOverlayEvent({
+                    nativeEvent: event.pointerEvent,
+                    position,
+                }),
+        });
+    }
+
+    private _compassDragOver(event: PointerDragEvent): void {
+        this._overThisMove = true;
+        const compass = this.options.compass!;
+        const position = compassDragOver({
+            overlay: this._compassOverlay(),
+            host: this.element,
+            zones: this._disabled
+                ? []
+                : offeredCompassZones(this._acceptedTargetZonesSet, compass),
+            clientX: event.clientX,
+            clientY: event.clientY,
+            claimed: false,
+            canDisplay: (position) =>
+                this.options.canDisplayOverlay(event.pointerEvent, position),
+            willShow: (position) => {
+                const willShow = new WillShowOverlayEvent({
+                    nativeEvent: event.pointerEvent,
+                    position,
+                });
+                this._onWillShowOverlay.fire(willShow);
+                return willShow;
+            },
+        });
+
+        if (position === null) {
+            this._clearCompassPreview();
+            return;
+        }
+        if (this._state !== position || !this._previewShown) {
+            this._renderPreview(position);
+        }
+        this._state = position;
+    }
+
+    /** Clear the preview this target showed, not a shared anchor in use elsewhere. */
+    private _clearCompassPreview(): void {
+        if (this._previewShown) {
+            this._previewShown = false;
+            this._removeOverlay();
+            this.options.getOverrideTarget?.()?.clear();
+        }
+        this._state = undefined;
+    }
+
+    private _renderPreview(position: Position): void {
+        const overrideTarget = this.options.getOverrideTarget?.();
+        const outlineEl = this.options.getOverlayOutline?.() ?? this.element;
+        const width = outlineEl.offsetWidth;
+        const height = outlineEl.offsetHeight;
+        this._previewShown = true;
+        if (width === 0 || height === 0) {
+            return;
+        }
+        if (overrideTarget) {
+            renderAnchoredOverlay({
+                outlineElement: outlineEl,
+                targetModel: overrideTarget,
+                quadrant: position,
+                width,
+                height,
+                overlayModel: this.options.overlayModel,
+                className: this.options.className,
+            });
+            return;
+        }
+        if (!this._targetElement) {
+            const els = createOverlayElements();
+            this._targetElement = els.dropzone;
+            this._overlayElement = els.selection;
+            this.element.classList.add('kx-drop-target');
+            this.element.append(this._targetElement);
+        }
+        if (this._overlayElement) {
+            renderInPlaceOverlay(
+                this._overlayElement,
+                position,
+                width,
+                height,
+                this.options.overlayModel
+            );
+        }
+    }
+
+    /** The compass elements while shown, for tests and hosts that measure them. */
+    get compass(): CompassOverlay | undefined {
+        return this._compass?.mounted ? this._compass : undefined;
     }
 
     setTargetZones(zones: Position[]): void {
@@ -103,15 +270,24 @@ export class PointerDropTarget
     }
 
     override dispose(): void {
+        this._compass?.remove();
         this._removeOverlay();
         super.dispose();
     }
 
     private _onDragOver(event: PointerDragEvent): void {
         if (this._disabled) {
+            this._compass?.remove();
             this._removeOverlay();
             return;
         }
+
+        if (this._compassEnabled()) {
+            this._compassDragOver(event);
+            return;
+        }
+        // Switched back to regions mid-drag.
+        this._compass?.remove();
 
         const overrideTarget = this.options.getOverrideTarget?.();
 
@@ -196,6 +372,12 @@ export class PointerDropTarget
     }
 
     private _onDragLeave(): void {
+        if (this._compassEnabled() || this._compass?.mounted) {
+            // The root's outer-edge targets stay up while the drag is over
+            // the layout; the next move re-renders them un-hovered.
+            this._endCompass();
+            return;
+        }
         const overrideTarget = this.options.getOverrideTarget?.();
         // Anchor target owns its own lifecycle; just clear our latched
         // state so a subsequent pointerup doesn't fire a stale drop.
@@ -210,6 +392,8 @@ export class PointerDropTarget
     private _onDropEvent(event: PointerDragEvent): void {
         const state = this._state;
         const overrideTarget = this.options.getOverrideTarget?.();
+        this._compass?.remove();
+        this._previewShown = false;
         this._removeOverlay();
         overrideTarget?.clear();
         if (state) {
@@ -253,6 +437,7 @@ export class PointerDropTarget
 
     private _removeOverlay(): void {
         if (this._targetElement) {
+            this._previewShown = false;
             this._state = undefined;
             this._targetElement.parentElement?.classList.remove(
                 'kx-drop-target'

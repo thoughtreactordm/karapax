@@ -38,6 +38,7 @@ describe('dockGroupPanel', () => {
             overlayRenderContainer: {
                 attach: vi.fn(),
                 detatch: vi.fn(),
+                updateStripSide: vi.fn(),
             },
             doSetGroupActive: vi.fn(),
             onDidOptionsChange: vi.fn(),
@@ -81,6 +82,7 @@ describe('dockGroupPanel', () => {
             overlayRenderContainer: fromPartial<OverlayRenderContainer>({
                 attach: vi.fn(),
                 detatch: vi.fn(),
+                updateStripSide: vi.fn(),
             }),
             options: {},
             onDidOptionsChange: vi.fn(),

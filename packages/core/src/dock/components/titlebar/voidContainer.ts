@@ -74,10 +74,15 @@ export class VoidContainer extends CompositeDisposable {
             event: DragEvent | PointerEvent,
             position: Position
         ): boolean => {
-            if (this.group.api.locked) {
-                // Dropping on the void/header space adds the panel
-                // to this group, which `locked` is meant to prevent
-                // (both `true` and `'no-drop-target'`).
+            // Dropping on the header space stacks the panel into this
+            // group: refused by `lock.stack` and the zone rules.
+            if (
+                this.accessor.canDropOnGroup?.(
+                    this.group,
+                    position,
+                    'header_space'
+                ) === false
+            ) {
                 return false;
             }
 

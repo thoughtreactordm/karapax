@@ -8,7 +8,9 @@ import {
     addClasses,
     toggleClass,
     disableIframePointEvents,
+    onSashGestureEnd,
 } from '../dom';
+import { markDragging } from '../dnd/dragState';
 import type { Event} from '../events';
 import { Emitter } from '../events';
 import { pushToStart, pushToEnd, firstIndex } from '../array';
@@ -113,6 +115,9 @@ export class Splitview {
     private _endSnappingEnabled = true;
     private _disabled = false;
     private _margin = 0;
+
+    private readonly _onDidSashStart = new Emitter<void>();
+    readonly onDidSashStart = this._onDidSashStart.event;
 
     private readonly _onDidSashEnd = new Emitter<void>();
     readonly onDidSashEnd = this._onDidSashEnd.event;
@@ -315,6 +320,11 @@ export class Splitview {
         this.saveProportions();
     }
 
+    /** The sash between the views at `index` and `index + 1`. */
+    getSashElement(index: number): HTMLElement | undefined {
+        return this.sashes[index]?.container;
+    }
+
     getViewSize(index: number): number {
         if (index < 0 || index >= this.viewItems.length) {
             return -1;
@@ -349,6 +359,33 @@ export class Splitview {
 
         item.size = size;
         this.relayout(lowPriorityIndexes, highPriorityIndexes);
+    }
+
+    /**
+     * Grow view `grow` by `delta` pixels at the expense of view `shrink`,
+     * leaving every other view alone (a keyboard resize of one edge). The
+     * delta is clamped to both views' size limits. Returns the delta applied.
+     */
+    resizePair(grow: number, shrink: number, delta: number): number {
+        const a = this.viewItems[grow];
+        const b = this.viewItems[shrink];
+        if (!a || !b || a === b || !a.visible || !b.visible) {
+            return 0;
+        }
+        const min = Math.max(a.minimumSize - a.size, b.size - b.maximumSize);
+        const max = Math.min(a.maximumSize - a.size, b.size - b.minimumSize);
+        if (min > max) {
+            return 0;
+        }
+        const applied = clamp(Math.round(delta), min, max);
+        if (applied === 0) {
+            return 0;
+        }
+        a.size += applied;
+        b.size -= applied;
+        this.layoutViews();
+        this.saveProportions();
+        return applied;
     }
 
     public getViews<T extends IView>(): T[] {
@@ -441,6 +478,8 @@ export class Splitview {
                 }
 
                 const iframes = disableIframePointEvents();
+                const dragState = markDragging(sash);
+                this._onDidSashStart.fire(undefined);
 
                 const start =
                     this._orientation === Orientation.HORIZONTAL
@@ -552,21 +591,17 @@ export class Splitview {
                     }
 
                     iframes.release();
+                    dragState.dispose();
 
                     this.saveProportions();
 
                     doc.removeEventListener('pointermove', onPointerMove);
-                    doc.removeEventListener('pointerup', end);
-                    doc.removeEventListener('pointercancel', end);
-                    doc.removeEventListener('contextmenu', end);
 
                     this._onDidSashEnd.fire(undefined);
                 };
 
                 doc.addEventListener('pointermove', onPointerMove);
-                doc.addEventListener('pointerup', end);
-                doc.addEventListener('pointercancel', end);
-                doc.addEventListener('contextmenu', end);
+                onSashGestureEnd(doc, end);
             };
 
             sash.addEventListener('pointerdown', onPointerStart);
@@ -1157,6 +1192,7 @@ export class Splitview {
     }
 
     public dispose(): void {
+        this._onDidSashStart.dispose();
         this._onDidSashEnd.dispose();
         this._onDidAddView.dispose();
         this._onDidRemoveView.dispose();

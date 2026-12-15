@@ -220,14 +220,14 @@ describe('TabGroupChip', () => {
     // Chip drag-start wiring moved to TabGroupManager; integration tests
     // in tabsAnimation.spec.ts cover the chip → manager → tabs.ts flow.
 
-    test('dragstart does not add kx-tab-group-chip--dragging class', () => {
+    test('dragstart does not add kx-tab-group-chip--drag-collapsed class', () => {
         const chip = new TabGroupChip(createPalette());
 
         fireEvent.dragStart(chip.element);
 
         // Class management is handled by Tabs, not the chip itself
         expect(
-            chip.element.classList.contains('kx-tab-group-chip--dragging')
+            chip.element.classList.contains('kx-tab-group-chip--drag-collapsed')
         ).toBe(false);
     });
 

@@ -68,7 +68,6 @@ function createTabs(
 
     const group = fromPartial<DockGroupPanel>({
         id: 'test-group',
-        locked: false,
         model: fromPartial({
             canDisplayOverlay: vi.fn().mockReturnValue(true),
             dropTargetContainer: undefined,
@@ -177,7 +176,7 @@ describe('tabs - animation', () => {
     });
 
     describe('source tab collapse', () => {
-        test('dragstart adds kx-tab--dragging class when animation enabled', () => {
+        test('dragstart adds kx-tab--drag-collapsed class when animation enabled', () => {
             const { tabs } = createTabs({ tabAnimation: 'smooth' });
             const panel = createMockPanel('panel-a');
 
@@ -185,18 +184,18 @@ describe('tabs - animation', () => {
 
             const elements = getTabElements(tabs);
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeFalsy();
 
             fireEvent.dragStart(elements[0]);
             flushRAF();
 
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeTruthy();
         });
 
-        test('dragstart does not add kx-tab--dragging class when tabAnimation is default', () => {
+        test('dragstart does not add kx-tab--drag-collapsed class when tabAnimation is default', () => {
             const { tabs } = createTabs({ tabAnimation: 'default' });
             const panel = createMockPanel('panel-a');
 
@@ -206,7 +205,7 @@ describe('tabs - animation', () => {
             fireEvent.dragStart(elements[0]);
 
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeFalsy();
         });
     });
@@ -227,7 +226,7 @@ describe('tabs - animation', () => {
             flushRAF();
             expect(getAnimState(tabs)).not.toBeNull();
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeTruthy();
 
             // Cancel drag (dragend on container - simulating cancel)
@@ -236,7 +235,7 @@ describe('tabs - animation', () => {
 
             expect(getAnimState(tabs)).toBeNull();
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeFalsy();
         });
 
@@ -1502,9 +1501,9 @@ describe('tabs - animation', () => {
             triggerChipDragStart(tabs, tabGroup, chip);
             flushRAF();
 
-            // In default mode, no kx-tab--dragging class should be added
+            // In default mode, no kx-tab--drag-collapsed class should be added
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeFalsy();
 
             // cleanup
@@ -1519,9 +1518,9 @@ describe('tabs - animation', () => {
             triggerChipDragStart(tabs, tabGroup, chip);
             flushRAF();
 
-            // In smooth mode, source group tabs should get kx-tab--dragging
+            // In smooth mode, source group tabs should get kx-tab--drag-collapsed
             expect(
-                elements[0].classList.contains('kx-tab--dragging')
+                elements[0].classList.contains('kx-tab--drag-collapsed')
             ).toBeTruthy();
 
             // cleanup

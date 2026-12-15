@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
     type GridviewApi,
-    type GridviewFrameworkOptions,
+    type GridviewRendererOptions,
     type GridviewOptions,
     PROPERTY_KEYS_GRIDVIEW,
     createGridview,
@@ -40,14 +40,14 @@ const { el, registry } = useViewComponent<
     IGridviewVueProps,
     GridviewVueEvents,
     VueGridviewPanelView,
-    GridviewFrameworkOptions
+    GridviewRendererOptions
 >(
     {
         componentName: 'gridview-vue',
         propertyKeys: PROPERTY_KEYS_GRIDVIEW,
         createApi: createGridview,
-        createView: (id, name, component, instance, registry) =>
-            new VueGridviewPanelView(id, name, component, instance, registry),
+        createView: (id, name, component, registry) =>
+            new VueGridviewPanelView(id, name, component, registry),
         extractCoreOptions,
     },
     props,

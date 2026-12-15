@@ -1,7 +1,7 @@
 import { GridviewComponent } from '../../gridview/gridviewComponent';
 import { GridviewPanel } from '../../gridview/gridviewPanel';
 import { CompositeDisposable } from '../../lifecycle';
-import type { IFrameworkPart } from '../../panel/types';
+import type { IPanelPart } from '../../panel/types';
 import { Orientation } from '../../splitview/splitview';
 
 class TestGridview extends GridviewPanel {
@@ -13,7 +13,7 @@ class TestGridview extends GridviewPanel {
         this.element.id = id;
     }
 
-    getComponent(): IFrameworkPart {
+    getComponent(): IPanelPart {
         return {
             update: (params) => {
                 //

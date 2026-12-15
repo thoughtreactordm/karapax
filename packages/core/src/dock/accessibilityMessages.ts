@@ -17,6 +17,14 @@ export interface DockMessages {
     groupRestored(title: string): string;
     groupDocked(title: string): string;
 
+    // --- keyboard commands ---
+    /** A command focused a panel. */
+    panelFocused(title: string): string;
+    /** A command moved a panel (or its group). */
+    panelMoved(title: string): string;
+    /** A command focused an empty group. */
+    emptyGroupFocused(): string;
+
     // --- keyboard-docking narration ---
     /** Target phase: which group is highlighted, and how to proceed. */
     movePickTarget(
@@ -25,6 +33,8 @@ export interface DockMessages {
         current: number,
         total: number
     ): string;
+    /** Keyboard move mode started on a panel. */
+    moveStarted(source: string): string;
     /** Edge phase: which drop position is selected, and how to proceed. */
     movePickEdge(position: Position, target: string): string;
     /** A move committed. */
@@ -56,8 +66,14 @@ export const DEFAULT_MESSAGES: DockMessages = {
     groupRestored: (title) => `${title} restored`,
     groupDocked: (title) => `${title} docked`,
 
+    panelFocused: (title) => `${title} focused`,
+    panelMoved: (title) => `${title} moved`,
+    emptyGroupFocused: () => `Empty group focused`,
+
     movePickTarget: (source, target, current, total) =>
         `Moving ${source}. Target ${target}, ${current} of ${total}. Enter to choose where, Escape to cancel.`,
+    moveStarted: (source) =>
+        `Moving ${source}. Arrows to pick where, Enter to confirm, Escape to cancel.`,
     movePickEdge: (position, target) =>
         `${edgeWhere(position, target)}. Arrows to change, Enter to confirm, Escape to go back.`,
     moveCommitted: (source, target, position) =>

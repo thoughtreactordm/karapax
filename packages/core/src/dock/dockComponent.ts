@@ -19,7 +19,7 @@ import type { IDockPanel } from './dockPanel';
 import { DockPanel } from './dockPanel';
 import type { IDisposable } from '../lifecycle';
 import { CompositeDisposable, Disposable } from '../lifecycle';
-import { Event, Emitter } from '../events';
+import { Event, Emitter, addDisposableListener } from '../events';
 import type { GroupviewPanelState } from './types';
 import { sequentialNumberGenerator } from '../math';
 import { DefaultDockDeserialzier } from './deserializer';
@@ -30,13 +30,17 @@ import type {
     DockDndOverlayEvent,
     DockOptions,
     MovementOptions,
-    DockHeaderPosition} from './options';
+    DockHeaderPosition,
+    LiveRegionEvent,
+} from './options';
 import {
     DockUnhandledDragOverEvent,
     isGroupOptionsWithGroup,
     isGroupOptionsWithPanel,
     isPanelOptionsWithGroup,
-    isPanelOptionsWithPanel
+    isPanelOptionsWithPanel,
+    resolveGap,
+    resolveSpacing,
 } from './options';
 import type {
     Direction,
@@ -65,9 +69,24 @@ import {
 import { DockGroupPanel } from './dockGroupPanel';
 import { DockPanelModel } from './dockPanelModel';
 import { getPanelData } from '../dnd/dataTransfer';
+import type { PanelTransfer } from '../dnd/dataTransfer';
+import type {
+    GroupLock,
+    PlacementContext,
+    PlacementTarget,
+    ZonePanel,
+    ZonePolicy,
+} from './zones';
+import {
+    devWarn,
+    lockFromLegacy,
+    normalizeLock,
+    resolveGroupLock,
+} from './zones';
 import type { Parameters } from '../panel/types';
 import {
     Classnames,
+    onSashGestureEnd,
     toggleClass,
 } from '../dom';
 import type {
@@ -101,14 +120,35 @@ import type { ILiveRegionHost } from './liveRegionService';
 import type { IDragGhostSpec } from '../dnd/backend';
 import { DropTargetAnchorContainer } from '../dnd/dropTargetAnchorContainer';
 import { defaultTheme } from './theme';
+import { LayoutHistory } from './history';
+import type { DockInteractionEvent, DockRect } from './interactions';
+import { DockInteractions, toDockRect } from './interactions';
+import type { DockPanelGeometryChangeEvent } from './panelGeometry';
+import { PanelGeometryTracker } from './panelGeometry';
+import { DockCommands } from './commands';
+import type { DockCommandsApi } from './commands';
+import {
+    LayoutTransactions,
+    type BatchOptions,
+    type DockCommittedEvents,
+    type LayoutChangeEvent,
+    type LayoutChangeReason,
+    type OpenTransaction,
+    type WithReason,
+} from './transaction';
 import type {
+    EdgeGroupAutoHide,
+    EdgeGroupAutoHideOptions,
     EdgeGroupPosition,
     EdgeGroupOptions,
     SerializedEdgeGroups,
     IEdgeGroupHost} from './dockShell';
 import {
+    EDGE_POSITIONS,
+    resolveEdgeGroupAutoHide,
     ShellManager
 } from './dockShell';
+import { EdgeAutoHideController } from './edgeAutoHide';
 import type { DockGroupPanelApi } from '../api/dockGroupPanelApi';
 import type {
     DockTabGroupColorEntry} from './tabGroupAccent';
@@ -181,8 +221,10 @@ export type DockLayoutMutationKind =
     | 'move'
     | 'maximize'
     | 'tab-group'
+    | 'pin'
     | 'load'
-    | 'clear';
+    | 'clear'
+    | 'batch';
 
 /**
  * Who caused an operation: `'user'` for changes driven by direct interaction
@@ -196,6 +238,8 @@ export type DockOrigin = 'user' | 'api';
 export interface DockLayoutMutationEvent {
     readonly kind: DockLayoutMutationKind;
     readonly origin: DockOrigin;
+    /** The reason of the transaction this mutation belongs to. */
+    readonly reason: LayoutChangeReason;
 }
 
 /**
@@ -207,6 +251,38 @@ export interface DockLayoutMutationEvent {
 export interface DockActivePanelChangeEvent {
     readonly panel: IDockPanel | undefined;
     readonly origin: DockOrigin;
+    readonly reason: LayoutChangeReason;
+}
+
+/** A protected zone's slot, held across a restore that doesn't mention it. */
+interface ProtectedSlot {
+    group: DockGroupPanel;
+    entry: { value: DockGroupPanel; disposable: IDisposable };
+    side: Position;
+    size: number;
+}
+
+interface RollbackSnapshot {
+    readonly layout: SerializedDock;
+    readonly text: string;
+    /** Group ids in registration order, which `toJSON()` follows. */
+    readonly groupOrder: string[];
+}
+
+function isThenable(value: unknown): boolean {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        typeof (value as { then?: unknown }).then === 'function'
+    );
+}
+
+export interface DockClearOptions {
+    /**
+     * Keep pinned tabs (and the groups holding them) instead of clearing
+     * them. Off by default: `clear()` removes everything.
+     */
+    readonly keepPinned?: boolean;
 }
 
 /** A spatial (visual) direction for group-to-group navigation. */
@@ -219,6 +295,13 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly orientation: Orientation;
     readonly onDidDrop: Event<DockDidDropEvent>;
     readonly onWillDrop: Event<DockWillDropEvent>;
+    /** Transactional events (what {@link DockApi} exposes). */
+    readonly committed: DockCommittedEvents;
+    /** Undo/redo (W1-19). */
+    readonly history: LayoutHistory;
+    /** Keyboard-first commands (W1-20). */
+    readonly commands: DockCommandsApi;
+    batch<T>(fn: () => T, options?: BatchOptions): T;
     readonly onWillMutateLayout: Event<DockLayoutMutationEvent>;
     readonly onDidMutateLayout: Event<DockLayoutMutationEvent>;
     currentOrigin(): DockOrigin;
@@ -236,6 +319,13 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     readonly onUnhandledDragOver: Event<DockDndOverlayEvent>;
     readonly onDidMovePanel: Event<MovePanelEvent>;
     readonly onDidMaximizedGroupChange: Event<DockMaximizedGroupChangeEvent>;
+    readonly onDidSuspendedChange: Event<boolean>;
+    readonly suspended: boolean;
+    /** A drag or sash resize started (W1-21). Always paired with an end. */
+    readonly onDidStartInteraction: Event<DockInteractionEvent>;
+    readonly onDidEndInteraction: Event<DockInteractionEvent>;
+    /** A panel's content rectangle, visibility or covers changed (W1-21). */
+    readonly onDidPanelGeometryChange: Event<DockPanelGeometryChangeEvent>;
     readonly onDidCreateTabGroup: Event<DockTabGroupChangeEvent>;
     readonly onDidDestroyTabGroup: Event<DockTabGroupChangeEvent>;
     readonly onDidAddPanelToTabGroup: Event<DockTabGroupPanelChangeEvent>;
@@ -257,6 +347,7 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     // lifecycle
     addGroup(options?: AddGroupOptions): DockGroupPanel;
     closeAllGroups(): void;
+    clear(options?: DockClearOptions): void;
     adjacentGroupInDirection(
         group: DockGroupPanel,
         direction: GroupNavigationDirection
@@ -279,6 +370,8 @@ export interface IDockComponent extends IBaseGrid<DockGroupPanel> {
     setEdgeGroupVisible(position: EdgeGroupPosition, visible: boolean): void;
     isEdgeGroupVisible(position: EdgeGroupPosition): boolean;
     removeEdgeGroup(position: EdgeGroupPosition): void;
+    setZonePolicy(id: string, policy: ZonePolicy | undefined): void;
+    removeZone(id: string): void;
 }
 
 export class DockComponent
@@ -329,6 +422,84 @@ export class DockComponent
     // active-panel changes that are not structural mutations).
     private _origin: DockOrigin = 'user';
     private _originDepth = 0;
+
+    /**
+     * The transaction layer. The `onDid*` emitters on this class are the
+     * dock's *internal* signals: they fire immediately, mid-operation, and
+     * the modules build on them. {@link DockApi} exposes the events of
+     * `transactions` instead, which fire only at commit, net of everything
+     * that happened inside the transaction, each tagged with a reason.
+     */
+    readonly transactions = new LayoutTransactions(this);
+    /** Undo/redo (W1-19). Exposed as `api.history`. */
+    readonly history: LayoutHistory;
+    /** Keyboard-first commands (W1-20). Exposed as `api.commands`. */
+    readonly commands: DockCommands;
+    /** A loose (unbracketed) change is waiting for `withOrigin` to finish. */
+    private _looseCommitPending = false;
+    /**
+     * Set while a transaction that can roll back is open: panels removed
+     * inside it are parked here, still alive, and are only disposed once the
+     * transaction commits. A rollback puts them back as they were.
+     */
+    private _parkedPanels:
+        | Map<
+              string,
+              { panel: IDockPanel; renderContainer: OverlayRenderContainer }
+          >
+        | undefined;
+    private _rollingBack = false;
+    /**
+     * Set while a rollback, undo or redo restores a complete layout: empty
+     * rails and protected slots are put back exactly as the layout says.
+     */
+    private _exactRestore = false;
+    /** Set by `removeZone`: protected slots may go. */
+    private _removingZone = false;
+    /** Set while a restore clears the layout: protected slots are handled by the restore. */
+    private _restoring = false;
+
+    private readonly _onDidMutateLayoutCommitted = new Emitter<
+        DockLayoutMutationEvent
+    >();
+    private readonly _onDidLayoutFromJSONCommitted =
+        new Emitter<LayoutChangeEvent>();
+    private readonly _tabGroupEventsCommitted = {
+        create: new Emitter<WithReason<DockTabGroupChangeEvent>>(),
+        destroy: new Emitter<WithReason<DockTabGroupChangeEvent>>(),
+        addPanel: new Emitter<WithReason<DockTabGroupPanelChangeEvent>>(),
+        removePanel: new Emitter<WithReason<DockTabGroupPanelChangeEvent>>(),
+        change: new Emitter<WithReason<DockTabGroupChangeEvent>>(),
+        collapsed: new Emitter<
+            WithReason<DockTabGroupCollapsedChangeEvent>
+        >(),
+    };
+
+    /**
+     * The transactional events behind {@link DockApi}: delivered at commit,
+     * net, in a fixed order, each carrying the transaction's reason.
+     */
+    readonly committed: DockCommittedEvents = {
+        onDidAddPanel: this.transactions.onDidAddPanel,
+        onDidRemovePanel: this.transactions.onDidRemovePanel,
+        onDidAddGroup: this.transactions.onDidAddGroup,
+        onDidRemoveGroup: this.transactions.onDidRemoveGroup,
+        onDidMovePanel: this.transactions.onDidMovePanel,
+        onDidActiveGroupChange: this.transactions.onDidActiveGroupChange,
+        onDidActivePanelChange: this.transactions.onDidActivePanelChange,
+        onDidMaximizedGroupChange: this.transactions.onDidMaximizedGroupChange,
+        onDidLayoutChange: this.transactions.onDidLayoutChange,
+        onDidMutateLayout: this._onDidMutateLayoutCommitted.event,
+        onDidLayoutFromJSON: this._onDidLayoutFromJSONCommitted.event,
+        onDidCreateTabGroup: this._tabGroupEventsCommitted.create.event,
+        onDidDestroyTabGroup: this._tabGroupEventsCommitted.destroy.event,
+        onDidAddPanelToTabGroup: this._tabGroupEventsCommitted.addPanel.event,
+        onDidRemovePanelFromTabGroup:
+            this._tabGroupEventsCommitted.removePanel.event,
+        onDidTabGroupChange: this._tabGroupEventsCommitted.change.event,
+        onDidTabGroupCollapsedChange:
+            this._tabGroupEventsCommitted.collapsed.event,
+    };
     private readonly _onWillMutateLayout =
         new Emitter<DockLayoutMutationEvent>();
     readonly onWillMutateLayout: Event<DockLayoutMutationEvent> =
@@ -398,30 +569,48 @@ export class DockComponent
 
     fireDidCreateTabGroup(event: DockTabGroupChangeEvent): void {
         this._onDidCreateTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.create.fire({ ...event, reason })
+        );
     }
 
     fireDidDestroyTabGroup(event: DockTabGroupChangeEvent): void {
         this._onDidDestroyTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.destroy.fire({ ...event, reason })
+        );
     }
 
     fireDidAddPanelToTabGroup(event: DockTabGroupPanelChangeEvent): void {
         this._onDidAddPanelToTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.addPanel.fire({ ...event, reason })
+        );
     }
 
     fireDidRemovePanelFromTabGroup(
         event: DockTabGroupPanelChangeEvent
     ): void {
         this._onDidRemovePanelFromTabGroup.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.removePanel.fire({ ...event, reason })
+        );
     }
 
     fireDidTabGroupChange(event: DockTabGroupChangeEvent): void {
         this._onDidTabGroupChange.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.change.fire({ ...event, reason })
+        );
     }
 
     fireDidTabGroupCollapsedChange(
         event: DockTabGroupCollapsedChangeEvent
     ): void {
         this._onDidTabGroupCollapsedChange.fire(event);
+        this.passthrough((reason) =>
+            this._tabGroupEventsCommitted.collapsed.fire({ ...event, reason })
+        );
     }
 
     private readonly _onDidMaximizedGroupChange =
@@ -429,7 +618,42 @@ export class DockComponent
     readonly onDidMaximizedGroupChange = this._onDidMaximizedGroupChange.event;
 
     private readonly _shellManager: ShellManager | undefined;
+    private readonly _edgeAutoHide: EdgeAutoHideController | undefined;
+    /**
+     * Rails whose last panel left during the open transaction. Checked when
+     * the outermost mutation finishes; a rail that got a panel back in the
+     * meantime stays.
+     */
+    private readonly _emptiedEdgeRails = new Set<EdgeGroupPosition>();
+    /** A restore ran in this transaction: check every rail, not just emptied ones. */
+    private _sweepAllEdgeRails = false;
+    /**
+     * Options of rails removed for being empty, by position, so a drop on
+     * that edge brings the rail back as it was. Kept for the dock's lifetime.
+     */
+    private readonly _removedEdgeRails = new Map<
+        EdgeGroupPosition,
+        EdgeGroupOptions
+    >();
+    private _overlayEdgeKey = '';
+    private readonly _onDidEdgeOverlayChange = new Emitter<void>();
+    /**
+     * Internal: the set of rails revealed as overlays changed. The panel
+     * geometry event (W1-21) reports {@link overlayEdgeGroups} as `coveredBy`.
+     */
+    readonly onDidEdgeOverlayChange: Event<void> =
+        this._onDidEdgeOverlayChange.event;
     private _inShellLayout = false;
+    private _suspended = false;
+    private _relayoutOnResume = false;
+    private _pendingLayout: { width: number; height: number } | undefined;
+    /**
+     * Whether the host has laid the dock out at a real (non-zero) size.
+     * Until then (and until the shell has measured itself) the grid sits at
+     * its 100x100 minimum, and a split made at that size stays lopsided
+     * when the grid grows.
+     */
+    private _hostSized = false;
 
     private readonly _onDidRemoveGroup = new Emitter<DockGroupPanel>();
     readonly onDidRemoveGroup: Event<DockGroupPanel> =
@@ -439,8 +663,51 @@ export class DockComponent
     readonly onDidAddGroup: Event<DockGroupPanel> =
         this._onDidAddGroup.event;
 
+    private readonly _onDidSuspendedChange = new Emitter<boolean>();
+    /**
+     * Fires synchronously when the dock is suspended or resumed: before the
+     * core freezes, and after it has caught up on resume. Hosts use it to
+     * pause and resume the content they render into panels.
+     */
+    readonly onDidSuspendedChange: Event<boolean> =
+        this._onDidSuspendedChange.event;
+
     private readonly _onDidOptionsChange = new Emitter<void>();
     readonly onDidOptionsChange: Event<void> = this._onDidOptionsChange.event;
+
+    /** Drags and sash resizes, reported as start/end pairs (W1-21). */
+    private readonly _interactions: DockInteractions;
+    get onDidStartInteraction(): Event<DockInteractionEvent> {
+        return this._interactions.onDidStart;
+    }
+    get onDidEndInteraction(): Event<DockInteractionEvent> {
+        return this._interactions.onDidEnd;
+    }
+
+    /** Panel content rectangles, reported once per frame when they change (W1-21). */
+    private readonly _geometry = new PanelGeometryTracker({
+        isSuspended: () => this._suspended,
+        panels: () => this.panels,
+        measure: (panel) => {
+            const rect = this.panelContentRect(panel);
+            return {
+                rect,
+                visible:
+                    panel.api.isVisible && rect.width > 0 && rect.height > 0,
+            };
+        },
+        covers: () =>
+            this.overlayEdgeGroups.map(({ position, group, rect }) => ({
+                cover: {
+                    kind: 'edge-rail' as const,
+                    position,
+                    rect: toDockRect(rect),
+                },
+                contains: (panel: IDockPanel) => panel.group === group,
+            })),
+    });
+    readonly onDidPanelGeometryChange: Event<DockPanelGeometryChangeEvent> =
+        this._geometry.onDidChange;
 
     private readonly _onDidActiveGroupChange = new Emitter<
         DockGroupPanel | undefined
@@ -538,18 +805,30 @@ export class DockComponent
     // through these. Engine guards (e.g. disableDnd) run on the component
     // ahead of the dispatch.
     fireWillDragPanel(event: TabDragEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillDragPanel.fire(event);
     }
 
     fireWillDragGroup(event: GroupDragEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillDragGroup.fire(event);
     }
 
     fireWillDrop(event: DockWillDropEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillDrop.fire(event);
     }
 
     fireWillShowOverlay(event: DockWillShowOverlayLocationEvent): void {
+        if (!this.isUserDriven()) {
+            return;
+        }
         this._onWillShowOverlay.fire(event);
     }
 
@@ -663,8 +942,22 @@ export class DockComponent
         );
     }
 
-    announce(message: string): void {
-        this._moduleRegistry.services.liveRegionService?.announce(message);
+    announce(
+        message: string,
+        politeness?: 'polite' | 'assertive'
+    ): void {
+        this._moduleRegistry.services.liveRegionService?.announce(
+            message,
+            politeness
+        );
+    }
+
+    /** Announce a panel event through the `getAnnouncement` / `messages` hooks. */
+    announceEvent(panel: IDockPanel, kind: LiveRegionEvent['kind']): void {
+        this._moduleRegistry.services.liveRegionService?.announceEvent(
+            panel,
+            kind
+        );
     }
 
     dockPanel(
@@ -692,6 +985,59 @@ export class DockComponent
         this._bufferOnDidLayoutChange.fire();
     }
 
+    /** The maximized group, if any. */
+    maximizedGroup(): DockGroupPanel | undefined {
+        if (!this.hasMaximizedGroup()) {
+            return undefined;
+        }
+        return this.groups.find((group) => this.isMaximizedGroup(group));
+    }
+
+    /**
+     * `onWill*` events are a veto on user input. While code is driving the
+     * layout (any transaction whose reason is not `'user'`) they are skipped,
+     * so a code-driven change is never vetoed halfway through.
+     */
+    private isUserDriven(): boolean {
+        const tx = this.transactions.current;
+        return !tx || tx.reason === 'user';
+    }
+
+    /** The reason a change made right now would be tagged with. */
+    currentReason(): LayoutChangeReason {
+        return this.transactions.current?.reason ?? this._origin;
+    }
+
+    /**
+     * Deliver an event that is not derived from the before/after comparison:
+     * held until the open transaction commits (or fired at once when there is
+     * none), with the transaction's reason.
+     */
+    private passthrough(fire: (reason: LayoutChangeReason) => void): void {
+        const tx = this.transactions.current;
+        if (tx) {
+            tx.passthrough.push(fire);
+        } else {
+            fire(this._origin);
+        }
+    }
+
+    /**
+     * An internal signal fired. Inside a transaction the commit picks the
+     * change up; outside one, commit it now (or when the enclosing
+     * `withOrigin` call ends, so a multi-step operation is reported once).
+     */
+    private noteLooseChange(): void {
+        if (this.transactions.current) {
+            return;
+        }
+        if (this._originDepth > 0) {
+            this._looseCommitPending = true;
+            return;
+        }
+        this.transactions.commitLoose(this._origin);
+    }
+
     constructor(container: HTMLElement, options: DockComponentOptions) {
         super(container, {
             proportionalLayout: true,
@@ -701,12 +1047,24 @@ export class DockComponent
                 : undefined,
             disableAutoResizing: options.disableAutoResizing,
             locked: options.locked,
-            margin: options.theme?.gap ?? 0,
+            margin: resolveGap(options),
             className: options.className,
         });
 
         this._options = options;
         this._tabGroupColorPalette = buildTabGroupColorPalette(options);
+        const transactions = this.transactions;
+        this.history = new LayoutHistory(
+            {
+                toJSON: () => this.toJSON(),
+                get inTransaction() {
+                    return transactions.current !== undefined;
+                },
+                applyHistoryLayout: (layout, reason) =>
+                    this.applyHistoryLayout(layout, reason),
+            },
+            options.history
+        );
 
         // Internal seam: defaults to the full set, but tests can supply a
         // subset to assert every module is independently removable (and the
@@ -736,13 +1094,30 @@ export class DockComponent
             container,
             this.element,
             (w, h) => this._layoutFromShell(w, h),
-            options.theme?.gap ?? 0,
+            resolveGap(options),
             options.theme?.edgeGroupCollapsedSize
         );
         // The shell wraps the dock element, so move the popup anchor
         // into the shell so overflow dropdowns in edge groups position correctly
         this.popupService.updateRoot(this._shellManager.element);
         this._shellThemeClassnames = new Classnames(this._shellManager.element);
+
+        const shell = this._shellManager;
+        this._edgeAutoHide = new EdgeAutoHideController({
+            rootElement: shell.element,
+            getElement: (position) => shell.getEdgeGroupElement(position),
+            getSash: (position) => shell.getEdgeGroupSash(position),
+            getAutoHide: (position) =>
+                resolveEdgeGroupAutoHide(shell.getEdgeGroupAutoHide(position)),
+            isCollapsed: (position) => shell.isEdgeGroupCollapsed(position),
+            setCollapsed: (position, collapsed) => {
+                const group = this._edgeGroupService?.get(position);
+                if (group) {
+                    this.setEdgeGroupCollapsed(group, collapsed);
+                }
+            },
+        });
+        this.addDisposables(this._edgeAutoHide, this._onDidEdgeOverlayChange);
 
         // Anchor the overlay container to the shell element so that edge groups
         // (which live outside this.element in the shell layout) are covered when
@@ -760,6 +1135,53 @@ export class DockComponent
         toggleClass(this.element, 'kx-debug', !!options.debug);
 
         this.updateTheme();
+        this.setSuspended(!!options.suspended);
+
+        // lock.resize pins locked groups and rails for the whole sash
+        // gesture, and one sash drag, however many resize steps it takes, is
+        // one undo step. Capture phase: this runs before the splitview reads
+        // the constraints and moves anything on its own pointerdown.
+        this.addDisposables(
+            addDisposableListener(
+                this.rootElement,
+                'pointerdown',
+                (event) => {
+                    const target = event.target as Element | null;
+                    if (!target?.closest?.('.kx-sash')) {
+                        return;
+                    }
+                    const frozen = this.freezeResizeLocked();
+                    this.history.beginGesture();
+                    onSashGestureEnd(this.rootElement.ownerDocument, () => {
+                        if (frozen) {
+                            this.releaseResizeLocked();
+                        }
+                        this.history.endGesture();
+                    });
+                },
+                true
+            )
+        );
+
+        // Drags and sash resizes as start/end pairs; also sets
+        // `data-dragging` / `data-resizing` on the root and the iframe
+        // shield.
+        this._interactions = new DockInteractions({
+            id: this.id,
+            rootElement: this.rootElement,
+            iframeShield: () => !!this.options.iframeShield,
+            visiblePanels: (within) => this.visiblePanels(within),
+            hasPanel: (panel) => this.panels.includes(panel),
+            contentRect: (panel) => this.panelContentRect(panel),
+            contentHosts: () => [
+                ...this.groups.map((group) => group.model.contentElement),
+                ...this.overlayRenderContainer.elements,
+            ],
+            didMoveSash: () => this._geometry.schedule(),
+        });
+        this.addDisposables(
+            this._interactions.onDidEnd(() => this._geometry.schedule())
+        );
 
         if (options.debug) {
             this.addDisposables(new StrictEventsSequencing(this));
@@ -811,6 +1233,34 @@ export class DockComponent
                 this.fireLayoutChange();
             }),
             this._onDidOptionsChange,
+            this._onDidSuspendedChange,
+            this.transactions,
+            this._onDidMutateLayoutCommitted,
+            this._onDidLayoutFromJSONCommitted,
+            ...Object.values(this._tabGroupEventsCommitted),
+            this._bufferOnDidLayoutChange.onDidRequest(() => {
+                this.transactions.requestLayoutChange(this._origin);
+            }),
+            this._bufferOnDidLayoutChange.onEvent(() => {
+                this.transactions.deliverLayoutChange();
+            }),
+            Event.any<unknown>(
+                this.onDidAdd,
+                this.onDidRemove,
+                this.onDidActiveChange,
+                this.onDidMaximizedChange,
+                this._onDidAddPanel.event,
+                this._onDidRemovePanel.event,
+                this._onDidAddGroup.event,
+                this._onDidRemoveGroup.event,
+                this._onDidActivePanelChange.event,
+                this._onDidMovePanel.event
+            )(() => {
+                this.noteLooseChange();
+            }),
+            this._onDidMovePanel.event((event) => {
+                this.transactions.current?.moved.add(event.panel);
+            }),
             this.onDidAdd((event) => {
                 if (!this._moving) {
                     this._onDidAddGroup.fire(event);
@@ -850,8 +1300,33 @@ export class DockComponent
                 // down.
                 this._moduleRegistry.dispose();
                 this._shellManager?.dispose();
-            })
+            }),
+            this.history
         );
+        // Layout passes that can move a panel without resizing it. Groups
+        // report their own resizes and tab switches (see createGroup).
+        const win = this.rootElement.ownerDocument.defaultView;
+        // (The tracker itself is disposed in dispose(), with the interactions.)
+        this.addDisposables(
+            Event.any<unknown>(
+                this.onDidAdd,
+                this.onDidRemove,
+                this.onDidMaximizedChange,
+                this._onDidAddGroup.event,
+                this._onDidRemoveGroup.event,
+                this._onDidMovePanel.event
+            )(() => this._geometry.schedule()),
+            ...(win
+                ? [
+                      addDisposableListener(win, 'resize', () =>
+                          this._geometry.schedule()
+                      ),
+                  ]
+                : [])
+        );
+
+        this.commands = new DockCommands(this);
+        this.addDisposables(this.commands);
 
         // Root edge-drop wiring lives with its (optional) module — guard it so
         // the module is independently removable.
@@ -864,6 +1339,10 @@ export class DockComponent
                         event.position === 'center'
                     ) {
                         // option only available when no panels in primary grid
+                        return;
+                    }
+
+                    if (!this.isUserDriven()) {
                         return;
                     }
 
@@ -888,7 +1367,9 @@ export class DockComponent
                         kind: 'edge',
                     });
 
-                    this._onWillDrop.fire(willDropEvent);
+                    if (this.isUserDriven()) {
+                        this._onWillDrop.fire(willDropEvent);
+                    }
 
                     if (willDropEvent.defaultPrevented) {
                         return;
@@ -896,17 +1377,35 @@ export class DockComponent
 
                     const data = getPanelData();
 
+                    if (
+                        data &&
+                        data.viewId === this.id &&
+                        !this.canDropAtRoot()
+                    ) {
+                        return;
+                    }
+
+                    if (
+                        data &&
+                        data.viewId === this.id &&
+                        data.panelId &&
+                        !data.tabGroupId &&
+                        this.routeDroppedPanel(data.groupId, data.panelId, {
+                            group: undefined,
+                            position: event.position,
+                        })
+                    ) {
+                        return;
+                    }
+
                     if (data) {
-                        this.moveGroupOrPanel({
-                            from: {
+                        this.moveToRoot(
+                            {
                                 groupId: data.groupId,
                                 panelId: data.panelId ?? undefined,
                             },
-                            to: {
-                                group: this.orthogonalize(event.position),
-                                position: 'center',
-                            },
-                        });
+                            event.position
+                        );
                     } else {
                         this._onDidDrop.fire(
                             new DockDidDropEvent({
@@ -938,6 +1437,50 @@ export class DockComponent
                 // Edge group visibility is managed via setEdgeGroupVisible
                 break;
         }
+    }
+
+    /**
+     * Move a panel (or a whole group) to the layout's outer edge at
+     * `position`, as a drop on the root does: beside the whole grid, or into
+     * the rail on that edge when one was removed for being empty.
+     */
+    moveToRoot(
+        from: { groupId: string; panelId?: string },
+        position: Position
+    ): void {
+        if (position !== 'center' && this._removedEdgeRails.has(position)) {
+            // A rail was removed from this edge for being empty: the drop
+            // brings it back instead of splitting the grid.
+            this.mutation('move', () => {
+                const rail = this.restoreRemovedEdgeRail(
+                    position as EdgeGroupPosition
+                );
+                if (!rail) {
+                    return;
+                }
+                this.moveGroupOrPanel({
+                    from,
+                    to: { group: rail, position: 'center' },
+                });
+            });
+            return;
+        }
+        this.moveGroupOrPanel({
+            from,
+            to: { group: this.orthogonalize(position), position: 'center' },
+        });
+    }
+
+    /** Keyboard move mode: preview a root target (see the root drop module). */
+    showRootMoveTarget(
+        zones: readonly Position[],
+        hover: Position | null
+    ): void {
+        this._rootDropTargetService?.showMoveTarget(zones, hover);
+    }
+
+    clearRootMoveTarget(): void {
+        this._rootDropTargetService?.clearMoveTarget();
     }
 
     private orthogonalize(
@@ -1002,8 +1545,26 @@ export class DockComponent
             this.updateDragAndDropState();
         }
 
+        if ('suspended' in options) {
+            this.setSuspended(!!options.suspended);
+        }
+
+        if ('history' in options) {
+            this.history.configure(options.history);
+        }
+
+        if ('zones' in options) {
+            for (const group of this.groups) {
+                group.model.refreshZoneState();
+            }
+        }
+
         if ('theme' in options) {
             this.updateTheme();
+        }
+
+        if ('spacing' in options && !('theme' in options)) {
+            this.updateSpacing();
         }
 
         if (
@@ -1027,7 +1588,74 @@ export class DockComponent
 
         this._onDidOptionsChange.fire();
 
+        // Options can change geometry, so the grid is laid out again at its
+        // current size. Toggling `suspended` alone changes none, and a
+        // suspended dock defers the pass until it resumes.
+        const onlySuspended = Object.keys(options).every(
+            (key) => key === 'suspended'
+        );
+        if (onlySuspended) {
+            return;
+        }
+        if (this._suspended) {
+            this._relayoutOnResume = true;
+            return;
+        }
         this._layoutFromShell(this.gridview.width, this.gridview.height);
+    }
+
+    /** Whether the dock is frozen. See {@link DockOptions.suspended}. */
+    get suspended(): boolean {
+        return this._suspended;
+    }
+
+    private setSuspended(suspended: boolean): void {
+        if (this._suspended === suspended) {
+            return;
+        }
+        this._suspended = suspended;
+
+        if (suspended) {
+            this._onDidSuspendedChange.fire(true);
+            this._bufferOnDidLayoutChange.pause();
+            this._shellManager?.setSuspended(
+                true,
+                !this._hostSized && !this._shellManager.hasMeasuredSize
+            );
+            return;
+        }
+
+        // Reconnect the observers. When the shell can be measured this lays
+        // out once at its current size, which supersedes any layout() call
+        // remembered while suspended. A shell that cannot be measured (hidden
+        // or detached) gets the last remembered request instead.
+        const widthBefore = this.gridview.width;
+        const heightBefore = this.gridview.height;
+        const measured = this._shellManager?.setSuspended(false) ?? false;
+        const pending = this._pendingLayout;
+        this._pendingLayout = undefined;
+        if (!measured && pending) {
+            this.layout(pending.width, pending.height);
+        }
+        if (this._relayoutOnResume) {
+            this._relayoutOnResume = false;
+            this._layoutFromShell(this.gridview.width, this.gridview.height);
+        }
+
+        // One coalesced onDidLayoutChange for everything held back, and for
+        // a size that changed while nothing was watching it. (A plain
+        // container resize does not fire the event on a live dock; a resume
+        // does, so hosts can treat it as "geometry may have moved".)
+        if (
+            this.gridview.width !== widthBefore ||
+            this.gridview.height !== heightBefore
+        ) {
+            this._bufferOnDidLayoutChange.fire();
+        }
+        this._bufferOnDidLayoutChange.resume();
+        this._onDidSuspendedChange.fire(false);
+        // One catch-up report for whatever moved while suspended.
+        this._geometry.schedule();
     }
 
     override layout(
@@ -1035,12 +1663,29 @@ export class DockComponent
         height: number,
         forceResize?: boolean | undefined
     ): void {
+        // A suspended dock defers layout() - except the first one at a real
+        // size: there is no earlier layout to keep, and panels added before
+        // it would split against the empty grid's 100x100 minimum.
+        const sized = width > 0 && height > 0;
+        const firstSize =
+            sized &&
+            !this._hostSized &&
+            !this._shellManager?.hasMeasuredSize;
+        if (this._suspended && !this._inShellLayout && !firstSize) {
+            this._pendingLayout = { width, height };
+            return;
+        }
+
         if (this._shellManager && !this._inShellLayout) {
             this._shellManager.layout(width, height);
         } else {
             super.layout(width, height, forceResize);
         }
-
+        if (sized && !this._inShellLayout) {
+            this._hostSized = true;
+        }
+        // Undefined while the base constructor lays out the empty grid.
+        this._geometry?.schedule();
     }
 
     private _layoutFromShell(width: number, height: number): void {
@@ -1076,18 +1721,24 @@ export class DockComponent
         }
 
         return this.mutation('add', () => {
-            const group = this.createGroup({ id: options.id });
+            const group = this.createGroup({
+                id: options.id,
+                zone: options.zone,
+            });
             group.model.location = { type: 'edge', position };
             group.model.headerPosition = position;
 
-            // Collapse when the group becomes empty
+            // Collapse when the group becomes empty, and queue it for
+            // removeWhenEmpty.
             const autoCollapseDisposable = group.model.onDidRemovePanel(() => {
                 if (group.model.isEmpty) {
                     this.setEdgeGroupCollapsed(group, true);
+                    this.didEmptyEdgeRail(position);
                 }
             });
 
             service.add(position, group, autoCollapseDisposable);
+            this._removedEdgeRails.delete(position);
             this._onDidAddGroup.fire(group);
 
             this._shellManager!.addEdgeView(
@@ -1095,6 +1746,7 @@ export class DockComponent
                 options,
                 group as IEdgeGroupHost
             );
+            this._edgeAutoHide?.refresh();
 
             return group.api;
         });
@@ -1140,31 +1792,789 @@ export class DockComponent
                     skipDispose: false,
                 });
             }
+            this.detachEdgeRail(position, group);
+        });
+        // Removed on purpose: a drop on this edge should not bring it back.
+        this._removedEdgeRails.delete(position);
+    }
 
-            // Remove from the shell splitview
-            this._shellManager!.removeEdgeView(position);
+    private detachEdgeRail(
+        position: EdgeGroupPosition,
+        group: DockGroupPanel
+    ): void {
+        // Remove from the shell splitview
+        this._shellManager!.removeEdgeView(position);
 
-            // Clean up service-tracked state + group itself
-            service.remove(position);
-            group.dispose();
-            this._groups.delete(group.id);
-            this._onDidRemoveGroup.fire(group);
+        // Clean up service-tracked state + group itself
+        this._edgeGroupService!.remove(position);
+        this._emptiedEdgeRails.delete(position);
+        group.dispose();
+        this._groups.delete(group.id);
+        this._onDidRemoveGroup.fire(group);
+        this._edgeAutoHide?.refresh();
+        this._syncEdgeOverlays();
+    }
+
+    /** Whether the rail's zone policy guarantees it is never removed. */
+    private isProtectedEdgeZone(zone: string | undefined): boolean {
+        return this.isProtectedZone(zone);
+    }
+
+    // #region keyboard commands (W1-20)
+
+    /**
+     * Every group in command order, read from the model (no DOM walking):
+     * the left rail, the top rail, the grid in tree order, the bottom rail,
+     * the right rail. `shown` is false for a hidden rail or a grid view the
+     * host hid; a view hidden only by maximizing counts as shown.
+     */
+    commandGroups(): { group: DockGroupPanel; shown: boolean }[] {
+        const rail = (position: EdgeGroupPosition) => {
+            const group = this._edgeGroupService?.get(position);
+            return group
+                ? [{ group, shown: this.isEdgeGroupVisible(position) }]
+                : [];
+        };
+        const grid = this.gridview.leaves().map((leaf) => ({
+            group: leaf.view as DockGroupPanel,
+            shown: leaf.visible,
+        }));
+        return [
+            ...rail('left'),
+            ...rail('top'),
+            ...grid,
+            ...rail('bottom'),
+            ...rail('right'),
+        ];
+    }
+
+    /** The internal group of the rail on `position`. */
+    edgeGroup(position: EdgeGroupPosition): DockGroupPanel | undefined {
+        return this._edgeGroupService?.get(position);
+    }
+
+    edgePositionOf(group: DockGroupPanel): EdgeGroupPosition | undefined {
+        return this._edgeGroupService?.findPositionOf(group);
+    }
+
+    /** The rail's slot element in the shell (kept on screen while collapsed). */
+    edgeGroupElement(position: EdgeGroupPosition): HTMLElement | undefined {
+        return this._shellManager?.getEdgeGroupElement(position);
+    }
+
+    /** Grow a docked rail by `delta` pixels against the grid. */
+    resizeEdgeGroupBy(position: EdgeGroupPosition, delta: number): number {
+        return this._shellManager?.resizeEdgeGroupBy(position, delta) ?? 0;
+    }
+
+    /**
+     * The grid edge of `group` facing `side`: the groups on each side of it
+     * and a way to move it. `undefined` when the group is on the grid's
+     * outer edge on that side.
+     */
+    gridEdgeBeside(
+        group: DockGroupPanel,
+        side: Position
+    ):
+        | {
+              grow: DockGroupPanel[];
+              shrink: DockGroupPanel[];
+              resize(delta: number): number;
+          }
+        | undefined {
+        const location = this.gridview.locationOf(group);
+        if (!location) {
+            return undefined;
+        }
+        const edge = this.gridview.edgeBeside(location, side);
+        if (!edge) {
+            return undefined;
+        }
+        const { parent, index, neighbour } = edge;
+        return {
+            grow: this.gridview.viewsAt([...parent, index]) as DockGroupPanel[],
+            shrink: this.gridview.viewsAt([
+                ...parent,
+                neighbour,
+            ]) as DockGroupPanel[],
+            resize: (delta) =>
+                this.gridview.resizeChildPair(parent, index, neighbour, delta),
+        };
+    }
+
+    // #endregion
+
+    // #region zones and locks (W1-17)
+
+    zonePolicy(zone: string | undefined): ZonePolicy | undefined {
+        return zone === undefined ? undefined : this.options.zones?.[zone];
+    }
+
+    isProtectedZone(zone: string | undefined): boolean {
+        return !!this.zonePolicy(zone)?.protected;
+    }
+
+    /** The lock in effect: own flags, then the zone's, then `false`. */
+    getGroupLock(group: DockGroupPanel): GroupLock {
+        return resolveGroupLock(
+            group.model.ownLock,
+            this.zonePolicy(group.model.zone)?.lock
+        );
+    }
+
+    setGroupLock(group: DockGroupPanel, lock: Partial<GroupLock>): void {
+        group.model.setOwnLock(lock);
+        this._bufferOnDidLayoutChange.fire();
+    }
+
+    setGroupZone(group: DockGroupPanel, zone: string | undefined): void {
+        zone = zone || undefined;
+        if (group.model.zone === zone) {
+            return;
+        }
+        group.model.zone = zone;
+        const position = this._edgeGroupService?.findPositionOf(group);
+        if (position) {
+            this._shellManager!.setEdgeGroupZone(position, zone);
+        }
+        this._bufferOnDidLayoutChange.fire();
+    }
+
+    /** Add, replace or (with `undefined`) drop a zone's policy. */
+    setZonePolicy(id: string, policy: ZonePolicy | undefined): void {
+        const zones = { ...this.options.zones };
+        if (policy) {
+            zones[id] = policy;
+        } else {
+            delete zones[id];
+        }
+        this._options = { ...this._options, zones };
+        this.refreshZoneState();
+    }
+
+    /**
+     * Remove every group and rail in the zone, with their panels. The only
+     * way a protected zone goes away.
+     */
+    removeZone(id: string): void {
+        this.mutation('remove', () => {
+            const removing = this._removingZone;
+            this._removingZone = true;
+            try {
+                for (const group of [...this.groups]) {
+                    if (group.model.zone !== id) {
+                        continue;
+                    }
+                    const position =
+                        this._edgeGroupService?.findPositionOf(group);
+                    if (position) {
+                        this.removeEdgeGroup(position);
+                    } else if (this._groups.has(group.id)) {
+                        this.doRemoveGroup(group);
+                    }
+                }
+            } finally {
+                this._removingZone = removing;
+            }
         });
     }
 
+    private refreshZoneState(): void {
+        for (const group of this.groups) {
+            group.model.refreshZoneState();
+        }
+    }
+
+    /**
+     * Pin every resize-locked group and rail at its current size. Returns
+     * `false` (and pins nothing) when no group is resize-locked.
+     */
+    private freezeResizeLocked(): boolean {
+        const locked = this.groups.filter((group) => this.isGroupSizeLocked(group));
+        if (locked.length === 0) {
+            return false;
+        }
+        const rails: EdgeGroupPosition[] = [];
+        for (const group of locked) {
+            const position = this._edgeGroupService?.findPositionOf(group);
+            if (position) {
+                rails.push(position);
+            } else {
+                group.setFrozenSize({ width: group.width, height: group.height });
+            }
+        }
+        const gridFrozen = rails.length < locked.length;
+        this._shellManager?.freezeSizes({
+            rails,
+            center: gridFrozen
+                ? {
+                      minimumWidth: this.gridview.minimumWidth,
+                      maximumWidth: this.gridview.maximumWidth,
+                      minimumHeight: this.gridview.minimumHeight,
+                      maximumHeight: this.gridview.maximumHeight,
+                  }
+                : undefined,
+        });
+        return true;
+    }
+
+    private releaseResizeLocked(): void {
+        for (const group of this.groups) {
+            group.setFrozenSize(undefined);
+        }
+        this._shellManager?.freezeSizes(undefined);
+    }
+
+    /** Whether sashes must leave this group's size alone. */
+    isGroupSizeLocked(group: DockGroupPanel): boolean {
+        return this.getGroupLock(group).resize;
+    }
+
+    /**
+     * The last group of a protected zone, which stays as an empty slot
+     * instead of being disposed.
+     */
+    private isProtectedSlot(group: DockGroupPanel): boolean {
+        const zone = group.model.zone;
+        if (!this.isProtectedZone(zone)) {
+            return false;
+        }
+        return !this.groups.some(
+            (other) => other !== group && other.model.zone === zone
+        );
+    }
+
+    toZonePanel(panel: IDockPanel): ZonePanel {
+        return {
+            id: panel.id,
+            component: panel.view.contentComponent,
+            title: panel.title,
+            params: panel.params,
+            panel,
+        };
+    }
+
+    /** The panels a drag carries: one panel, a tab group or a whole group. */
+    private draggedPanels(
+        source: DockGroupPanel,
+        data: PanelTransfer
+    ): IDockPanel[] {
+        if (data.panelId) {
+            const panel = source.panels.find((p) => p.id === data.panelId);
+            return panel ? [panel] : [];
+        }
+        if (data.tabGroupId) {
+            const tabGroup = source.model
+                .getTabGroups()
+                .find((tg) => tg.id === data.tabGroupId);
+            const ids = new Set(tabGroup?.panelIds ?? []);
+            return source.panels.filter((p) => ids.has(p.id));
+        }
+        return [...source.panels];
+    }
+
+    /**
+     * Zone rules for a drag from this dock landing in `targetZone`: a
+     * protected zone's panels stay in it, `accepts` filters what comes in,
+     * and a `move`-locked group can't be dragged.
+     */
+    private zoneRulesAllow(
+        data: PanelTransfer,
+        targetZone: string | undefined
+    ): boolean {
+        const source = this._groups.get(data.groupId)?.value;
+        if (!source) {
+            return true;
+        }
+        if (
+            data.panelId === null &&
+            !data.tabGroupId &&
+            this.getGroupLock(source).move
+        ) {
+            return false;
+        }
+        const sourceZone = source.model.zone;
+        if (sourceZone === targetZone) {
+            return true;
+        }
+        if (this.isProtectedZone(sourceZone)) {
+            return false;
+        }
+        const accepts = this.zonePolicy(targetZone)?.accepts;
+        if (!accepts) {
+            return true;
+        }
+        return this.draggedPanels(source, data).every((panel) =>
+            accepts(this.toZonePanel(panel))
+        );
+    }
+
+    /**
+     * Whether the current drag may land on `group` at `position`. `kind`
+     * `'content'` with a non-center position splits beside the group;
+     * everything else stacks into it.
+     */
+    canDropOnGroup(
+        group: DockGroupPanel,
+        position: Position,
+        kind: DockGroupDropLocation
+    ): boolean {
+        const data = getPanelData();
+        const internal = !!data && data.viewId === this.id;
+        const lock = this.getGroupLock(group);
+        const stacking = kind !== 'content' || position === 'center';
+        if (stacking) {
+            const reorder = internal && data!.groupId === group.id;
+            if (lock.stack && !reorder) {
+                return false;
+            }
+        } else if (lock.split) {
+            return false;
+        }
+        if (!internal) {
+            // External drags are the host's call (onUnhandledDragOver).
+            return true;
+        }
+        return this.zoneRulesAllow(data!, group.model.zone);
+    }
+
+    /** Whether the current drag may land on the dock's outer edge. */
+    canDropAtRoot(): boolean {
+        const data = getPanelData();
+        if (!data || data.viewId !== this.id) {
+            return true;
+        }
+        return this.zoneRulesAllow(data, undefined);
+    }
+
+    /**
+     * Whether moving `panels` into (or beside) `group` keeps zone and lock
+     * rules, as a user gesture would have to. Used to vet resolver results.
+     */
+    private placementAllowed(
+        panels: ZonePanel[],
+        sourceGroup: DockGroupPanel | undefined,
+        target: DockGroupPanel,
+        position: Position
+    ): boolean {
+        const lock = this.getGroupLock(target);
+        if (position === 'center') {
+            if (lock.stack && sourceGroup !== target) {
+                return false;
+            }
+        } else if (lock.split) {
+            return false;
+        }
+        const targetZone = target.model.zone;
+        const sourceZone = sourceGroup?.model.zone;
+        if (sourceGroup && sourceZone === targetZone) {
+            return true;
+        }
+        if (sourceGroup && this.isProtectedZone(sourceZone)) {
+            return false;
+        }
+        const accepts = this.zonePolicy(targetZone)?.accepts;
+        return !accepts || panels.every((panel) => accepts(panel));
+    }
+
+    /**
+     * Run the host's `placementResolver` and turn its answer into a
+     * concrete target. Returns `'reject'`, a target, or `undefined` for
+     * "use the proposed target".
+     */
+    private resolvePlacement(
+        panel: ZonePanel,
+        sourceGroup: DockGroupPanel | undefined,
+        context: PlacementContext
+    ):
+        | 'reject'
+        | { group: DockGroupPanel; position: Position; index?: number }
+        | undefined {
+        const resolver = this.options.placementResolver;
+        if (!resolver) {
+            return undefined;
+        }
+        const result = resolver(panel, context);
+        if (result === undefined) {
+            return undefined;
+        }
+        const fallback = (why: string) => {
+            devWarn(
+                `placementResolver result for panel '${panel.id}' ${why}; using the default target`
+            );
+            return undefined;
+        };
+        if (result === 'reject') {
+            return context.source === 'drop'
+                ? 'reject'
+                : fallback("is 'reject', which only applies to drops");
+        }
+        let target:
+            | { group: DockGroupPanel; position: Position; index?: number }
+            | undefined;
+        if ('zone' in result) {
+            const groups = this.groups.filter(
+                (g) => g.model.zone === result.zone
+            );
+            if (groups.length === 0) {
+                return fallback(`names zone '${result.zone}', which has no groups`);
+            }
+            const active = this.activeGroup;
+            const group =
+                active && groups.includes(active) ? active : groups[0];
+            const direction = result.direction ?? 'within';
+            const position =
+                direction === 'within'
+                    ? 'center'
+                    : (toTarget(direction) as Position);
+            if (position !== 'center' && group.api.location.type === 'edge') {
+                return fallback(
+                    `splits beside rail '${group.id}', which can't be split`
+                );
+            }
+            target = { group, position };
+        } else if ('group' in result) {
+            const group =
+                typeof result.group === 'string'
+                    ? this._groups.get(result.group)?.value
+                    : result.group;
+            if (!group || !this._groups.has(group.id)) {
+                return fallback('names a group that is not in this dock');
+            }
+            target = { group, position: 'center', index: result.index };
+        } else {
+            return fallback('is not a recognised placement');
+        }
+        if (
+            !this.placementAllowed(
+                [panel],
+                sourceGroup,
+                target.group,
+                target.position
+            )
+        ) {
+            return fallback(
+                `breaks the zone or lock rules of group '${target.group.id}'`
+            );
+        }
+        return target;
+    }
+
+    /**
+     * Before a restore: take out the slot of every protected zone the
+     * snapshot doesn't mention, emptied, remembering its side and size.
+     */
+    private takeProtectedSlots(data: SerializedDock): ProtectedSlot[] {
+        if (this._exactRestore || typeof data !== 'object' || data === null) {
+            return [];
+        }
+        const mentioned = new Set<string>();
+        const visit = (node: any): void => {
+            if (!node || typeof node !== 'object') {
+                return;
+            }
+            if (node.type === 'leaf') {
+                if (typeof node.data?.zone === 'string') {
+                    mentioned.add(node.data.zone);
+                }
+            } else if (Array.isArray(node.data)) {
+                node.data.forEach(visit);
+            }
+        };
+        visit(data.grid?.root);
+        for (const entry of Object.values(data.edgeGroups ?? {})) {
+            if (typeof entry?.zone === 'string') {
+                mentioned.add(entry.zone);
+            }
+        }
+
+        const slots: ProtectedSlot[] = [];
+        const taken = new Set<string>();
+        for (const group of this.groups) {
+            const zone = group.model.zone;
+            if (
+                zone === undefined ||
+                group.api.location.type !== 'grid' ||
+                !this.isProtectedZone(zone) ||
+                mentioned.has(zone) ||
+                taken.has(zone) ||
+                !this.gridview.element.contains(group.element)
+            ) {
+                continue;
+            }
+            taken.add(zone);
+
+            const location = getGridLocation(group.element);
+            const count = this.gridview.length;
+            const first = count > 1 && location[0] <= (count - 1) / 2;
+            const horizontal =
+                this.gridview.orientation === Orientation.HORIZONTAL;
+            const side: Position = horizontal
+                ? first
+                    ? 'left'
+                    : 'right'
+                : first
+                  ? 'top'
+                  : 'bottom';
+            const size = horizontal ? group.width : group.height;
+
+            for (const panel of [...group.panels]) {
+                this.removePanel(panel, { removeEmptyGroup: false });
+            }
+            const entry = this._groups.get(group.id)!;
+            this.movingLock(() =>
+                super.doRemoveGroup(group, {
+                    skipActive: true,
+                    skipDispose: true,
+                })
+            );
+            this._groups.delete(group.id);
+            slots.push({ group, entry, side, size });
+        }
+        return slots;
+    }
+
+    /** After a restore: put the kept slots back on their side. */
+    private putBackProtectedSlots(slots: ProtectedSlot[]): void {
+        for (const slot of slots) {
+            let group = slot.group;
+            const reused = !this._groups.has(group.id);
+            if (reused) {
+                this._groups.set(group.id, slot.entry);
+            } else {
+                // The restored layout took the id: a fresh group with the
+                // same zone and lock fills the slot.
+                slot.entry.disposable.dispose();
+                group.dispose();
+                this._onDidRemoveGroup.fire(group);
+                group = this.createGroup({
+                    zone: slot.group.model.zone,
+                    lock: slot.group.model.ownLock,
+                });
+            }
+
+            this.gridview.normalize();
+            const vertical = slot.side === 'top' || slot.side === 'bottom';
+            const horizontalRoot =
+                this.gridview.orientation === Orientation.HORIZONTAL;
+            if (vertical === horizontalRoot) {
+                this.gridview.insertOrthogonalSplitviewAtRoot();
+            }
+            const location =
+                slot.side === 'top' || slot.side === 'left'
+                    ? [0]
+                    : [this.gridview.length];
+            const add = () => this.doAddGroup(group, location, slot.size);
+            if (reused) {
+                this.movingLock(add);
+            } else {
+                add();
+            }
+            this.setGroupLocationToGrid(group);
+        }
+    }
+
+    // #endregion
+
+    /** Whether a rail with these options goes away once it is empty. */
+    private removesWhenEmpty(options: {
+        removeWhenEmpty?: boolean;
+        zone?: string;
+    }): boolean {
+        return (
+            options.removeWhenEmpty !== false &&
+            !this.isProtectedEdgeZone(options.zone)
+        );
+    }
+
+    private didEmptyEdgeRail(position: EdgeGroupPosition): void {
+        this._emptiedEdgeRails.add(position);
+        if (this._mutationDepth === 0) {
+            // Emptied outside any transaction: settle it in one of its own.
+            this.mutation('remove', () => undefined);
+        }
+    }
+
+    /**
+     * Runs as the outermost mutation finishes, still inside its transaction,
+     * so the removals are reported with the transaction's reason.
+     */
+    private sweepEmptyEdgeRails(): void {
+        const service = this._edgeGroupService;
+        if (!service || !this._shellManager) {
+            return;
+        }
+        const candidates = this._sweepAllEdgeRails
+            ? EDGE_POSITIONS
+            : [...this._emptiedEdgeRails];
+        for (const position of candidates) {
+            const group = service.get(position);
+            const options = this._shellManager.captureEdgeGroupOptions(position);
+            if (
+                !group ||
+                !options ||
+                group.panels.length > 0 ||
+                !this.removesWhenEmpty(options)
+            ) {
+                continue;
+            }
+            this._removedEdgeRails.set(position, { ...options, id: group.id });
+            this.detachEdgeRail(position, group);
+        }
+    }
+
+    /**
+     * Bring back a rail removed for being empty, with the options it had.
+     * Returns `undefined` when nothing was removed there or a rail exists.
+     */
+    private restoreRemovedEdgeRail(
+        position: EdgeGroupPosition
+    ): DockGroupPanel | undefined {
+        const options = this._removedEdgeRails.get(position);
+        if (
+            !options ||
+            !this._edgeGroupService ||
+            this._edgeGroupService.has(position)
+        ) {
+            return undefined;
+        }
+        this.addEdgeGroup(position, {
+            ...options,
+            id: this._groups.has(options.id)
+                ? this.getNextGroupId()
+                : options.id,
+        });
+        return this._edgeGroupService.get(position);
+    }
+
+    /**
+     * Collapse or expand an edge rail. An auto-hide rail with
+     * `reveal: 'overlay'` expands above the grid instead of resizing it.
+     */
     setEdgeGroupCollapsed(group: DockGroupPanel, collapsed: boolean): void {
         const position = this._edgeGroupService?.findPositionOf(group);
         if (!position) {
             return;
         }
-        if (this._shellManager!.isEdgeGroupCollapsed(position) === collapsed) {
+        const shell = this._shellManager!;
+        const overlay =
+            !collapsed &&
+            resolveEdgeGroupAutoHide(shell.getEdgeGroupAutoHide(position))
+                ?.reveal === 'overlay';
+        const wasCollapsed = shell.isEdgeGroupCollapsed(position);
+        if (
+            wasCollapsed === collapsed &&
+            shell.isEdgeGroupOverlay(position) === overlay
+        ) {
             // Skip the splitview resize on a no-op: with non-zero theme gap,
             // redundant resizeView calls accumulate rounding drift that
             // gradually shrinks the group.
             return;
         }
-        this._shellManager!.setEdgeGroupCollapsed(position, collapsed);
-        group.api._onDidCollapsedChange.fire({ isCollapsed: collapsed });
+        shell.setEdgeGroupCollapsed(position, collapsed, overlay);
+        this._syncEdgeOverlays();
+        if (wasCollapsed !== collapsed) {
+            group.api._onDidCollapsedChange.fire({ isCollapsed: collapsed });
+        }
+        this._edgeAutoHide?.didChangeCollapsed(position);
+    }
+
+    getEdgeGroupAutoHide(
+        group: DockGroupPanel
+    ): Required<EdgeGroupAutoHideOptions> | undefined {
+        const position = this._edgeGroupService?.findPositionOf(group);
+        return position
+            ? resolveEdgeGroupAutoHide(
+                  this._shellManager!.getEdgeGroupAutoHide(position)
+              )
+            : undefined;
+    }
+
+    /**
+     * Turn auto-hide on, off, or change its settings. A rail that is open
+     * stays open in the new mode: turning auto-hide off pins it in place, and
+     * turning it on leaves it revealed until nothing holds it.
+     */
+    setEdgeGroupAutoHide(
+        group: DockGroupPanel,
+        autoHide: EdgeGroupAutoHide
+    ): void {
+        const position = this._edgeGroupService?.findPositionOf(group);
+        if (!position) {
+            return;
+        }
+        const shell = this._shellManager!;
+        shell.setEdgeGroupAutoHide(position, autoHide);
+        if (!shell.isEdgeGroupCollapsed(position)) {
+            // Re-apply the open state: overlay and in-place differ.
+            this.setEdgeGroupCollapsed(group, false);
+        }
+        this._edgeAutoHide?.refresh();
+        // The setting is part of the serialized layout.
+        this._bufferOnDidLayoutChange.fire();
+    }
+
+    /** A panel's content rectangle in viewport CSS pixels. */
+    panelContentRect(panel: IDockPanel): DockRect {
+        return toDockRect(
+            panel.group.model.contentElement.getBoundingClientRect()
+        );
+    }
+
+    /**
+     * The panels on screen right now (each shown group's active panel),
+     * optionally only those inside `within`.
+     */
+    visiblePanels(within?: Element): IDockPanel[] {
+        const result: IDockPanel[] = [];
+        for (const group of this.groups) {
+            const panel = group.activePanel;
+            if (!panel?.api.isVisible) {
+                continue;
+            }
+            if (within && !within.contains(group.element)) {
+                continue;
+            }
+            const { width, height } = this.panelContentRect(panel);
+            if (width > 0 && height > 0) {
+                result.push(panel);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Internal: rails currently revealed as overlays above the grid, with
+     * their viewport rectangles.
+     */
+    get overlayEdgeGroups(): {
+        position: EdgeGroupPosition;
+        group: DockGroupPanel;
+        rect: DOMRect;
+    }[] {
+        const result = [];
+        for (const position of EDGE_POSITIONS) {
+            const group = this._edgeGroupService?.get(position);
+            if (group && this._shellManager?.isEdgeGroupOverlay(position)) {
+                result.push({
+                    position,
+                    group,
+                    rect: group.element.getBoundingClientRect(),
+                });
+            }
+        }
+        return result;
+    }
+
+    private _syncEdgeOverlays(): void {
+        const key = EDGE_POSITIONS.filter((position) =>
+            this._shellManager?.isEdgeGroupOverlay(position)
+        ).join(',');
+        if (key !== this._overlayEdgeKey) {
+            this._overlayEdgeKey = key;
+            this._onDidEdgeOverlayChange.fire();
+            this._geometry.schedule();
+        }
     }
 
     isEdgeGroupCollapsed(group: DockGroupPanel): boolean {
@@ -1194,48 +2604,42 @@ export class DockComponent
         this.doSetGroupAndPanelActive(panel.group);
     }
 
+    /**
+     * Activate the next group (or, with `includePanel`, the next tab until
+     * the last, then the next group). Groups cycle like `commands.cycleGroup`:
+     * visible non-empty groups, expanded rails included, in model order.
+     * Rebuilt on the group model (P6): it no longer walks the DOM, so an
+     * active edge rail no longer throws.
+     */
     override moveToNext(options: MovementOptions = {}): void {
-        if (!options.group) {
-            if (!this.activeGroup) {
-                return;
-            }
-            options.group = this.activeGroup;
-        }
-
-        if (options.includePanel && options.group) {
-            if (
-                options.group.activePanel !==
-                options.group.panels[options.group.panels.length - 1]
-            ) {
-                options.group.model.moveToNext({ suppressRoll: true });
-                return;
-            }
-        }
-
-        const location = getGridLocation(options.group.element);
-        const next = <DockGroupPanel>this.gridview.next(location)?.view;
-        this.doSetGroupAndPanelActive(next);
+        this.moveToAdjacent(options, 1);
     }
 
+    /** The reverse of {@link moveToNext}. */
     override moveToPrevious(options: MovementOptions = {}): void {
-        if (!options.group) {
-            if (!this.activeGroup) {
+        this.moveToAdjacent(options, -1);
+    }
+
+    private moveToAdjacent(options: MovementOptions, step: 1 | -1): void {
+        const group = options.group ?? this.activeGroup;
+        if (!group) {
+            return;
+        }
+        if (options.includePanel && group.activePanel) {
+            const panels = group.panels;
+            const edge = step === 1 ? panels[panels.length - 1] : panels[0];
+            if (group.activePanel !== edge) {
+                if (step === 1) {
+                    group.model.moveToNext({ suppressRoll: true });
+                } else {
+                    group.model.moveToPrevious({ suppressRoll: true });
+                }
                 return;
             }
-            options.group = this.activeGroup;
         }
-
-        if (options.includePanel && options.group) {
-            if (options.group.activePanel !== options.group.panels[0]) {
-                options.group.model.moveToPrevious({ suppressRoll: true });
-                return;
-            }
-        }
-
-        const location = getGridLocation(options.group.element);
-        const next = this.gridview.previous(location)?.view;
-        if (next) {
-            this.doSetGroupAndPanelActive(next as DockGroupPanel);
+        const next = this.commands.nextGroup(group, step);
+        if (next && next !== group) {
+            this.doSetGroupAndPanelActive(next);
         }
     }
 
@@ -1285,14 +2689,28 @@ export class DockComponent
     ): void {
         // One 'load' transaction for the whole deserialization — the many
         // nested add/remove mutations join it via the depth counter.
-        this.mutation('load', () => this._doFromJSON(data, options));
+        this.mutation('load', () => this._doFromJSON(data, options), {
+            reason: 'restore',
+            rollback: true,
+        });
     }
 
     private _doFromJSON(
         data: SerializedDock,
-        options?: { reuseExistingPanels: boolean }
+        options?: {
+            reuseExistingPanels: boolean;
+            /** Removed-but-undisposed panels a rollback may put back. */
+            parked?: Map<string, { panel: IDockPanel }>;
+        }
     ): void {
         const existingPanels = new Map<string, IDockPanel>();
+
+        if (!this._exactRestore) {
+            // The restored layout keeps no empty rail that removes itself
+            // when empty, including ones the host added beforehand. A
+            // rollback puts back exactly what was there, so it skips this.
+            this._sweepAllEdgeRails = true;
+        }
 
         let tempGroup: DockGroupPanel | undefined;
 
@@ -1315,8 +2733,16 @@ export class DockComponent
                 }
             }
 
+            const livePanels = Array.from(existingPanels.values());
+
+            for (const [id, { panel }] of options.parked ?? []) {
+                if (newPanels.includes(id) && !existingPanels.has(id)) {
+                    existingPanels.set(id, panel);
+                }
+            }
+
             this.movingLock(() => {
-                Array.from(existingPanels.values()).forEach((panel) => {
+                livePanels.forEach((panel) => {
                     this.moveGroupOrPanel({
                         from: {
                             groupId: panel.api.group.api.id,
@@ -1332,7 +2758,14 @@ export class DockComponent
             });
         }
 
-        this.clear();
+        const keptSlots = this.takeProtectedSlots(data);
+
+        this._restoring = true;
+        try {
+            this.clear();
+        } finally {
+            this._restoring = false;
+        }
 
         if (typeof data !== 'object' || data === null) {
             throw new Error(
@@ -1371,7 +2804,8 @@ export class DockComponent
 
                 const group = this.createGroup({
                     id,
-                    locked: !!locked,
+                    lock: data.lock ?? lockFromLegacy(locked),
+                    zone: data.zone,
                     hideHeader: !!hideHeader,
                     headerPosition,
                 });
@@ -1389,13 +2823,16 @@ export class DockComponent
                     const existingPanel = existingPanels.get(child);
 
                     if (tempGroup && existingPanel) {
-                        this.movingLock(() => {
-                            tempGroup!.model.removePanel(existingPanel);
-                        });
+                        if (tempGroup.model.containsPanel(existingPanel)) {
+                            this.movingLock(() => {
+                                tempGroup!.model.removePanel(existingPanel);
+                            });
+                        }
 
                         createdPanels.push(existingPanel);
                         existingPanel.updateFromStateModel(panels[child]);
                     } else {
+                        this.releaseParked(child);
                         const panel = this._deserializer.fromJSON(
                             panels[child],
                             group
@@ -1454,8 +2891,15 @@ export class DockComponent
 
             this._layoutFromShell(width, height);
 
+            this.putBackProtectedSlots(keptSlots);
+
             if (data.edgeGroups) {
-                this.deserializeEdgeGroups(data.edgeGroups, panels);
+                this.deserializeEdgeGroups(
+                    data.edgeGroups,
+                    panels,
+                    existingPanels,
+                    tempGroup
+                );
             }
 
             if (typeof activeGroup === 'string') {
@@ -1470,6 +2914,13 @@ export class DockComponent
                 'karapax: failed to deserialize layout. Reverting changes',
                 err
             );
+
+            for (const slot of keptSlots) {
+                if (!this._groups.has(slot.group.id)) {
+                    slot.entry.disposable.dispose();
+                    slot.group.dispose();
+                }
+            }
 
             /**
              * Takes all the successfully created groups and remove all of their panels.
@@ -1494,7 +2945,12 @@ export class DockComponent
             }
 
             // fires clean-up events and clears the underlying HTML gridview.
-            this.clear();
+            this._restoring = true;
+            try {
+                this.clear();
+            } finally {
+                this._restoring = false;
+            }
 
             /**
              * even though we have cleaned-up we still want to inform the caller of their error
@@ -1504,15 +2960,27 @@ export class DockComponent
             throw err;
         }
 
+        if (tempGroup && tempGroup.panels.length === 0) {
+            // The parking group has handed every panel back.
+            tempGroup.dispose();
+        }
+
         // Force position updates for always visible panels after DOM layout is complete
         this.debouncedUpdateAllPositions();
 
-        this._onDidLayoutFromJSON.fire();
+        if (!this._exactRestore) {
+            this._onDidLayoutFromJSON.fire();
+            this.passthrough((reason) =>
+                this._onDidLayoutFromJSONCommitted.fire({ reason })
+            );
+        }
     }
 
     private deserializeEdgeGroups(
         edgeGroups: SerializedEdgeGroups,
-        panels: Record<string, GroupviewPanelState>
+        panels: Record<string, GroupviewPanelState>,
+        existingPanels: Map<string, IDockPanel> = new Map(),
+        tempGroup?: DockGroupPanel
     ): void {
         const edgeService = assertModule(
             this._edgeGroupService,
@@ -1523,23 +2991,49 @@ export class DockComponent
             return;
         }
 
-        // Auto-create edge groups for positions in the serialized state that
-        // don't already have a group registered (e.g. when fromJSON is called
-        // before the user has called addEdgeGroup).
-        for (const _position of [
-            'top',
-            'bottom',
-            'left',
-            'right',
-        ] as EdgeGroupPosition[]) {
-            const fixedData = edgeGroups[_position];
-            if (fixedData && !edgeService.has(_position)) {
-                const groupState = fixedData.group as
-                    | GroupPanelViewState
-                    | undefined;
-                const id = groupState?.id ?? `${_position}-group`;
-                this.addEdgeGroup(_position, { id });
+        // Protected-zone rails keep their zone through a restore that does
+        // not mention it.
+        const protectedZones = new Map<EdgeGroupPosition, string>();
+        for (const [position] of edgeService.entries()) {
+            const zone = this._shellManager!.getEdgeGroupOptions(position)?.zone;
+            if (zone !== undefined && this.isProtectedEdgeZone(zone)) {
+                protectedZones.set(position, zone);
             }
+        }
+
+        // Create the rails the snapshot has and the dock doesn't (e.g. when
+        // fromJSON is called before the host called addEdgeGroup). A rail
+        // that is empty in the snapshot and would remove itself when empty
+        // is skipped, except by a rollback, which restores exactly.
+        for (const _position of EDGE_POSITIONS) {
+            const fixedData = edgeGroups[_position];
+            if (!fixedData || edgeService.has(_position)) {
+                continue;
+            }
+            const groupState = fixedData.group as
+                | GroupPanelViewState
+                | undefined;
+            const hasPanels = (groupState?.views ?? []).some(
+                (panelId) => !!panels[panelId]
+            );
+            if (
+                !hasPanels &&
+                !this._exactRestore &&
+                this.removesWhenEmpty(fixedData)
+            ) {
+                continue;
+            }
+            const id = groupState?.id ?? `${_position}-group`;
+            this.addEdgeGroup(_position, {
+                // Settings the snapshot does not carry (min/max size,
+                // collapsed size) come from the rail last seen there.
+                ...this._removedEdgeRails.get(_position),
+                id,
+                initialSize: fixedData.size,
+                autoHide: fixedData.autoHide,
+                removeWhenEmpty: fixedData.removeWhenEmpty,
+                zone: fixedData.zone,
+            });
         }
 
         // Restore panel contents of edge groups
@@ -1550,10 +3044,35 @@ export class DockComponent
                 | undefined;
             if (groupState) {
                 const { views, activeView } = groupState;
+                const lock = normalizeLock(
+                    groupState.lock ?? lockFromLegacy(groupState.locked)
+                );
+                edgeGroup.model.setOwnLock({
+                    split: lock.split,
+                    stack: lock.stack,
+                    resize: lock.resize,
+                    move: lock.move,
+                });
                 const createdPanels: IDockPanel[] = [];
 
+                const reused = new Set<IDockPanel>();
+
                 for (const panelId of views) {
-                    if (panels[panelId]) {
+                    if (!panels[panelId]) {
+                        continue;
+                    }
+                    const existingPanel = existingPanels.get(panelId);
+                    if (existingPanel) {
+                        if (tempGroup?.model.containsPanel(existingPanel)) {
+                            this.movingLock(() => {
+                                tempGroup.model.removePanel(existingPanel);
+                            });
+                        }
+                        existingPanel.updateFromStateModel(panels[panelId]);
+                        reused.add(existingPanel);
+                        createdPanels.push(existingPanel);
+                    } else {
+                        this.releaseParked(panelId);
                         const panel = this._deserializer.fromJSON(
                             panels[panelId],
                             edgeGroup
@@ -1564,10 +3083,16 @@ export class DockComponent
 
                 for (const panel of createdPanels) {
                     const isActive = activeView === panel.id;
-                    edgeGroup.model.openPanel(panel, {
-                        skipSetActive: !isActive,
-                        skipSetGroupActive: true,
-                    });
+                    const open = () =>
+                        edgeGroup.model.openPanel(panel, {
+                            skipSetActive: !isActive,
+                            skipSetGroupActive: true,
+                        });
+                    if (reused.has(panel)) {
+                        this.movingLock(open);
+                    } else {
+                        open();
+                    }
                 }
 
                 // Restore tab groups before activating a fallback panel
@@ -1585,18 +3110,43 @@ export class DockComponent
         }
 
         this._shellManager!.fromJSON(edgeGroups);
+        for (const [position, zone] of protectedZones) {
+            if (edgeGroups[position] && edgeGroups[position].zone === undefined) {
+                this._shellManager!.setEdgeGroupZone(position, zone);
+            }
+        }
+        // The shell's record is the rail's zone; mirror it on the group.
+        for (const [position, group] of edgeService.entries()) {
+            group.model.zone =
+                this._shellManager!.getEdgeGroupOptions(position)?.zone;
+        }
+        this._edgeAutoHide?.refresh();
+        this._syncEdgeOverlays();
     }
 
-    clear(): void {
-        this.mutation('clear', () => this._doClear());
+    clear(options?: DockClearOptions): void {
+        this.mutation('clear', () => this._doClear(options), {
+            reason: 'clear',
+            rollback: true,
+        });
     }
 
-    private _doClear(): void {
+    private _doClear(options?: DockClearOptions): void {
         const groups = Array.from(this._groups.values()).map((_) => _.value);
 
         const hasActiveGroup = !!this.activeGroup;
 
         for (const group of groups) {
+            if (
+                options?.keepPinned &&
+                group.panels.some((panel) => panel.pinned)
+            ) {
+                // The group stays for its pinned tabs; the rest leave.
+                for (const panel of group.panels.filter((p) => !p.pinned)) {
+                    this.removePanel(panel, { removeEmptyGroup: false });
+                }
+                continue;
+            }
             if (this._edgeGroupService?.includes(group)) {
                 // Edge groups are structural - only clear their panels, not the group itself
                 const panels = [...group.panels];
@@ -1609,11 +3159,21 @@ export class DockComponent
             this.removeGroup(group, { skipActive: true });
         }
 
-        if (hasActiveGroup) {
+        const activeKept =
+            !!this.activeGroup &&
+            this._groups.has(this.activeGroup.id) &&
+            this.activeGroup.panels.length > 0;
+        if (hasActiveGroup && !activeKept) {
             this.doSetGroupAndPanelActive(undefined);
         }
 
-        this.gridview.clear();
+        // Protected slots stay in the grid, emptied.
+        const keptInGrid = this.groups.some(
+            (group) => group.api.location.type === 'grid'
+        );
+        if (!keptInGrid) {
+            this.gridview.clear();
+        }
     }
 
     closeAllGroups(): void {
@@ -1643,6 +3203,8 @@ export class DockComponent
             );
         }
 
+        this.releaseParked(options.id);
+
         let referenceGroup: DockGroupPanel | undefined;
 
         const initial = {
@@ -1651,6 +3213,7 @@ export class DockComponent
         };
 
         let index: number | undefined;
+        let resolvedTarget: Position | undefined;
 
         if (options.position) {
             if (isPanelOptionsWithPanel(options.position)) {
@@ -1713,14 +3276,33 @@ export class DockComponent
             }
         } else {
             referenceGroup = this.activeGroup;
+            const placed = this.resolvePlacement(
+                {
+                    id: options.id,
+                    component: options.component,
+                    title: options.title,
+                    params: options.params,
+                },
+                undefined,
+                {
+                    source: 'addPanel',
+                    reason: this.currentReason(),
+                    proposed: { group: referenceGroup, position: 'center' },
+                }
+            );
+            if (placed && placed !== 'reject') {
+                referenceGroup = placed.group;
+                index = placed.index;
+                resolvedTarget = placed.position;
+            }
         }
 
         let panel: DockPanel;
 
         if (referenceGroup) {
-            const target = toTarget(
-                <Direction>options.position?.direction || 'within'
-            );
+            const target =
+                resolvedTarget ??
+                toTarget(<Direction>options.position?.direction || 'within');
 
             if (
                 referenceGroup.api.location.type === 'edge' ||
@@ -1748,12 +3330,14 @@ export class DockComponent
                     location,
                     target
                 );
+                // A group split off a zoned group joins its zone.
                 const group = this.createGroupAtLocation(
                     relativeLocation,
                     this.orientationAtLocation(relativeLocation) ===
                         Orientation.VERTICAL
                         ? initial?.height
-                        : initial?.width
+                        : initial?.width,
+                    { zone: referenceGroup.model.zone }
                 );
                 panel = this.createPanel(options, group);
                 group.model.openPanel(panel, {
@@ -1826,8 +3410,15 @@ export class DockComponent
         });
 
         if (!options.skipDispose) {
-            panel.group.model.renderContainer.detatch(panel);
-            panel.dispose();
+            const renderContainer = panel.group.model.renderContainer;
+            if (this._parkedPanels && !this._rollingBack) {
+                // Kept alive until the transaction commits, so a rollback
+                // can put the very same panel back.
+                this._parkedPanels.set(panel.id, { panel, renderContainer });
+            } else {
+                renderContainer.detatch(panel);
+                panel.dispose();
+            }
         }
 
         if (group.size === 0 && options.removeEmptyGroup) {
@@ -1904,7 +3495,13 @@ export class DockComponent
                 target
             );
 
-            const group = this.createGroup(options);
+            const group = this.createGroup({
+                ...options,
+                zone:
+                    'zone' in options
+                        ? options.zone
+                        : referenceGroup.model.zone,
+            });
             const size =
                 this.getLocationOrientation(relativeLocation) ===
                 Orientation.VERTICAL
@@ -1980,6 +3577,20 @@ export class DockComponent
     ): DockGroupPanel {
         // Edge groups are permanent structural elements - never remove them from the layout
         if (this._edgeGroupService?.includes(group)) {
+            return group;
+        }
+
+        // The last group of a protected zone stays as an empty slot; only
+        // removeZone() takes it away. A restore handles slots itself.
+        if (
+            !options?.skipDispose &&
+            !this._removingZone &&
+            !this._restoring &&
+            this.isProtectedSlot(group)
+        ) {
+            for (const panel of [...group.panels]) {
+                this.removePanel(panel, { removeEmptyGroup: false });
+            }
             return group;
         }
 
@@ -2064,21 +3675,207 @@ export class DockComponent
      * events fire exactly once around the whole operation. `kind` reflects the
      * outermost mutation.
      */
-    mutation<T>(kind: DockLayoutMutationKind, func: () => T): T {
+    mutation<T>(
+        kind: DockLayoutMutationKind,
+        func: () => T,
+        options?: { reason?: LayoutChangeReason; rollback?: boolean }
+    ): T {
         const outer = this._mutationDepth === 0;
         const origin = this._origin;
+        const joined = this.transactions.current;
+        const reason = joined?.reason ?? options?.reason ?? origin;
         if (outer) {
-            this._onWillMutateLayout.fire({ kind, origin });
+            this._onWillMutateLayout.fire({ kind, origin, reason });
         }
+
+        // A listener above may have run (and finished) a transaction of its
+        // own, but cannot have left one open.
+        const tx = joined ? undefined : this.transactions.begin(reason);
+        const snapshot =
+            tx && options?.rollback ? this.captureRollback() : undefined;
+        if (tx) {
+            this.history.willBegin(reason, snapshot?.layout);
+        }
+
         this._mutationDepth++;
+        let failed = false;
         try {
-            return func();
-        } finally {
-            this._mutationDepth--;
+            const result = func();
+            if (kind === 'batch' && isThenable(result)) {
+                throw new TypeError(
+                    'karapax: the batch() callback must be synchronous; do async work before calling batch()'
+                );
+            }
             if (outer) {
-                this._onDidMutateLayout.fire({ kind, origin });
+                this.sweepEmptyEdgeRails();
+            }
+            return result;
+        } catch (err) {
+            failed = true;
+            if (tx && snapshot) {
+                this.rollback(snapshot);
+            }
+            throw err;
+        } finally {
+            if (outer) {
+                this._emptiedEdgeRails.clear();
+                this._sweepAllEdgeRails = false;
+            }
+            this._mutationDepth--;
+            const rolledBack = failed && snapshot !== undefined;
+            if (outer) {
+                this._onDidMutateLayout.fire({ kind, origin, reason });
+                if (!rolledBack) {
+                    this.passthrough((r) =>
+                        this._onDidMutateLayoutCommitted.fire({
+                            kind,
+                            origin,
+                            reason: r,
+                        })
+                    );
+                }
+            }
+            if (tx) {
+                this.finishTransaction(tx, snapshot, rolledBack);
             }
         }
+    }
+
+    /**
+     * Run `fn` as one transaction. Mutations inside apply to the layout
+     * straight away, so reads inside `fn` see the in-progress state, but no
+     * event reaches a {@link DockApi} listener until `fn` returns. Then only
+     * the net changes are reported, each tagged with `options.reason`.
+     *
+     * `fn` must be synchronous. A batch started inside another batch joins it
+     * and takes its reason. If `fn` throws, the layout is put back as it was,
+     * nothing is emitted and the error is rethrown.
+     */
+    batch<T>(fn: () => T, options?: BatchOptions): T {
+        return this.mutation('batch', fn, {
+            reason: options?.reason,
+            rollback: true,
+        });
+    }
+
+    /**
+     * A new panel is about to take `id`. If a removed panel with that id is
+     * still parked, let it go now: the overlay container tracks panels by id.
+     */
+    private releaseParked(id: string): void {
+        const entry = this._parkedPanels?.get(id);
+        if (!entry) {
+            return;
+        }
+        this._parkedPanels!.delete(id);
+        entry.renderContainer.detatch(entry.panel);
+        entry.panel.dispose();
+    }
+
+    private captureRollback(): RollbackSnapshot {
+        const layout = this.toJSON();
+        this._parkedPanels = new Map();
+        return {
+            layout,
+            text: JSON.stringify(layout),
+            groupOrder: Array.from(this._groups.keys()),
+        };
+    }
+
+    private isLayoutUnchanged(snapshot: RollbackSnapshot): boolean {
+        return JSON.stringify(this.toJSON()) === snapshot.text;
+    }
+
+    /** Put the layout back to `snapshot`, reusing every surviving panel. */
+    private rollback(snapshot: RollbackSnapshot): void {
+        const parked = this._parkedPanels;
+        if ((!parked || parked.size === 0) && this.isLayoutUnchanged(snapshot)) {
+            return;
+        }
+        this._rollingBack = true;
+        this._exactRestore = true;
+        try {
+            this._doFromJSON(snapshot.layout, {
+                reuseExistingPanels: true,
+                parked,
+            });
+            // The restore registers groups in grid order; put them back in
+            // the order they had, so `toJSON()` is identical, key for key.
+            for (const id of snapshot.groupOrder) {
+                const entry = this._groups.get(id);
+                if (entry) {
+                    this._groups.delete(id);
+                    this._groups.set(id, entry);
+                }
+            }
+        } catch (err) {
+            console.error('karapax: failed to roll back the layout', err);
+        } finally {
+            this._rollingBack = false;
+            this._exactRestore = false;
+        }
+    }
+
+    /**
+     * Apply an undo or redo target (W1-19) with the reconciling restore, as
+     * one transaction: panels that still exist are reused, not rebuilt.
+     */
+    private applyHistoryLayout(
+        layout: SerializedDock,
+        reason: 'undo' | 'redo'
+    ): void {
+        this.mutation(
+            'load',
+            () => {
+                this._exactRestore = true;
+                try {
+                    this._doFromJSON(layout, { reuseExistingPanels: true });
+                } finally {
+                    this._exactRestore = false;
+                }
+                // Rails the layout keeps empty stay: the restore emptied them
+                // on the way, which must not count as their last panel leaving.
+                this._emptiedEdgeRails.clear();
+            },
+            { reason, rollback: true }
+        );
+    }
+
+    private finishTransaction(
+        tx: OpenTransaction,
+        snapshot: RollbackSnapshot | undefined,
+        rolledBack: boolean
+    ): void {
+        const parked = this._parkedPanels;
+        if (snapshot) {
+            this._parkedPanels = undefined;
+        }
+        if (snapshot && parked && parked.size > 0) {
+            // Dispose what the transaction removed, unless a rollback put it
+            // back. Runs after the events, so `onDidRemovePanel` listeners
+            // still see a live panel.
+            tx.finalizers.push(() => {
+                for (const { panel, renderContainer } of parked.values()) {
+                    if (this.getGroupPanel(panel.id) === panel) {
+                        continue;
+                    }
+                    renderContainer.detatch(panel);
+                    panel.dispose();
+                }
+            });
+        }
+        if (rolledBack) {
+            this.history.didAbort();
+            this.transactions.abort(tx);
+            return;
+        }
+        this.history.didCommit((callback) => tx.finalizers.push(callback));
+        this.transactions.commit(
+            tx,
+            // Only a batch knows its starting point; for it, skip the layout
+            // event when everything inside cancelled out.
+            !(snapshot && tx.layoutRequested && this.isLayoutUnchanged(snapshot))
+        );
     }
 
     /**
@@ -2110,6 +3907,10 @@ export class DockComponent
             return func();
         } finally {
             this._originDepth--;
+            if (this._looseCommitPending) {
+                this._looseCommitPending = false;
+                this.transactions.commitLoose(origin);
+            }
             this._origin = previous;
         }
     }
@@ -2119,11 +3920,115 @@ export class DockComponent
      * {@link DockOrigin}. Callers keep their own dedupe guards.
      */
     private fireActivePanelChange(panel: IDockPanel | undefined): void {
-        this._onDidActivePanelChange.fire({ panel, origin: this._origin });
+        this._onDidActivePanelChange.fire({
+            panel,
+            origin: this._origin,
+            reason: this.currentReason(),
+        });
     }
 
     moveGroupOrPanel(options: MoveGroupOrPanelOptions): void {
-        this.mutation('move', () => this._doMoveGroupOrPanel(options));
+        this.mutation('move', () => {
+            const destination = options.to.group;
+            const zone = destination.model.zone;
+            const splitting =
+                !!options.to.position && options.to.position !== 'center';
+            const source = this._groups.get(options.from.groupId)?.value;
+            const firstId = options.from.panelId
+                ? options.from.panelId
+                : options.from.tabGroupId
+                  ? source?.model
+                        .getTabGroups()
+                        .find((tg) => tg.id === options.from.tabGroupId)
+                        ?.panelIds[0]
+                  : source?.panels[0]?.id;
+
+            this._doMoveGroupOrPanel(options);
+
+            if (!splitting || !firstId) {
+                return;
+            }
+            // Where a split lands decides its zone: beside a zoned group
+            // means in that zone.
+            const landed = this.getGroupPanel(firstId)?.group;
+            if (
+                landed &&
+                landed !== destination &&
+                landed.api.location.type === 'grid' &&
+                landed.model.zone !== zone
+            ) {
+                landed.model.zone = zone;
+            }
+        });
+    }
+
+    /**
+     * Whether `group` must stay where it is when its panels leave for
+     * `destination`: the last group of a protected zone leaving the zone,
+     * or (for its only panel) a `move`-locked group.
+     */
+    private keepsGroupInPlace(
+        group: DockGroupPanel,
+        destination: DockGroupPanel,
+        panelMove: boolean
+    ): boolean {
+        if (
+            group.model.zone !== destination.model.zone &&
+            this.isProtectedSlot(group)
+        ) {
+            return true;
+        }
+        return panelMove && this.getGroupLock(group).move;
+    }
+
+    /**
+     * Apply the `placementResolver` to a user drop of one panel. Returns
+     * `true` when the drop was handled here (rejected or redirected).
+     */
+    private routeDroppedPanel(
+        groupId: string,
+        panelId: string,
+        proposed: PlacementTarget
+    ): boolean {
+        if (!this.options.placementResolver) {
+            return false;
+        }
+        const sourceGroup = this._groups.get(groupId)?.value;
+        const panel = sourceGroup?.panels.find((p) => p.id === panelId);
+        if (!sourceGroup || !panel) {
+            return false;
+        }
+        const result = this.resolvePlacement(
+            this.toZonePanel(panel),
+            sourceGroup,
+            { source: 'drop', reason: this.currentReason(), proposed }
+        );
+        if (result === undefined) {
+            return false;
+        }
+        if (result === 'reject') {
+            return true;
+        }
+        if (result.group === sourceGroup && result.position === 'center') {
+            // Back into its own group: the panel stays where it is.
+            return true;
+        }
+        if (
+            result.group === proposed.group &&
+            result.position === proposed.position &&
+            result.index === proposed.index
+        ) {
+            return false;
+        }
+        this.moveGroupOrPanel({
+            from: { groupId, panelId },
+            to: {
+                group: result.group,
+                position: result.position,
+                index: result.index,
+            },
+        });
+        return true;
     }
 
     private _doMoveGroupOrPanel(options: MoveGroupOrPanelOptions): void {
@@ -2190,7 +4095,13 @@ export class DockComponent
                 throw new Error(`karapax: No panel with id ${sourceItemId}`);
             }
 
-            if (!options.keepEmptyGroups && sourceGroup.model.size === 0) {
+            if (
+                !options.keepEmptyGroups &&
+                sourceGroup.model.size === 0 &&
+                // Dropping a group's only panel back onto it is a no-op move,
+                // not a reason to tear the group down.
+                sourceGroup !== destinationGroup
+            ) {
                 // remove the group and do not set a new group as active
                 this.doRemoveGroup(sourceGroup, { skipActive: true });
             }
@@ -2231,7 +4142,10 @@ export class DockComponent
                 destinationTarget
             );
 
-            if (sourceGroup.size < 2) {
+            if (
+                sourceGroup.size < 2 &&
+                !this.keepsGroupInPlace(sourceGroup, destinationGroup, true)
+            ) {
                 /**
                  * If we are moving from a group which only has one panel left we will consider
                  * moving the group itself rather than moving the panel into a newly created group
@@ -2376,6 +4290,16 @@ export class DockComponent
                     })
                 );
                 this.doSetGroupAndPanelActive(group);
+
+                // Reached with one panel when the source had to stay put
+                // (protected slot, move lock); it is empty now.
+                if (
+                    !options.keepEmptyGroups &&
+                    sourceGroup.model.size === 0 &&
+                    sourceGroup.api.location.type === 'grid'
+                ) {
+                    this.doRemoveGroup(sourceGroup, { skipActive: true });
+                }
 
                 this._onDidMovePanel.fire({
                     panel: removedPanel,
@@ -2591,7 +4515,10 @@ export class DockComponent
                 this.doSetGroupAndPanelActive(to);
             }
         } else {
-            if (from.api.location.type === 'edge') {
+            if (
+                from.api.location.type === 'edge' ||
+                this.keepsGroupInPlace(from, to, false)
+            ) {
                 /**
                  * Edge groups are permanent structural elements and must
                  * stay anchored in their edge slot. Move the panels into a
@@ -2747,6 +4674,13 @@ export class DockComponent
         return id;
     }
 
+    override dispose(): void {
+        // An interaction open now ends here, while every panel still exists.
+        this._interactions.dispose();
+        this._geometry.dispose();
+        super.dispose();
+    }
+
     createGroup(options?: GroupOptions): DockGroupPanel {
         options ??= {};
 
@@ -2780,6 +4714,17 @@ export class DockComponent
                 view.model.onMove((event) => {
                     const { groupId, itemId, target, index, tabGroupId } =
                         event;
+                    if (
+                        itemId &&
+                        !tabGroupId &&
+                        this.routeDroppedPanel(groupId, itemId, {
+                            group: view,
+                            position: target,
+                            index,
+                        })
+                    ) {
+                        return;
+                    }
                     this.moveGroupOrPanel({
                         from: {
                             groupId: groupId,
@@ -2845,6 +4790,16 @@ export class DockComponent
                     view.model.onDidPanelParametersChange
                 )(() => {
                     this._bufferOnDidLayoutChange.fire();
+                }),
+                // Anything that can move or show a panel's content.
+                Event.any<unknown>(
+                    view.api.onDidDimensionsChange,
+                    view.api.onDidVisibilityChange,
+                    view.model.onDidActivePanelChange,
+                    view.model.onDidAddPanel,
+                    view.model.onDidRemovePanel
+                )(() => {
+                    this._geometry.schedule();
                 })
             );
 
@@ -2922,6 +4877,22 @@ export class DockComponent
             : orthogonal(rootOrientation);
     }
 
+    /**
+     * `data-spacing` and `--kx-gap` on the root are the host's styling hooks
+     * for card geometry; the same gap drives the splitview margins.
+     */
+    private updateSpacing(): void {
+        const gap = resolveGap(this._options);
+        this.rootElement.dataset.spacing = resolveSpacing(this._options);
+        this.rootElement.style.setProperty('--kx-gap', `${gap}px`);
+
+        this.gridview.margin = gap;
+        this._shellManager?.updateTheme(
+            gap,
+            this._options.theme?.edgeGroupCollapsedSize ?? 35
+        );
+    }
+
     private updateTheme(): void {
         const theme = this._options.theme ?? defaultTheme;
         // Apply the theme class only to the shell so edge groups and the
@@ -2930,12 +4901,9 @@ export class DockComponent
         // set on the shell from reaching the dock subtree.
         this._shellThemeClassnames?.setClassNames(theme.className);
 
-        const gap = theme.gap ?? 0;
-        this.gridview.margin = gap;
-        this._shellManager?.updateTheme(
-            gap,
-            theme.edgeGroupCollapsedSize ?? 35
-        );
+        if (this._shellManager) {
+            this.updateSpacing();
+        }
 
         if (theme.dndOverlayBorder === undefined) {
             this.element.style.removeProperty('--kx-drag-over-border');
